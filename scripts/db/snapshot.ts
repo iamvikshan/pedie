@@ -577,46 +577,208 @@ async function runRepairOnly(dryRun: boolean): Promise<void> {
   }
 }
 
-async function resolveLocalProjectId(configPath: string): Promise<string> {
-  const envProjectId = process.env.SUPABASE_PROJECT_ID?.trim()
-  if (envProjectId) return envProjectId
-  const configFile = Bun.file(configPath)
-  if (await configFile.exists()) {
-    const text = await configFile.text()
-    const match = /^\s*project_id\s*=\s*"([^"]+)"/m.exec(text)
-    if (match?.[1]) return match[1]
+export function parseSupabaseProjectRef(supabaseUrl: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(supabaseUrl)
+  } catch {
+    throw new Error(
+      "NEXT_PUBLIC_SUPABASE_URL is not a valid URL; cannot verify snapshot target.",
+    )
   }
-  return "pedie"
+  const hostMatch = /^([a-z0-9]{20})\.supabase\.(?:co|in)$/i.exec(
+    parsed.hostname,
+  )
+  if (parsed.protocol !== "https:" || !hostMatch?.[1]) {
+    throw new Error(
+      `Unsupported Supabase host (${parsed.hostname}); expected a hosted https://<project-ref>.supabase.co URL.`,
+    )
+  }
+  return hostMatch[1]
 }
 
-async function defaultCheckLocalStack(projectId: string): Promise<void> {
-  const containerName = `supabase_db_${projectId}`
-  const proc = Bun.spawn(
-    [
-      "docker",
-      "ps",
-      "--filter",
-      `name=^${containerName}$`,
-      "--format",
-      "{{.Names}}",
-    ],
-    { stdout: "pipe", stderr: "pipe" },
+export async function resolveVerifiedProjectRef(
+  supabaseUrl: string,
+  projectRefPath: string = "supabase/.temp/project-ref",
+): Promise<string> {
+  const urlRef = parseSupabaseProjectRef(supabaseUrl)
+  const refFile = Bun.file(projectRefPath)
+  if (!(await refFile.exists())) {
+    throw new Error(
+      `Missing ${projectRefPath}. Link the target project with \`bunx supabase link\` first.`,
+    )
+  }
+  const linkedRef = (await refFile.text()).trim()
+  if (!/^[a-z0-9]{20}$/i.test(linkedRef)) {
+    throw new Error(`Malformed project ref in ${projectRefPath}.`)
+  }
+  if (linkedRef !== urlRef) {
+    throw new Error(
+      `Target mismatch: ${projectRefPath} (${linkedRef}) does not match NEXT_PUBLIC_SUPABASE_URL (${urlRef}).`,
+    )
+  }
+  return linkedRef
+}
+
+export type DiffCommandResult = {
+  exitCode: number
+  stderr: string
+  diffExists: boolean
+  diffText: string
+}
+
+export async function verifyBaselineDiff(options: {
+  filename: string
+  baseline: string
+  projectRef: string
+  configPath?: string
+  runDiff?: (args: {
+    workdir: string
+    outputPath: string
+    projectRef: string
+  }) => Promise<DiffCommandResult>
+}): Promise<void> {
+  const configPath = options.configPath ?? "supabase/config.toml"
+  const mktemp = Bun.spawnSync(["mktemp", "-d"])
+  if (mktemp.exitCode !== 0) {
+    throw new Error("Failed to create scratch directory for schema diff.")
+  }
+  const tmpDir = mktemp.stdout.toString().trim()
+  const scratchMigDir = `${tmpDir}/supabase/migrations`
+  const outputPath = `${tmpDir}/diff.sql`
+
+  try {
+    Bun.spawnSync(["mkdir", "-p", scratchMigDir])
+    const configFile = Bun.file(configPath)
+    if (await configFile.exists()) {
+      await Bun.write(`${tmpDir}/supabase/config.toml`, await configFile.text())
+    }
+    await Bun.write(`${scratchMigDir}/${options.filename}`, options.baseline)
+
+    const result: DiffCommandResult = options.runDiff
+      ? await options.runDiff({
+          workdir: tmpDir,
+          outputPath,
+          projectRef: options.projectRef,
+        })
+      : await (async () => {
+          const proc = Bun.spawn(
+            [
+              "bunx",
+              "supabase",
+              "db",
+              "diff",
+              "--workdir",
+              tmpDir,
+              `--remote=${options.projectRef}`,
+              "--schema",
+              "public",
+              "--output",
+              outputPath,
+            ],
+            { stdout: "pipe", stderr: "pipe" },
+          )
+          const [, stderr] = await Promise.all([
+            new Response(proc.stdout).text(),
+            new Response(proc.stderr).text(),
+          ])
+          const exitCode = await proc.exited
+          const diffFile = Bun.file(outputPath)
+          const diffExists = await diffFile.exists()
+          const diffText = diffExists ? await diffFile.text() : ""
+          return { exitCode, stderr, diffExists, diffText }
+        })()
+
+    if (result.exitCode !== 0) {
+      const dockerHint = /docker/i.test(result.stderr)
+        ? " (Docker is required for `supabase db diff`; pass `--skip-verify` in Dockerless sandboxes)"
+        : ""
+      throw new Error(
+        `supabase db diff exited ${result.exitCode}${dockerHint}: ${result.stderr.trim()}`,
+      )
+    }
+
+    if (!result.diffExists) {
+      throw new Error(
+        `supabase db diff did not write expected output file (${outputPath}); refusing to publish unverified baseline.`,
+      )
+    }
+
+    const trimmedDiff = result.diffText.trim()
+    if (trimmedDiff.length > 0) {
+      throw new Error(
+        `Generated baseline has schema drift against ${options.projectRef} ` +
+          `(or the remote changed between dump and diff). Diff preview:\n${trimmedDiff.slice(0, 600)}`,
+      )
+    }
+  } finally {
+    Bun.spawnSync(["rm", "-rf", tmpDir])
+  }
+}
+
+async function assertSourceFilesUnchanged(
+  migrationsDir: string,
+  baselineFilenameToWrite: string,
+  sourceFiles: ReadonlyArray<{ name: string; sql: string }>,
+  expectedHashes: ReadonlyMap<string, ReturnType<typeof Bun.hash>>,
+): Promise<void> {
+  const addedFiles = listSqlFiles(migrationsDir).filter(
+    f => f !== baselineFilenameToWrite && !expectedHashes.has(f),
   )
-  const [stdout, stderr] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  const exitCode = await proc.exited
-  if (exitCode !== 0) {
+  if (addedFiles.length > 0) {
     throw new Error(
-      `Cannot verify local Supabase stack status (docker ps exited ${exitCode}): ${stderr.trim()}. Local data was not touched.`,
+      `New migration file(s) appeared during verification (${addedFiles.join(", ")}); aborting without publishing or deleting.`,
     )
   }
-  if (stdout.split(/\r?\n/).some(line => line.trim() === containerName)) {
+
+  for (const f of sourceFiles) {
+    const file = Bun.file(`${migrationsDir}/${f.name}`)
+    if (!(await file.exists())) {
+      throw new Error(
+        `Source migration disappeared during verification (${f.name}); aborting without publishing or deleting.`,
+      )
+    }
+    if (Bun.hash(await file.text()) !== expectedHashes.get(f.name)) {
+      throw new Error(
+        `Source migration changed during verification (${f.name}); aborting without publishing or deleting.`,
+      )
+    }
+  }
+}
+
+async function publishAndCleanupBaseline(options: {
+  migrationsDir: string
+  filename: string
+  content: string
+  sourceFiles: ReadonlyArray<{ name: string; sql: string }>
+  deleteFile: (filepath: string) => Promise<void>
+}): Promise<{ filepath: string; deletedCount: number }> {
+  const filepath = `${options.migrationsDir}/${options.filename}`
+  const tmpPublishPath = `${options.migrationsDir}/.${options.filename}.tmp`
+  await Bun.write(tmpPublishPath, options.content)
+  const mv = Bun.spawnSync(["mv", "-f", tmpPublishPath, filepath])
+  if (mv.exitCode !== 0) {
+    await Bun.file(tmpPublishPath)
+      .delete()
+      .catch(() => undefined)
     throw new Error(
-      `Local Supabase database (${containerName}) is running. Run \`supabase stop\` first so verification cannot wipe local data; no files or data were touched.`,
+      `Failed to atomically publish baseline to ${filepath}: ${mv.stderr.toString().trim()}`,
     )
   }
+
+  const toDelete = options.sourceFiles
+    .map(f => f.name)
+    .filter(f => f !== options.filename)
+  for (const f of toDelete) {
+    try {
+      await options.deleteFile(`${options.migrationsDir}/${f}`)
+    } catch (err) {
+      throw new Error(
+        `Baseline was published to ${filepath}, but cleanup of source migrations failed at ${f}: ${err instanceof Error ? err.message : String(err)}`,
+      )
+    }
+  }
+  return { filepath, deletedCount: toDelete.length }
 }
 
 export async function stageAndVerifyBaseline(options: {
@@ -625,63 +787,86 @@ export async function stageAndVerifyBaseline(options: {
   sourceFiles: ReadonlyArray<{ name: string; sql: string }>
   migrationsDir?: string
   configPath?: string
-  checkLocalStack?: (projectId: string) => Promise<void>
-  runReset?: () => Promise<void>
-}): Promise<{ filepath: string; deletedCount: number }> {
+  projectRef?: string
+  skipVerify?: boolean
+  isCi?: boolean
+  verifyDiff?: (args: {
+    filename: string
+    baseline: string
+    projectRef: string
+    configPath: string
+  }) => Promise<void>
+  deleteFile?: (filepath: string) => Promise<void>
+}): Promise<{ filepath: string; deletedCount: number; unverified: boolean }> {
   const migrationsDir = options.migrationsDir ?? MIGRATIONS_DIR
   const configPath = options.configPath ?? "supabase/config.toml"
-  const checkLocalStack = options.checkLocalStack ?? defaultCheckLocalStack
-  const runReset =
-    options.runReset ?? (() => executeRepairCommand(["db", "reset"]))
+  const skipVerify = options.skipVerify ?? false
+  const isCi = options.isCi ?? Boolean(process.env.CI)
 
-  const projectId = await resolveLocalProjectId(configPath)
-  await checkLocalStack(projectId)
+  if (skipVerify && isCi) {
+    throw new Error(
+      "--skip-verify is forbidden in CI; schema diff verification must run.",
+    )
+  }
 
+  const contentToPublish = skipVerify
+    ? `-- UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification was skipped.\n${options.baseline}`
+    : options.baseline
+  const expectedBaselineHash = Bun.hash(contentToPublish)
   const expectedHashes = new Map(
     options.sourceFiles.map(f => [f.name, Bun.hash(f.sql)]),
   )
 
-  await runReset()
-
-  const diskFiles = listSqlFiles(migrationsDir)
-  const addedFiles = diskFiles.filter(
-    f => f !== options.filename && !expectedHashes.has(f),
-  )
-  if (addedFiles.length > 0) {
-    throw new Error(
-      `New migration file(s) appeared during verification (${addedFiles.join(", ")}); aborting without publishing or deleting.`,
+  if (skipVerify) {
+    console.warn(
+      "  ! UNVERIFIED SNAPSHOT (--skip-verify): schema diff verification skipped.",
     )
-  }
-
-  for (const f of options.sourceFiles) {
-    const file = Bun.file(`${migrationsDir}/${f.name}`)
-    if (!(await file.exists())) {
+  } else {
+    if (!options.projectRef) {
       throw new Error(
-        `Source migration disappeared during verification (${f.name}); aborting without publishing or deleting.`,
+        "Missing verified projectRef for schema diff verification.",
       )
     }
-    const currentHash = Bun.hash(await file.text())
-    if (currentHash !== expectedHashes.get(f.name)) {
-      throw new Error(
-        `Source migration changed during verification (${f.name}); aborting without publishing or deleting.`,
-      )
-    }
+    const verifyDiff =
+      options.verifyDiff ??
+      (args =>
+        verifyBaselineDiff({
+          filename: args.filename,
+          baseline: args.baseline,
+          projectRef: args.projectRef,
+          configPath: args.configPath,
+        }))
+    await verifyDiff({
+      filename: options.filename,
+      baseline: contentToPublish,
+      projectRef: options.projectRef,
+      configPath,
+    })
   }
 
-  const filepath = `${migrationsDir}/${options.filename}`
-  await Bun.write(filepath, options.baseline)
-
-  const toDelete = options.sourceFiles
-    .map(f => f.name)
-    .filter(f => f !== options.filename)
-  for (const f of toDelete) {
-    await Bun.file(`${migrationsDir}/${f}`).delete()
+  await assertSourceFilesUnchanged(
+    migrationsDir,
+    options.filename,
+    options.sourceFiles,
+    expectedHashes,
+  )
+  if (Bun.hash(contentToPublish) !== expectedBaselineHash) {
+    throw new Error("Baseline bytes changed unexpectedly before publish.")
   }
-  return { filepath, deletedCount: toDelete.length }
+
+  const { filepath, deletedCount } = await publishAndCleanupBaseline({
+    migrationsDir,
+    filename: options.filename,
+    content: contentToPublish,
+    sourceFiles: options.sourceFiles,
+    deleteFile: options.deleteFile ?? (path => Bun.file(path).delete()),
+  })
+  return { filepath, deletedCount, unverified: skipVerify }
 }
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run")
+  const skipVerify = process.argv.includes("--skip-verify")
   const repairOnly =
     process.argv.includes("--repair-only") || process.argv.includes("--apply")
 
@@ -692,9 +877,10 @@ async function main() {
 
   console.log("Snapshot: squashing migrations into one baseline.\n")
 
-  // 1. Environment
+  // 1. Environment & target identity
   const env = loadEnv()
-  console.log(`Source: ${env.supabaseUrl}`)
+  const projectRef = await resolveVerifiedProjectRef(env.supabaseUrl)
+  console.log(`Source: ${env.supabaseUrl} (ref: ${projectRef})`)
 
   // 2. Schema dump from linked DB
   console.log("\n[1/5] Dumping schema from linked project...")
@@ -759,18 +945,26 @@ async function main() {
 
   if (dryRun) {
     console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
-    console.log(`  Would verify local stack is stopped and run clean apply`)
+    console.log(
+      skipVerify
+        ? "  Would skip schema diff verification (--skip-verify)"
+        : `  Would verify baseline via \`supabase db diff --remote=${projectRef} --schema public\` in isolated workdir`,
+    )
     console.log("\n[4/5] Cleaning local migrations...")
     console.log(`  Would delete ${toDelete.length} files, keeping ${filename}`)
   } else {
-    console.log("\n[3b/5] Verifying clean apply of generated baseline...")
-    const { deletedCount } = await stageAndVerifyBaseline({
+    console.log("\n[3b/5] Verifying generated baseline schema parity...")
+    const { deletedCount, unverified } = await stageAndVerifyBaseline({
       filename,
       baseline,
       sourceFiles: migrationFiles,
       migrationsDir: MIGRATIONS_DIR,
+      projectRef,
+      skipVerify,
     })
-    console.log(`  Wrote ${baseline.length} bytes to ${filepath}`)
+    console.log(
+      `  Wrote ${baseline.length} bytes to ${filepath}${unverified ? " (UNVERIFIED)" : ""}`,
+    )
     console.log("\n[4/5] Cleaning local migrations...")
     console.log(`  Deleted ${deletedCount} files. Kept: ${filename}`)
   }

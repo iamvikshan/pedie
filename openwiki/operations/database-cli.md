@@ -285,3 +285,16 @@ Each step leaves the repo working.
    no migration owns. Do we adopt them into the baseline preamble (making the
    repo the full truth) or leave them platform-owned and documented? Leaning
    adopt, so a fresh project is reproducible without dashboard steps.
+
+## Schema verification before publish
+
+Before writing the baseline into `supabase/migrations/` or deleting source
+migrations, `snapshot.ts` verifies that `supabase/.temp/project-ref` matches
+`NEXT_PUBLIC_SUPABASE_URL` and runs
+`supabase db diff --workdir <tmp> --remote=<ref> --schema public --output <tmp>/diff.sql`
+against a scratch directory containing only the candidate baseline. Any non-zero
+exit, missing output file, or non-empty SQL diff aborts without modifying
+`supabase/migrations/`. `--skip-verify` opts out in Dockerless sandboxes
+(marking the baseline unverified and forbidden when `CI=true`), while CI's
+`supabase start` + `supabase test db` remains the clean-apply gate for carried
+DML and proof blocks.
