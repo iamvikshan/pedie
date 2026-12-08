@@ -87,7 +87,9 @@ export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 export async function getActiveOrder(
   orderId: string,
   sessionId?: string,
+  options: { includeLatestAttempt?: boolean } = {},
 ): Promise<ActiveBag | null> {
+  const { includeLatestAttempt = true } = options
   const supabase = await createClient()
   return Effect.runPromise(
     Effect.all({
@@ -158,24 +160,28 @@ export async function getActiveOrder(
         ),
         Effect.orElseSucceed((): BagSiblings => ({})),
       ),
-      latestAttempt: queryEffect<NonNullable<ActiveBag["latestAttempt"]>>(
-        "payment_attempts",
-        supabase
-          .from("payment_attempts")
-          .select("method, gateway_tx_id, status, updated_at")
-          .eq("order_id", orderId)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ).pipe(
-        Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
-        Effect.tapError(error =>
-          Effect.logWarning("bag payment attempt unavailable").pipe(
-            Effect.annotateLogs({ orderId, error }),
-          ),
-        ),
-        Effect.orElseSucceed(() => null),
-      ),
+      latestAttempt: includeLatestAttempt
+        ? queryEffect<NonNullable<ActiveBag["latestAttempt"]>>(
+            "payment_attempts",
+            supabase
+              .from("payment_attempts")
+              .select("method, gateway_tx_id, status, updated_at")
+              .eq("order_id", orderId)
+              .order("created_at", { ascending: false })
+              .order("updated_at", { ascending: false })
+              .order("id", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ).pipe(
+            Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+            Effect.tapError(error =>
+              Effect.logError("bag payment attempt unavailable").pipe(
+                Effect.annotateLogs({ orderId, error }),
+              ),
+            ),
+            Effect.orElseSucceed(() => null),
+          )
+        : Effect.succeed(null),
     }).pipe(
       Effect.flatMap(({ order, items, totals, siblings, latestAttempt }) =>
         Effect.try({
@@ -265,7 +271,9 @@ export async function getActiveBags(
   )
 
   const bags = await Promise.all(
-    rows.map(row => getActiveOrder(row.id, sessionId)),
+    rows.map(row =>
+      getActiveOrder(row.id, sessionId, { includeLatestAttempt: false }),
+    ),
   )
   return bags.filter((b): b is ActiveBag => b !== null && b.items.length > 0)
 }

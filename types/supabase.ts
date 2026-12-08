@@ -2449,8 +2449,8 @@ export type Database = {
         Returns: {
           allowed: boolean
           reason: string
-          reservation_token: string
-          retry_after_seconds: number
+          reservation_token: string | null
+          retry_after_seconds: number | null
         }[]
       }
       session_id: { Args: Record<PropertyKey, never>; Returns: string }
