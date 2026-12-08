@@ -34,7 +34,7 @@ DECLARE
   v_prod_id        uuid := gen_random_uuid();
   v_var_id         uuid := gen_random_uuid();
   v_offer_new_id   uuid := gen_random_uuid();
-  v_offer_grade_id uuid := gen_random_uuid();
+  v_offer_good_id  uuid := gen_random_uuid();
   v_col_active_id  uuid := gen_random_uuid();
   v_col_hidden_id  uuid := gen_random_uuid();
   v_pdp            jsonb;
@@ -44,6 +44,12 @@ DECLARE
   v_facet_total    integer;
   v_visible_co     integer;
 BEGIN
+  INSERT INTO public.color_dictionary (name, hex_code, family, is_light)
+  SELECT 'Black', '#000000', 'black', false
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.color_dictionary WHERE name = 'Black'
+  );
+
   INSERT INTO public.brands (id, name, slug, is_active)
   VALUES (v_brand_id, 'Test Brand SQL', 'test-brand-sql-' || replace(v_brand_id::text, '-', ''), true);
 
@@ -56,14 +62,14 @@ BEGIN
   INSERT INTO public.product_categories (product_id, category_id, is_primary)
   VALUES (v_prod_id, v_cat_id, true);
 
-  INSERT INTO public.product_variants (id, product_id, storage, color, slug, is_active)
-  VALUES (v_var_id, v_prod_id, '128GB', 'Black', 'test-var-sql-' || replace(v_var_id::text, '-', ''), true);
+  INSERT INTO public.product_variants (id, product_id, name, storage, color, slug, is_active)
+  VALUES (v_var_id, v_prod_id, '128GB Black', '128GB', 'Black', 'test-var-sql-' || replace(v_var_id::text, '-', ''), true);
 
-  -- Cheaper brand-new offer (representative when unfiltered) + pricier grade-b offer.
-  INSERT INTO public.offers (id, sku, variant_id, condition, list_price, sale_price, quantity, offer_type, status)
+  -- Cheaper brand-new offer (representative when unfiltered) + pricier good offer.
+  INSERT INTO public.offers (id, sku, variant_id, condition, landed_cost, list_price, sale_price, quantity, offer_type, status)
   VALUES
-    (v_offer_new_id,   'SKU-NEW-' || substr(v_offer_new_id::text, 1, 8),   v_var_id, 'brand new', 10000, 8000, 3, 'standard', 'active'),
-    (v_offer_grade_id, 'SKU-GRB-' || substr(v_offer_grade_id::text, 1, 8), v_var_id, 'grade b',   12000, 9500, 2, 'standard', 'active');
+    (v_offer_new_id,  'SKU-NEW-' || substr(v_offer_new_id::text, 1, 8),  v_var_id, 'brand new', 5000, 10000, 8000, 3, 'standard', 'active'),
+    (v_offer_good_id, 'SKU-GUD-' || substr(v_offer_good_id::text, 1, 8), v_var_id, 'good',      6000, 12000, 9500, 2, 'standard', 'active');
 
   INSERT INTO public.collections (id, title, slug, type, placement, display_order, max_items, is_active, badge_kind, badge_text)
   VALUES
@@ -75,25 +81,25 @@ BEGIN
     (v_col_active_id, v_offer_new_id, 1),
     (v_col_hidden_id, v_offer_new_id, 1);
 
-  -- 3a. Filtering by grade b must surface the grade-b offer even though brand new is cheaper.
+  -- 3a. Filtering by good must surface the good offer even though brand new is cheaper.
   SELECT count(*) INTO v_grid_count
   FROM public.get_filtered_products(
     p_filter_brands => ARRAY['test-brand-sql-' || replace(v_brand_id::text, '-', '')],
-    p_conditions    => ARRAY['grade b']
+    p_conditions    => ARRAY['good']
   ) g
-  WHERE g.offer_id = v_offer_grade_id;
+  WHERE g.offer_id = v_offer_good_id;
 
   IF v_grid_count <> 1 THEN
-    RAISE EXCEPTION 'expected grade-b offer to surface when filtering by grade b, got %', v_grid_count;
+    RAISE EXCEPTION 'expected good offer to surface when filtering by good, got %', v_grid_count;
   END IF;
 
   SELECT (public.get_facet_counts(
     p_filter_brands => ARRAY['test-brand-sql-' || replace(v_brand_id::text, '-', '')],
-    p_conditions    => ARRAY['grade b']
+    p_conditions    => ARRAY['good']
   )->>'total')::integer INTO v_facet_total;
 
   IF v_facet_total <> 1 THEN
-    RAISE EXCEPTION 'expected facet total = 1 for grade-b filter, got %', v_facet_total;
+    RAISE EXCEPTION 'expected facet total = 1 for good filter, got %', v_facet_total;
   END IF;
 
   -- 3b. get_pdp_data discount_badge must match vw_offer_cards.badge_label.

@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
 import {
+  CARRIED_MIGRATION_BEGIN,
+  CARRIED_MIGRATION_END,
   composeBaseline,
   composePreamble,
+  extractCarriedSection,
   findBaselineVersion,
   generateCarriedInserts,
   carryFromMigrations,
   planLedgerCollapse,
+  stageAndVerifyBaseline,
   tablesFromDdl,
   unclassifiedTables,
   versionFromFilename,
@@ -358,31 +360,127 @@ describe("carryFromMigrations", () => {
     expect(out.count).toBe(0)
   })
 
-  test("classifies every table in the actual baseline schema and skips retired refs in real migrations", () => {
-    const migrationsDir = join(
-      import.meta.dir,
-      "..",
-      "..",
-      "supabase",
-      "migrations",
+  test("preserves carried non-config SQL across two successive squashes while filtering carried tables and retired refs", async () => {
+    const migrationsUrl = new URL("../../supabase/migrations/", import.meta.url)
+    const collectionsFile = new URL(
+      "20260805124552_collections_offer_level_membership.sql",
+      migrationsUrl,
     )
-    const baseline = readFileSync(
-      join(migrationsDir, "20260805055626_baseline_schema.sql"),
-      "utf8",
+    const collectionsSql = await Bun.file(collectionsFile).text()
+
+    const firstSquash = carryFromMigrations([
+      {
+        name: "20260805124552_collections_offer_level_membership.sql",
+        sql: collectionsSql,
+      },
+    ])
+    expect(firstSquash.block).toContain(CARRIED_MIGRATION_BEGIN)
+    expect(firstSquash.block).toContain(CARRIED_MIGRATION_END)
+    expect(firstSquash.block).toContain("save-with-pedie")
+
+    const firstBaseline = composeBaseline(
+      composePreamble(),
+      "CREATE TABLE public.collections (id uuid, slug text, type text);",
+      [
+        generateCarriedInserts([
+          {
+            table: "role_permissions",
+            rows: [{ role: "ops", permission: "legacy.perm" }],
+          },
+        ]),
+        "",
+        firstSquash.block,
+      ].join("\n"),
     )
+
+    const secondSquash = carryFromMigrations([
+      {
+        name: "20260806000000_baseline_schema.sql",
+        sql: firstBaseline,
+      },
+      {
+        name: "20260806010000_later_change.sql",
+        sql: "update public.offers o set list_price = o.price;",
+      },
+    ])
+    expect(secondSquash.block).toContain("save-with-pedie")
+    expect(secondSquash.block).toContain("market_savings")
+    expect(secondSquash.block).not.toContain("role_permissions")
+    expect(secondSquash.block).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
+  })
+
+  test("fails loudly when a baseline has malformed carried-section markers", () => {
+    expect(() =>
+      extractCarriedSection(
+        `${CARRIED_MIGRATION_BEGIN}\ninsert into t values (1);`,
+        "20260805055626_baseline_schema.sql",
+      ),
+    ).toThrow("Malformed carried migration section")
+  })
+
+  test("classifies every table in the actual baseline schema and skips retired refs in real migrations", async () => {
+    const migrationsUrl = new URL("../../supabase/migrations/", import.meta.url)
+    const { filename: baselineName } = await findBaselineVersion()
+    const baseline = await Bun.file(new URL(baselineName, migrationsUrl)).text()
     expect(unclassifiedTables(tablesFromDdl(baseline))).toEqual([])
     expect(unclassifiedTables(["collection_items"])).toEqual([])
 
-    const files = readdirSync(migrationsDir)
-      .filter(f => f.endsWith(".sql"))
-      .sort()
-      .map(name => ({
+    const sqlNames = [
+      ...new Bun.Glob("*.sql").scanSync({ cwd: migrationsUrl.pathname }),
+    ].sort()
+    const files = await Promise.all(
+      sqlNames.map(async name => ({
         name,
-        sql: readFileSync(join(migrationsDir, name), "utf8"),
-      }))
+        sql: await Bun.file(new URL(name, migrationsUrl)).text(),
+      })),
+    )
     const carried = carryFromMigrations(files)
     expect(carried.block).not.toContain("collection_items")
     expect(carried.block).not.toContain("role_permissions")
     expect(carried.block).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
+  })
+})
+
+describe("stageAndVerifyBaseline", () => {
+  test("leaves original migrations untouched and does not write candidate when reset verification fails", async () => {
+    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    try {
+      const migDir = `${tmp}/supabase/migrations`
+      Bun.spawnSync(["mkdir", "-p", migDir])
+      await Bun.write(`${migDir}/20260805000001_init.sql`, "CREATE TABLE a ();")
+      await Bun.write(`${migDir}/20260805000002_next.sql`, "CREATE TABLE b ();")
+
+      let verifiedFiles: string[] = []
+      const caught = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE a (); CREATE TABLE b ();",
+        migrationsDir: migDir,
+        configPath: `${tmp}/supabase/config.toml`,
+        runReset: workdir => {
+          verifiedFiles = [
+            ...new Bun.Glob("*.sql").scanSync({
+              cwd: `${workdir}/supabase/migrations`,
+            }),
+          ].sort()
+          return Promise.reject(new Error("duplicate constraint"))
+        },
+      }).catch((err: unknown) => err)
+      expect(caught).toBeInstanceOf(Error)
+      expect((caught as Error).message).toContain("duplicate constraint")
+
+      expect(verifiedFiles).toEqual(["20260806000000_baseline_schema.sql"])
+      const remaining = [
+        ...new Bun.Glob("*.sql").scanSync({ cwd: migDir }),
+      ].sort()
+      expect(remaining).toEqual([
+        "20260805000001_init.sql",
+        "20260805000002_next.sql",
+      ])
+      expect(await Bun.file(`${migDir}/20260805000001_init.sql`).text()).toBe(
+        "CREATE TABLE a ();",
+      )
+    } finally {
+      Bun.spawnSync(["rm", "-rf", tmp])
+    }
   })
 })

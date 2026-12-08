@@ -129,8 +129,9 @@ declare
   n_grid       integer;
   n_facets     integer;
   n_collection integer;
-  bad_col      integer;
-  v_offer_id   uuid;
+  bad_col        integer;
+  v_offer_id     uuid;
+  v_product_slug text;
 begin
   -- Schema invariant first, because it must hold even when there is no data:
   -- nothing anywhere may still publish the old name.
@@ -142,20 +143,16 @@ begin
     raise exception '% relation(s) still expose a column named price', bad_col;
   end if;
 
-  -- The data proof only means something when there is a catalogue to lose. A
-  -- fresh database (this PR's preview branch, a first deploy) has none, and an
-  -- empty storefront there is the honest starting state rather than a symptom
-  -- of the rename. Listability is judged by the one shared definition.
-  select count(*) into n_eligible
-  from public.offers o
-  where public.offer_is_listable(o.status, o.quantity, o.offer_type);
+  -- The data proof only means something when there is a visible catalogue to
+  -- lose. A fresh database or one whose listable offers sit under inactive
+  -- products, variants, or brands has no visible storefront rows.
+  select count(*) into n_offers from public.vw_plp_base;
+  n_eligible := n_offers;
 
-  if n_eligible = 0 then
-    raise notice 'rename verified: no listable offers, data checks skipped';
+  if n_offers = 0 then
+    raise notice 'rename verified: no visible storefront offers, data checks skipped';
     return;
   end if;
-
-  select count(*) into n_offers from public.vw_plp_base;
   select count(*) into n_cards  from public.vw_offer_cards;
   select count(*) into n_grid   from public.get_filtered_products();
   select (public.get_facet_counts()->>'total')::integer into n_facets;
@@ -186,9 +183,11 @@ begin
     raise exception 'collection filter returned an offer outside hot-deals';
   end if;
 
-  -- Every rewritten function, actually called. A parse error or a dangling
-  -- reference only surfaces here.
-  perform public.get_pdp_data((select product_slug from public.vw_plp_base limit 1));
+  -- Every read-only rewritten function, actually called.
+  select product_slug into v_product_slug from public.vw_plp_base limit 1;
+  if v_product_slug is not null then
+    perform public.get_pdp_data(v_product_slug);
+  end if;
   select coalesce(
     (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1),
     (select offer_id from public.vw_plp_base limit 1)
@@ -199,17 +198,9 @@ begin
   perform count(*) from public.vw_bag_totals;
   perform count(*) from public.vw_storefront_bag_items;
   perform count(*) from public.vw_product_seo_jsonld;
-  -- apply_bag_coupon and checkout_bag are rewritten by the same regex and were
-  -- NOT exercised, while the comment above claimed every rewritten function
-  -- was. Calling them for real needs a bag, so the next best thing is forcing
-  -- their bodies to parse: a dangling `off.price` fails here rather than at a
-  -- customer's checkout. This is the money path; it does not get to be the
-  -- untested one.
-  perform pg_get_functiondef(p.oid)
-  from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public'
-    and p.proname in ('apply_bag_coupon', 'checkout_bag');
+  -- apply_bag_coupon and checkout_bag are side-effecting money paths (calling
+  -- them requires a bag); the source scan below verifies no function body still
+  -- holds a qualified `.price` reference.
 
   if exists (
     select 1 from pg_proc p

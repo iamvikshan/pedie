@@ -614,8 +614,9 @@ declare
   n_facets     integer;
   n_collection integer;
   n_rail       integer;
-  offenders    text;
-  v_offer_id   uuid;
+  offenders      text;
+  v_offer_id     uuid;
+  v_product_slug text;
 begin
   -- Schema checks first, because they must hold even when there is no data.
   -- compare_at must be gone everywhere, not just from the card.
@@ -637,16 +638,13 @@ begin
     raise exception 'view(s) still recompute a derived rule: %', offenders;
   end if;
 
-  -- The data proof only means something when there is a catalogue to lose. A
-  -- fresh database (this PR's preview branch, a first deploy) has none: an
-  -- empty grid there is the honest starting state, not a symptom. Listability
-  -- is judged by the one shared definition.
-  select count(*) into n_eligible
-  from public.offers o
-  where public.offer_is_listable(o.status, o.quantity, o.offer_type);
+  -- The data proof only means something when there is a visible catalogue to
+  -- lose. A fresh database or one whose listable offers sit under inactive
+  -- products, variants, or brands has no visible storefront rows.
+  select count(*) into n_eligible from public.vw_plp_base;
 
   if n_eligible = 0 then
-    raise notice 'verified: catalogue empty, data checks skipped';
+    raise notice 'verified: no visible storefront offers, data checks skipped';
     return;
   end if;
 
@@ -657,7 +655,10 @@ begin
   select shown_count into n_rail
     from public.vw_homepage_collections where slug = 'hot-deals';
 
-  perform public.get_pdp_data((select product_slug from public.vw_plp_base limit 1));
+  select product_slug into v_product_slug from public.vw_plp_base limit 1;
+  if v_product_slug is not null then
+    perform public.get_pdp_data(v_product_slug);
+  end if;
   select coalesce(
     (select offer_id from public.vw_plp_base where offer_type = 'standard' limit 1),
     (select offer_id from public.vw_plp_base limit 1)

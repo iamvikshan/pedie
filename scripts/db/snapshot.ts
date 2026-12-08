@@ -16,7 +16,8 @@
  * bottom runs when this file is executed directly.
  */
 
-import { readdir, unlink } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, rm, unlink } from "node:fs/promises"
+import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { collectTopLevelDml, renderCarry } from "./carry"
 
@@ -129,13 +130,38 @@ function targetsCarriedTable(stmt: string): boolean {
   )
 }
 
+export const CARRIED_MIGRATION_BEGIN = "-- === BEGIN CARRIED MIGRATION SQL ==="
+export const CARRIED_MIGRATION_END = "-- === END CARRIED MIGRATION SQL ==="
+
+export function extractCarriedSection(
+  sql: string,
+  filename: string,
+): string | null {
+  const beginIdx = sql.indexOf(CARRIED_MIGRATION_BEGIN)
+  const endIdx = sql.indexOf(CARRIED_MIGRATION_END)
+  const hasBegin = beginIdx !== -1
+  const hasEnd = endIdx !== -1
+
+  if (hasBegin !== hasEnd || (hasBegin && beginIdx > endIdx)) {
+    throw new Error(
+      `Malformed carried migration section in ${filename}: mismatched markers.`,
+    )
+  }
+  if (!hasBegin) return null
+
+  return sql.slice(beginIdx + CARRIED_MIGRATION_BEGIN.length, endIdx)
+}
+
 export function carryFromMigrations(
   files: ReadonlyArray<{ name: string; sql: string }>,
 ): { block: string; needsReview: string[]; count: number } {
   const statements: string[] = []
   for (const f of files) {
-    if (f.name.endsWith("_baseline_schema.sql")) continue
-    for (const stmt of collectTopLevelDml(f.sql).statements) {
+    const sourceSql = f.name.endsWith("_baseline_schema.sql")
+      ? extractCarriedSection(f.sql, f.name)
+      : f.sql
+    if (sourceSql === null) continue
+    for (const stmt of collectTopLevelDml(sourceSql).statements) {
       // Live RBAC and store_config rows come from generateCarriedInserts, never
       // historical migration DML (which would replay revoked grants).
       if (targetsCarriedTable(stmt)) continue
@@ -145,13 +171,21 @@ export function carryFromMigrations(
   }
   if (statements.length === 0) {
     return {
-      block: "-- No top-level DML or DO blocks to carry.",
+      block: [
+        CARRIED_MIGRATION_BEGIN,
+        "-- No top-level DML or DO blocks to carry.",
+        CARRIED_MIGRATION_END,
+      ].join("\n"),
       needsReview: [],
       count: 0,
     }
   }
   const { block, needsReview } = renderCarry(statements)
-  return { block, needsReview, count: statements.length }
+  return {
+    block: [CARRIED_MIGRATION_BEGIN, block, CARRIED_MIGRATION_END].join("\n"),
+    needsReview,
+    count: statements.length,
+  }
 }
 
 // ── Preamble ─────────────────────────────────────────────────────────────────
@@ -543,6 +577,45 @@ async function runRepairOnly(dryRun: boolean): Promise<void> {
   }
 }
 
+export async function stageAndVerifyBaseline(options: {
+  filename: string
+  baseline: string
+  migrationsDir?: string
+  configPath?: string
+  runReset?: (workdir: string) => Promise<void>
+}): Promise<{ filepath: string; deletedCount: number }> {
+  const migrationsDir = options.migrationsDir ?? MIGRATIONS_DIR
+  const configPath = options.configPath ?? "supabase/config.toml"
+  const runReset =
+    options.runReset ??
+    (workdir => executeRepairCommand(["db", "reset", "--workdir", workdir]))
+
+  const tempWorkdir = await mkdtemp(join(tmpdir(), "pedie-snapshot-verify-"))
+  try {
+    const tempMigrationsDir = join(tempWorkdir, "supabase", "migrations")
+    await mkdir(tempMigrationsDir, { recursive: true })
+    if (await Bun.file(configPath).exists()) {
+      await cp(configPath, join(tempWorkdir, "supabase", "config.toml"))
+    }
+    await Bun.write(join(tempMigrationsDir, options.filename), options.baseline)
+    await runReset(tempWorkdir)
+  } finally {
+    await rm(tempWorkdir, { recursive: true, force: true })
+  }
+
+  const existingFiles = (await readdir(migrationsDir))
+    .filter(f => f.endsWith(".sql"))
+    .sort()
+  const filepath = join(migrationsDir, options.filename)
+  await Bun.write(filepath, options.baseline)
+
+  const toDelete = existingFiles.filter(f => f !== options.filename)
+  for (const f of toDelete) {
+    await unlink(join(migrationsDir, f))
+  }
+  return { filepath, deletedCount: toDelete.length }
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run")
   const repairOnly =
@@ -617,27 +690,24 @@ async function main() {
   const baselineVersion = versionFromFilename(filename)
   const filepath = join(MIGRATIONS_DIR, filename)
 
-  if (dryRun) {
-    console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
-  } else {
-    await Bun.write(filepath, baseline)
-    console.log(`  Wrote ${baseline.length} bytes to ${filepath}`)
-    console.log("\n[3b/5] Verifying clean apply of generated baseline...")
-    await executeRepairCommand(["db", "reset"])
-  }
-
-  // 5. Delete old local migration files
-  console.log("\n[4/5] Cleaning local migrations...")
   const oldFiles = await listMigrationFiles()
   const toDelete = oldFiles.filter(f => f !== filename)
 
   if (dryRun) {
+    console.log(`  Would write ${baseline.length} bytes to ${filepath}`)
+    console.log(`  Would verify clean apply in an isolated temp workdir`)
+    console.log("\n[4/5] Cleaning local migrations...")
     console.log(`  Would delete ${toDelete.length} files, keeping ${filename}`)
   } else {
-    for (const f of toDelete) {
-      await unlink(join(MIGRATIONS_DIR, f))
-    }
-    console.log(`  Deleted ${toDelete.length} files. Kept: ${filename}`)
+    console.log("\n[3b/5] Verifying clean apply of generated baseline...")
+    const { deletedCount } = await stageAndVerifyBaseline({
+      filename,
+      baseline,
+      migrationsDir: MIGRATIONS_DIR,
+    })
+    console.log(`  Wrote ${baseline.length} bytes to ${filepath}`)
+    console.log("\n[4/5] Cleaning local migrations...")
+    console.log(`  Deleted ${deletedCount} files. Kept: ${filename}`)
   }
 
   // 6. Repair the remote ledger so it holds exactly one row: the baseline.
