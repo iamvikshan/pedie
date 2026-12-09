@@ -625,3 +625,60 @@ begin
     );
 end;
 $function$;
+
+-- Keep get_bag_siblings anchors aligned with active parent/variant/brand gates.
+create or replace function public.get_bag_siblings(
+  p_order_id uuid,
+  p_session_id text default null::text,
+  p_limit integer default 5
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+    v_result jsonb;
+begin
+    if not exists (
+        select 1 from public.orders ord
+        where ord.id = p_order_id
+          and ord.status in (
+            'bag'::public.order_status,
+            'payment_due'::public.order_status
+          )
+          and (
+            ord.user_id = auth.uid()
+            or (p_session_id is not null and ord.sid = p_session_id)
+          )
+    ) then
+        raise log 'get_bag_siblings: DENIED. Bag not found or access denied for order=%, uid=%, sid_hash=%',
+            p_order_id, auth.uid(), md5(coalesce(p_session_id, ''));
+        raise exception 'Bag not found or access denied';
+    end if;
+
+    select jsonb_object_agg(anchors.product_id::text, anchors.group_units)
+      into v_result
+    from (
+        select
+            pv.product_id,
+            public.get_offer_siblings(
+                (array_agg(oi.offer_id order by oi.created_at, oi.id))[1],
+                p_session_id,
+                p_limit
+            ) as group_units
+        from public.order_items oi
+        join public.offers off on off.id = oi.offer_id
+        join public.product_variants pv on pv.id = off.variant_id
+        join public.products p on p.id = pv.product_id
+        left join public.brands b on b.id = p.brand_id
+        where oi.order_id = p_order_id
+          and p.is_active
+          and pv.is_active
+          and (p.brand_id is null or (b.id is not null and b.is_active))
+        group by pv.product_id
+    ) anchors;
+
+    return coalesce(v_result, '{}'::jsonb);
+end;
+$function$;

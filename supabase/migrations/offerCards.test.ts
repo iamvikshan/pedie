@@ -98,7 +98,10 @@ async function assertSiblingContract(tx: TxSql, offerId: string | undefined) {
     `SELECT public.get_offer_siblings($1::uuid) AS siblings`,
     [offerId],
   )
-  const siblingsText = JSON.stringify(siblingRows[0]?.siblings ?? {})
+  const siblings = siblingRows[0]?.siblings as { units?: unknown[] } | undefined
+  expect(Array.isArray(siblings?.units)).toBe(true)
+  expect((siblings?.units ?? []).length).toBeGreaterThan(0)
+  const siblingsText = JSON.stringify(siblings ?? {})
   expect(siblingsText).not.toContain("PRIVATE SUPPLIER")
   expect(siblingsText).not.toContain("supplier.invalid")
   expect(siblingsText).not.toContain("landed_cost")
