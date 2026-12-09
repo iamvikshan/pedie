@@ -187,6 +187,45 @@ from grouped g
     limit 1
   ) cb on true;
 
+-- Recreate vw_homepage_collections so its stored card.* expansion includes
+-- can_purchase and availability_label from vw_offer_cards.
+create or replace view public.vw_homepage_collections
+with (security_invoker = true) as
+select
+  col.id            as collection_id,
+  col.slug,
+  col.title,
+  col.description   as subtitle,
+  col.display_order,
+  col.badge_kind,
+  col.badge_text,
+  col.ends_at,
+  (col.ends_at is not null and col.ends_at > now()) as has_timer,
+  col.promo_kind,
+  col.promo,
+  coalesce(m.shown_count, 0) as shown_count,
+  coalesce(m.total_count, 0) as total_count,
+  coalesce(m.items, '[]'::jsonb) as items
+from public.collections col
+  left join lateral (
+    select
+      count(*)::integer as total_count,
+      count(*) filter (where ranked.rn <= coalesce(col.max_items, 12))::integer as shown_count,
+      jsonb_agg(to_jsonb(ranked) - 'rn' - 'is_representative' order by ranked.rn)
+        filter (where ranked.rn <= coalesce(col.max_items, 12)) as items
+    from (
+      select
+        card.*,
+        row_number() over (order by mem.position, card.sale_price, card.offer_id) as rn
+      from public.vw_collection_members mem
+        join public.vw_offer_cards card on card.offer_id = mem.offer_id
+      where mem.collection_id = col.id
+    ) ranked
+  ) m on true
+where col.is_active
+  and (col.starts_at is null or col.starts_at <= now())
+  and (col.ends_at   is null or col.ends_at   >= now());
+
 -- ponytail: checkout_bag (redefined upstack in 20261204171652_payment_hardening.sql) still needs oi.quantity <= off.quantity for 'standard' offers and parent products/product_variants/brands is_active checks; trigger: before merging #455
 create or replace function public.add_offer_to_bag(
   p_offer_id uuid,
