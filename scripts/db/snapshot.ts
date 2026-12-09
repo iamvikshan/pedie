@@ -207,6 +207,14 @@ function readDollarQuoteEnd(sql: string, start: number, tag: string): number {
   return endIdx + tag.length
 }
 
+const E_STRING_ESCAPES: Record<string, string> = {
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  b: "\b",
+  f: "\f",
+}
+
 function unescapeSingleQuotedBody(
   raw: string,
   escapeBackslash: boolean,
@@ -215,7 +223,8 @@ function unescapeSingleQuotedBody(
   let i = 0
   while (i < raw.length) {
     if (escapeBackslash && raw[i] === "\\" && i + 1 < raw.length) {
-      out += raw[i + 1]
+      const esc = raw[i + 1] as string
+      out += E_STRING_ESCAPES[esc] ?? esc
       i += 2
       continue
     }
@@ -345,85 +354,79 @@ function scanSqlQuotedOrDollar(
   return null
 }
 
-type ExecuteScanState = {
-  lastWord: string
-  inExecuteExpr: boolean
-  parenDepth: number
-}
-
-function isQuotedOrDollarStart(sql: string, i: number): boolean {
-  const ch = sql[i]
-  const prev = i > 0 ? sql[i - 1] : undefined
-  if (
-    (ch === "e" || ch === "E") &&
-    sql[i + 1] === "'" &&
-    !isSqlIdentChar(prev)
-  ) {
-    return true
-  }
-  if (ch === "'" || ch === '"') return true
-  return ch === "$" && !isSqlIdentChar(prev) && matchDollarTag(sql, i) !== null
-}
-
-function flushExecuteWord(state: ExecuteScanState, keepExecute: boolean): void {
-  if (keepExecute && state.lastWord.toLowerCase() === "execute") {
-    state.inExecuteExpr = true
-    state.parenDepth = 0
-  }
-  state.lastWord = ""
-}
-
-function advanceExecutePunct(state: ExecuteScanState, ch: string): void {
-  if (!state.inExecuteExpr) return
-  if (ch === "(") {
-    state.parenDepth += 1
-  } else if (ch === ")") {
-    state.parenDepth = Math.max(0, state.parenDepth - 1)
-  } else if (ch === ";" && state.parenDepth === 0) {
-    state.inExecuteExpr = false
-  }
-}
-
 export function stripSqlCommentsAndLiterals(
   sql: string,
   options?: { keepExecuteLiterals?: boolean },
 ): string {
-  const keepExecute = options?.keepExecuteLiterals ?? false
+  const keepLiterals = options?.keepExecuteLiterals ?? false
   const out: string[] = []
-  const state: ExecuteScanState = {
-    lastWord: "",
-    inExecuteExpr: false,
-    parenDepth: 0,
-  }
   let i = 0
   while (i < sql.length) {
     const commentStep = scanSqlComment(sql, i)
     if (commentStep) {
-      flushExecuteWord(state, keepExecute)
       out.push(commentStep.emitted)
       i = commentStep.nextIdx
       continue
     }
-    if (isQuotedOrDollarStart(sql, i)) {
-      flushExecuteWord(state, keepExecute)
-      const quotedStep = scanSqlQuotedOrDollar(sql, i, state.inExecuteExpr)
-      if (quotedStep) {
-        out.push(quotedStep.emitted)
-        i = quotedStep.nextIdx
-        continue
-      }
+    const quotedStep = scanSqlQuotedOrDollar(sql, i, keepLiterals)
+    if (quotedStep) {
+      out.push(quotedStep.emitted)
+      i = quotedStep.nextIdx
+      continue
     }
-    const ch = sql[i] as string
-    if (isSqlIdentChar(ch)) {
-      state.lastWord += ch
-    } else {
-      flushExecuteWord(state, keepExecute)
-      advanceExecutePunct(state, ch)
-    }
-    out.push(ch)
+    out.push(sql[i] as string)
     i += 1
   }
   return out.join("")
+}
+
+function skipWsAndCommentsWithNewline(
+  stmt: string,
+  start: number,
+): { nextIdx: number; sawNewline: boolean } {
+  let i = start
+  let sawNewline = false
+  while (i < stmt.length) {
+    const commentStep = scanSqlComment(stmt, i)
+    if (commentStep) {
+      if (stmt.slice(i, commentStep.nextIdx).includes("\n")) {
+        sawNewline = true
+      }
+      i = commentStep.nextIdx
+      continue
+    }
+    if (/\s/.test(stmt[i] as string)) {
+      if (stmt[i] === "\n") sawNewline = true
+      i += 1
+      continue
+    }
+    break
+  }
+  return { nextIdx: i, sawNewline }
+}
+
+function readSingleQuotedWithContinuations(
+  stmt: string,
+  start: number,
+  escapeBackslash: boolean,
+): string {
+  let i = start
+  let body = ""
+  let first = true
+  let esc = escapeBackslash
+  while (i < stmt.length) {
+    if (!first) {
+      const gap = skipWsAndCommentsWithNewline(stmt, i)
+      if (!gap.sawNewline || stmt[gap.nextIdx] !== "'") break
+      i = gap.nextIdx
+      esc = false
+    }
+    const end = readSingleQuoteEnd(stmt, i, esc)
+    body += unescapeSingleQuotedBody(stmt.slice(i + 1, end - 1), esc)
+    i = end
+    first = false
+  }
+  return body
 }
 
 function unwrapDoBlockBody(stmt: string): string | null {
@@ -441,12 +444,10 @@ function unwrapDoBlockBody(stmt: string): string | null {
       stmt[i + 1] === "'" &&
       !isSqlIdentChar(prev)
     ) {
-      const end = readSingleQuoteEnd(stmt, i + 1, true)
-      return unescapeSingleQuotedBody(stmt.slice(i + 2, end - 1), true)
+      return readSingleQuotedWithContinuations(stmt, i + 1, true)
     }
     if (ch === "'") {
-      const end = readSingleQuoteEnd(stmt, i, false)
-      return unescapeSingleQuotedBody(stmt.slice(i + 1, end - 1), false)
+      return readSingleQuotedWithContinuations(stmt, i, false)
     }
     if (ch === "$" && !isSqlIdentChar(prev)) {
       const tag = matchDollarTag(stmt, i)
@@ -464,15 +465,16 @@ export function stripCarriedStatement(stmt: string): string {
   const doBody = /^do\b/i.test(stmt.trimStart())
     ? unwrapDoBlockBody(stmt)
     : null
-  return doBody !== null
-    ? stripSqlCommentsAndLiterals(doBody, { keepExecuteLiterals: true })
-    : stripSqlCommentsAndLiterals(stmt)
+  if (doBody === null) return stripSqlCommentsAndLiterals(stmt)
+  const withoutLiterals = stripSqlCommentsAndLiterals(doBody)
+  if (!/\bexecute\b/i.test(withoutLiterals)) return withoutLiterals
+  return stripSqlCommentsAndLiterals(doBody, { keepExecuteLiterals: true })
 }
 
 function targetsCarriedTable(cleanStmt: string): boolean {
   return CARRIED_TABLES.some(t =>
     new RegExp(
-      `\\b(?:into|from|update)\\s+(?:(?:public|%I|%s)\\.)?${t}\\b`,
+      `\\b(?:into|from|update)\\s+(?:(?:public|"public"|%I|%s)\\.)?(?:"${t}"|\\b${t}\\b)`,
       "i",
     ).test(cleanStmt),
   )

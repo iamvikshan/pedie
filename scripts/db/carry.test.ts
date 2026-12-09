@@ -61,6 +61,7 @@ $$;`
     )
     expect(statements).toHaveLength(1)
     expect(statements[0]).toContain("'a;b'")
+    expect(statements[0]).toContain("on conflict do nothing")
   })
 
   /** `$1` is a positional parameter, not a dollar-quote tag. */

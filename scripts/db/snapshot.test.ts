@@ -1585,6 +1585,10 @@ describe("SQL comment/literal stripping & approval gate", () => {
           "DO $$ BEGIN EXECUTE format('INSERT INTO %I.role_permissions (role) VALUES (%L)', 'public', 'admin'); END $$;",
           "DO $$ BEGIN EXECUTE ('DELETE FROM public.role_permissions'); END $$;",
           "DO 'BEGIN DELETE FROM public.role_permissions; END';",
+          "DO $$ DECLARE cmd text := 'INSERT INTO public.role_permissions (role) VALUES (''admin'')'; BEGIN EXECUTE cmd; END $$;",
+          "DO E'BEGIN\\n-- comment\\nDELETE\\nFROM public.role_permissions;\\nEND';",
+          "DO 'BEGIN '\n'DELETE FROM public.role_permissions; END';",
+          'DO $$ BEGIN DELETE FROM "public"."role_permissions"; END $$;',
         ].join("\n"),
       },
     ])
