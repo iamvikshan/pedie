@@ -7,11 +7,11 @@ type TxSql = postgres.TransactionSql<Record<string, unknown>>
 
 async function assertColumnDenied(tx: TxSql, col: string) {
   await tx.unsafe("SAVEPOINT deny_offer_col")
-  let denied = false
+  let deniedCode: string | undefined
   try {
     await tx.unsafe(`SELECT ${col} FROM public.offers LIMIT 1`)
   } catch (err) {
-    // INTENTIONAL: expecting Postgres privilege denial for restricted column
+    // INTENTIONAL: expecting Postgres 42501 insufficient_privilege on restricted column
     console.warn({
       error: String(err),
       context: {
@@ -20,12 +20,15 @@ async function assertColumnDenied(tx: TxSql, col: string) {
         condition: "expected column denial",
       },
     })
-    denied = true
+    deniedCode =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : undefined
   } finally {
     await tx.unsafe("ROLLBACK TO SAVEPOINT deny_offer_col")
     await tx.unsafe("RELEASE SAVEPOINT deny_offer_col")
   }
-  expect(denied).toBe(true)
+  expect(deniedCode).toBe("42501")
 }
 
 async function assertViewAndRpcCounts(tx: TxSql) {
@@ -51,22 +54,28 @@ async function assertViewAndRpcCounts(tx: TxSql) {
   })
 }
 
-async function assertPdpContract(tx: TxSql): Promise<string | undefined> {
+async function assertPdpContract(tx: TxSql): Promise<{
+  standardOfferId: string | undefined
+  offsiteOfferId: string | undefined
+}> {
   const pdpRows = await tx.unsafe(
     `SELECT public.get_pdp_data('test-offer-regression-1') AS pdp`,
   )
   const pdp = pdpRows[0]?.pdp as
     | {
-        offers?: Array<{
-          id?: string
-          offer_type?: string
-          source?: string | null
-          source_url?: string | null
+        variants?: Array<{
+          offers?: Array<{
+            offer_id?: string
+            offer_type?: string
+            source?: string | null
+            source_url?: string | null
+            cta?: { kind?: string; url?: string | null }
+          }>
         }>
       }
     | undefined
-  expect(Array.isArray(pdp?.offers)).toBe(true)
-  const offers = pdp?.offers ?? []
+  expect(Array.isArray(pdp?.variants)).toBe(true)
+  const offers = (pdp?.variants ?? []).flatMap(v => v.offers ?? [])
   const stdOffer = offers.find(o => o.offer_type === "standard")
   expect(stdOffer).toBeDefined()
   expect(stdOffer?.source ?? null).toBeNull()
@@ -74,10 +83,14 @@ async function assertPdpContract(tx: TxSql): Promise<string | undefined> {
   expect("landed_cost" in (stdOffer ?? {})).toBe(false)
 
   const offOffer = offers.find(o => o.offer_type === "offsite")
-  expect(offOffer?.source_url ?? "").toStartWith(
+  expect(offOffer).toBeDefined()
+  expect(offOffer?.cta?.url ?? "").toStartWith(
     "https://wa.me/254700000000?text=",
   )
-  return stdOffer?.id
+  return {
+    standardOfferId: stdOffer?.offer_id,
+    offsiteOfferId: offOffer?.offer_id,
+  }
 }
 
 async function assertSiblingContract(tx: TxSql, offerId: string | undefined) {
@@ -91,17 +104,97 @@ async function assertSiblingContract(tx: TxSql, offerId: string | undefined) {
   expect(siblingsText).not.toContain("landed_cost")
 }
 
+async function assertExpectRpcRejected(
+  tx: TxSql,
+  label: string,
+  query: string,
+  params: unknown[],
+) {
+  await tx.unsafe("SAVEPOINT bag_rpc_guard")
+  let rejected = false
+  try {
+    await tx.unsafe(query, params as never[])
+  } catch (err) {
+    // INTENTIONAL: verifying bag RPC rejects invalid/offsite offer or quantity
+    console.warn({
+      error: String(err),
+      context: {
+        function: "assertExpectRpcRejected",
+        input_summary: { label },
+        condition: "expected bag rpc rejection",
+      },
+    })
+    rejected = true
+  } finally {
+    await tx.unsafe("ROLLBACK TO SAVEPOINT bag_rpc_guard")
+    await tx.unsafe("RELEASE SAVEPOINT bag_rpc_guard")
+  }
+  expect(rejected).toBe(true)
+}
+
+async function assertBagRpcGuards(
+  tx: TxSql,
+  standardOfferId: string | undefined,
+  offsiteOfferId: string | undefined,
+) {
+  await assertExpectRpcRejected(
+    tx,
+    "missing_offer",
+    "SELECT public.add_offer_to_bag('00000000-0000-4000-8000-000000000000'::uuid, 1, null, 'test-session')",
+    [],
+  )
+  await assertExpectRpcRejected(
+    tx,
+    "offsite_offer",
+    "SELECT public.add_offer_to_bag($1::uuid, 1, null, 'test-session')",
+    [offsiteOfferId],
+  )
+  await assertExpectRpcRejected(
+    tx,
+    "non_positive_qty",
+    "SELECT public.add_to_bag('00000000-0000-4000-8000-000000000000'::uuid, $1::uuid, 0, 'test-session')",
+    [standardOfferId],
+  )
+  const added = await tx.unsafe(
+    "SELECT public.add_offer_to_bag($1::uuid, 1, null, 'test-session') AS res",
+    [standardOfferId],
+  )
+  const res = added[0]?.res as
+    | { order_id?: string; bag_type?: string }
+    | undefined
+  expect(res?.bag_type).toBe("standard")
+  expect(typeof res?.order_id).toBe("string")
+}
+
 async function assertRoleContracts(tx: TxSql, role: string) {
   await tx.unsafe(`SET LOCAL ROLE ${role}`)
+  let failed = false
   try {
     await assertViewAndRpcCounts(tx)
     for (const col of ["source", "source_url", "landed_cost"]) {
       await assertColumnDenied(tx, col)
     }
-    const stdOfferId = await assertPdpContract(tx)
-    await assertSiblingContract(tx, stdOfferId)
+    const { standardOfferId, offsiteOfferId } = await assertPdpContract(tx)
+    await assertSiblingContract(tx, standardOfferId)
+    await assertBagRpcGuards(tx, standardOfferId, offsiteOfferId)
+  } catch (err) {
+    failed = true
+    throw err
   } finally {
-    await tx.unsafe("RESET ROLE")
+    try {
+      await tx.unsafe("RESET ROLE")
+    } catch (resetErr) {
+      // INTENTIONAL: preserve original contract failure if transaction aborted
+      console.warn({
+        error: String(resetErr),
+        context: {
+          function: "assertRoleContracts",
+          input_summary: { role },
+          condition: "reset role failed after query error",
+        },
+      })
+      if (!failed) throw resetErr
+    }
   }
 }
 

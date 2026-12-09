@@ -66,8 +66,9 @@ offer card had just promoted it to a card-facing column.
 - coercing a number that is already a number is a no-op;
 - `.nullable()` and `.optional()` wrap `pgNumber()` / `pgNonnegativeNumber()`,
   so `null` and `undefined` still short-circuit;
-- the regex transform intentionally targets top-level indented field lines only,
-  leaving nested/inline expressions untouched.
+- the regex transform targets indented `field: z.number()` lines regardless of
+  nesting depth (including fields inside generated RPC return arrays), leaving
+  only inline/same-line expressions untouched.
 
 The substring heuristic (`price|amount|msrp|cost|fee|margin|subtotal|value`,
 excluding `*id*`) survives for one narrower job: adding `.nonnegative()` to
@@ -129,8 +130,9 @@ is **not tabular**:
   returns an object (`{ units, remaining, more }`) where each unit is a flat
   offer enriched with variant fields (`color`, `storage`, `specs`) rather than a
   tabular `SETOF <view>`.
-- **`collections.promo`** (`collectionPromoSchema` in
-  `src/schemas/collections.ts`) is an **interim declared exception** while
+- **`collections.promo`** (`promoPayloadSchema` in
+  `src/app/(store)/_components/promo-card.tsx`, consumed by
+  `collection-rail-section.tsx`) is an **interim declared exception** while
   `collections.promo` remains a `jsonb` column enforced by
   `collections_promo_shape` and `collections_promo_kind_paired` in SQL. The
   follow-up SQL migration will replace those two constraints with typed columns

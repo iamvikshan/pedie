@@ -7,7 +7,7 @@ returns table(source text, source_url text)
 language sql
 stable
 security definer
-set search_path to 'public'
+set search_path = ''
 as $function$
   select
     case when o.offer_type = 'affiliate'::public.offer_type then o.source end as source,
@@ -106,11 +106,8 @@ select
   o.offer_type in ('standard'::public.offer_type, 'preorder'::public.offer_type)
     and public.offer_is_listable(o.status, o.quantity, o.offer_type) as can_purchase,
   case
-    when o.offer_type = 'standard'::public.offer_type then
-      case
-        when o.quantity is null or o.quantity <= 0 then 'sold out'
-        else o.quantity::text || ' in stock'
-      end
+    when o.offer_type = 'standard'::public.offer_type
+    then o.quantity::text || ' in stock'
     else null
   end as availability_label
 from public.products p
@@ -199,7 +196,7 @@ create or replace function public.add_offer_to_bag(
 ) returns jsonb
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path = ''
 as $$
 declare
   v_offer_type public.offer_type;
@@ -250,7 +247,7 @@ create or replace function public.add_to_bag(
 ) returns void
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path = ''
 as $$
 declare
   v_status public.order_status;
@@ -317,3 +314,314 @@ begin
   on conflict (order_id, offer_id) do nothing;
 end;
 $$;
+
+-- Keep get_filtered_products aligned with vw_offer_cards (can_purchase, availability_label).
+create or replace function public.get_filtered_products(
+  p_category_slug     text    default null,
+  p_filter_categories text[]  default null,
+  p_filter_brands     text[]  default null,
+  p_filter_colors     text[]  default null,
+  p_conditions        text[]  default null,
+  p_storage           text[]  default null,
+  p_attributes        jsonb   default null,
+  p_price_min         numeric default null,
+  p_price_max         numeric default null,
+  p_has_discount      boolean default null,
+  p_sort              text    default 'newest',
+  p_limit             integer default 25,
+  p_offset            integer default 0,
+  p_search_query      text    default null,
+  p_collection_slug   text    default null
+)
+returns setof public.vw_offer_cards
+language plpgsql
+stable
+security invoker
+set search_path to 'public'
+as $function$
+begin
+  if p_conditions        = '{}'::text[] then p_conditions        := null; end if;
+  if p_storage           = '{}'::text[] then p_storage           := null; end if;
+  if p_filter_colors     = '{}'::text[] then p_filter_colors     := null; end if;
+  if p_filter_categories = '{}'::text[] then p_filter_categories := null; end if;
+  if p_filter_brands     = '{}'::text[] then p_filter_brands     := null; end if;
+
+  p_limit  := least(greatest(p_limit, 1), 100);
+  p_offset := greatest(p_offset, 0);
+  return query
+    with matched as (
+      select plp.*
+      from public.vw_offer_cards plp
+      where
+        (p_price_min is null or plp.sale_price >= p_price_min)
+        and (p_price_max is null or plp.sale_price <= p_price_max)
+        and (
+          p_collection_slug is null
+          or plp.offer_id in (
+            select m.offer_id
+            from public.vw_collection_members m
+              join public.collections c on c.id = m.collection_id
+            where c.slug = p_collection_slug
+              and c.is_active
+              and (c.starts_at is null or c.starts_at <= now())
+              and (c.ends_at   is null or c.ends_at   >= now())
+          )
+        )
+        and (p_search_query is null or plp.product_id in (
+            select id from public.products
+            where fts @@ websearch_to_tsquery('english', p_search_query)
+        ))
+        and (p_conditions is null or plp.condition_grade::text = any(p_conditions))
+        and (p_storage is null or plp.storage = any(p_storage))
+        and (p_filter_colors is null or exists (
+            select 1 from public.color_dictionary cd
+            where cd.name = plp.color and cd.family = any(p_filter_colors)
+        ))
+        and (p_category_slug is null or plp.category_slug = p_category_slug)
+        and (p_filter_categories is null or plp.category_slug = any(p_filter_categories))
+        and (p_filter_brands is null or plp.brand_slug = any(p_filter_brands))
+        and (
+            p_has_discount is null
+            or (p_has_discount = true  and plp.discount_pct is not null)
+            or (p_has_discount = false and plp.discount_pct is null)
+        )
+        and (
+            p_attributes is null
+            or p_attributes = '{}'::jsonb
+            or not exists (
+                select 1
+                from jsonb_each(p_attributes) kv
+                left join public.attributes a on a.code = kv.key
+                where a.id is null or not exists (
+                    select 1
+                    from jsonb_array_elements_text(kv.value) val
+                    join public.product_attribute_values pav
+                      on pav.product_id = plp.product_id
+                     and pav.attribute_id = a.id
+                    left join public.attribute_options ao on pav.option_id = ao.id
+                    where coalesce(ao.option_value, pav.text_value) = val
+                )
+            )
+        )
+    ),
+    ranked as (
+      select
+        m.*,
+        row_number() over (
+          partition by m.product_id, m.offer_type
+          order by m.sale_price, m.offer_id
+        ) as _match_rn
+      from matched m
+    )
+    select
+      r.product_id, r.product_name, r.product_slug, r.brand_name, r.brand_slug,
+      r.category_name, r.category_slug, r.offer_type, r.offer_id, r.sku,
+      r.condition_grade, r.storage, r.color, r.image_url, r.sale_price,
+      r.list_price, r.discount_pct, r.msrp, r.market_saving_pct, r.quantity,
+      r.source, r.source_url, r.offer_created_at, r.offer_count, r.price_min,
+      r.price_max, r.is_representative, r.badge_kind, r.badge_label,
+      r.can_purchase, r.availability_label
+    from ranked r
+    where (p_collection_slug is not null or r._match_rn = 1)
+    order by
+        case when p_sort = 'price-asc'  then r.sale_price end asc,
+        case when p_sort = 'price-desc' then r.sale_price end desc,
+        case when p_sort = 'newest'     then r.offer_created_at end desc,
+        r.offer_id desc
+    limit p_limit
+    offset p_offset;
+end;
+$function$;
+
+grant all on function public.get_filtered_products(
+  text, text[], text[], text[], text[], text[], jsonb, numeric, numeric,
+  boolean, text, integer, integer, text, text
+) to anon, authenticated, service_role;
+
+-- Keep get_offer_siblings aligned with active parent/variant/brand gates and empty search_path.
+create or replace function public.get_offer_siblings(
+  p_offer_id uuid,
+  p_session_id text default null::text,
+  p_limit integer default 5
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+    v_offer_type  public.offer_type;
+    v_product_id  uuid;
+    v_variant_id  uuid;
+    v_condition   public.condition_grade;
+    v_bag_type    public.bag_type;
+    v_units       jsonb;
+    v_remaining   integer;
+    v_more        jsonb;
+begin
+    select off.offer_type, pv.product_id, off.variant_id, off.condition
+      into v_offer_type, v_product_id, v_variant_id, v_condition
+    from public.offers off
+    join public.product_variants pv on pv.id = off.variant_id
+    join public.products p on p.id = pv.product_id
+    left join public.brands b on b.id = p.brand_id
+    where off.id = p_offer_id
+      and p.is_active
+      and pv.is_active
+      and (p.brand_id is null or (b.id is not null and b.is_active));
+
+    if not found then
+        raise log 'get_offer_siblings: DENIED. Offer not found for offer=%', p_offer_id;
+        raise exception 'Offer not found';
+    end if;
+
+    v_bag_type := case v_offer_type
+        when 'standard'::public.offer_type then 'standard'::public.bag_type
+        when 'preorder'::public.offer_type then 'preorder'::public.bag_type
+        else null
+    end;
+
+    with candidate as (
+        select
+            off.id          as offer_id,
+            off.sku         as sku,
+            p.slug          as product_slug,
+            off.sale_price  as sale_price,
+            (off.variant_id = v_variant_id) as same_variant,
+            (off.condition = v_condition)   as same_condition,
+            abs(
+                public.condition_rank(off.condition)
+                - public.condition_rank(v_condition)
+            ) as cond_distance,
+            (
+                select oi.id
+                from public.order_items oi
+                join public.orders o2 on o2.id = oi.order_id
+                where oi.offer_id = off.id
+                  and v_bag_type is not null
+                  and o2.bag_type = v_bag_type
+                  and o2.status in (
+                    'bag'::public.order_status,
+                    'payment_due'::public.order_status
+                  )
+                  and (
+                    o2.user_id = auth.uid()
+                    or (p_session_id is not null and o2.sid = p_session_id)
+                  )
+                limit 1
+            ) as order_item_id,
+            jsonb_build_object(
+                'offer_id', off.id,
+                'sku', off.sku,
+                'condition', off.condition,
+                'battery_health', off.battery_health,
+                'list_price', off.list_price,
+                'sale_price', off.sale_price,
+                'msrp', off.msrp,
+                'inventory_level', off.quantity,
+                'images', public.offer_image_urls(off.images, pv.images, p.image),
+                'metadata', off.metadata,
+                'includes', off.includes,
+                'offer_type', off.offer_type,
+                'color', pv.color,
+                'storage', pv.storage,
+                'product_id', pv.id,
+                'deposit', case
+                    when off.offer_type = 'preorder'::public.offer_type
+                    then round(off.sale_price * public.get_deposit_rate(off.sale_price), 2)
+                    else null
+                end,
+                'cta', case off.offer_type
+                    when 'standard'::public.offer_type then
+                        jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'standard', 'label', 'Add to Bag', 'url', null)
+                    when 'preorder'::public.offer_type then
+                        jsonb_build_object('kind', 'add_to_bag', 'bag_type', 'preorder', 'label', 'Preorder', 'url', null)
+                    else null
+                end
+            ) as sib
+        from public.offers off
+        join public.product_variants pv on pv.id = off.variant_id
+        join public.products p on p.id = pv.product_id
+        left join public.brands b on b.id = p.brand_id
+        where pv.product_id = v_product_id
+          and p.is_active
+          and pv.is_active
+          and (p.brand_id is null or (b.id is not null and b.is_active))
+          and off.offer_type = v_offer_type
+          and off.status = 'active'::public.offer_status
+          and (
+            off.quantity > 0
+            or off.offer_type <> 'standard'::public.offer_type
+            or exists (
+                select 1
+                from public.order_items oi
+                join public.orders o3 on o3.id = oi.order_id
+                where oi.offer_id = off.id
+                  and v_bag_type is not null
+                  and o3.bag_type = v_bag_type
+                  and o3.status in (
+                    'bag'::public.order_status,
+                    'payment_due'::public.order_status
+                  )
+                  and (
+                    o3.user_id = auth.uid()
+                    or (p_session_id is not null and o3.sid = p_session_id)
+                  )
+            )
+          )
+    ),
+    ranked as (
+        select
+            c.offer_id, c.sku, c.product_slug, c.sale_price, c.order_item_id,
+            c.sib || jsonb_build_object('order_item_id', c.order_item_id) as sib,
+            (c.order_item_id is not null) as owned,
+            row_number() over (
+                order by c.same_variant   desc,
+                         c.same_condition desc,
+                         c.cond_distance  asc,
+                         c.sale_price     asc
+            ) as rank
+        from candidate c
+    ),
+    counted as (
+        select
+            r.*,
+            row_number() over (partition by r.owned order by r.rank) as rank_in_side,
+            count(*) filter (where r.owned) over () as owned_total
+        from ranked r
+    ),
+    marked as (
+        select
+            c.*,
+            (
+                c.owned
+                or c.rank_in_side <= greatest(coalesce(p_limit, 5) - c.owned_total, 0)
+            ) as kept
+        from counted c
+    )
+    select
+        coalesce(
+            jsonb_agg(m.sib order by m.rank) filter (where m.kept),
+            '[]'::jsonb
+        ),
+        coalesce(count(*) filter (where not m.kept), 0),
+        (
+            select jsonb_build_object(
+                     'product_slug', dropped.product_slug,
+                     'sku', dropped.sku
+                   )
+            from marked dropped
+            where not dropped.kept
+            order by dropped.rank
+            limit 1
+        )
+      into v_units, v_remaining, v_more
+    from marked m;
+
+    return jsonb_build_object(
+        'units', coalesce(v_units, '[]'::jsonb),
+        'remaining', coalesce(v_remaining, 0),
+        'more', v_more
+    );
+end;
+$function$;

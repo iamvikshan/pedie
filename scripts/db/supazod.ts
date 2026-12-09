@@ -7,7 +7,7 @@
  *
  *   bun scripts/supazod.ts [inputTypesPath]   # default: types/supabase.ts
  *
- * Handles the ts-to-zod TS-v7 syntax shim, top-level numeric field wrapping
+ * Handles the ts-to-zod TS-v7 syntax shim, indented numeric field wrapping
  * (`pgNumber()` / `pgNonnegativeNumber()` via `coerceNumericString`), and the
  * auto-gen header with the re-exported `z`.
  */
@@ -32,8 +32,9 @@ import { dirname, join } from "node:path"
  *     rather than collapsing to `0` or `1` as `z.coerce.number()` would;
  *   - `.nullable()`/`.optional()` WRAP this, so `null` and `undefined` still
  *     short-circuit;
- *   - transformation is intentionally scoped to top-level indented field lines
- *     (nested/inline expressions are untouched).
+ *   - transformation is scoped to indented `field: z.number()` lines (including
+ *     nested object/array fields in generated RPC return types), leaving inline
+ *     expressions untouched.
  *
  * The substring heuristic (`price|amount|msrp|cost|fee|margin|subtotal|value`,
  * excluding `*id*`) has the narrower job of adding `.nonnegative()`, which is a
