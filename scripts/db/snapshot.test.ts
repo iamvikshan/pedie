@@ -476,7 +476,7 @@ describe("carryFromMigrations", () => {
     expect(carried.block).not.toContain("collection_items")
     expect(carried.block).not.toContain("role_permissions")
     expect(
-      stripSqlCommentsAndLiterals(carried.block, { keepLiterals: true }),
+      stripSqlCommentsAndLiterals(carried.block, { keepExecuteLiterals: true }),
     ).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
   })
 })
@@ -623,7 +623,7 @@ describe("assertCleanDbDiffResult & verifyBaselineDiff", () => {
         if (argv[0] === "mktemp") {
           return {
             exitCode: 0,
-            stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.test1\n`,
+            stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.test01\n`,
             stderr: "",
           }
         }
@@ -1262,6 +1262,12 @@ describe("hardening & boundary coverage", () => {
       "/tmp\n",
       `${resolve(tmpdir())}\n`,
       `${resolve(tmpdir())}/other-prefix.123\n`,
+      `${resolve(tmpdir())}/pedie-snapshot-diff.short\n`,
+      `${resolve(tmpdir())}/pedie-snapshot-diff.1234567\n`,
+      `${resolve(tmpdir())}/pedie-snapshot-diff.ab cd1\n`,
+      `${resolve(tmpdir())}/pedie-snapshot-diff.ab_cd1\n`,
+      `${resolve(tmpdir())}/pedie-snapshot-diff.123456 \n`,
+      `${resolve(tmpdir())}/nested/pedie-snapshot-diff.123456\n`,
     ]) {
       let rmCalled = false
       const err = await verifyBaselineDiff({
@@ -1297,7 +1303,7 @@ describe("hardening & boundary coverage", () => {
           if (argv[0] === "mktemp") {
             return {
               exitCode: 0,
-              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.ok\n`,
+              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.ok0001\n`,
               stderr: "",
             }
           }
@@ -1324,7 +1330,7 @@ describe("hardening & boundary coverage", () => {
           if (argv[0] === "mktemp") {
             return {
               exitCode: 0,
-              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.mkdir\n`,
+              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.mkdir1\n`,
               stderr: "",
             }
           }
@@ -1337,6 +1343,58 @@ describe("hardening & boundary coverage", () => {
       expect((mkdirErr as Error).message).toContain("mkdir")
     } finally {
       console.warn = origWarn
+    }
+  })
+
+  test("verifyBaselineDiff allows spaces in tmpRoot and passes exact path to rm -rf", async () => {
+    const baseTmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie space root.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
+    const prevTmpdir = process.env.TMPDIR
+    process.env.TMPDIR = baseTmp
+    const rmArgs: string[][] = []
+    let seenWorkdir = ""
+    try {
+      await verifyBaselineDiff({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t (id int);",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        runShell: argv => {
+          if (argv[0] === "rm") {
+            rmArgs.push([...argv])
+          }
+          const proc = Bun.spawnSync(argv)
+          return {
+            exitCode: proc.exitCode,
+            stdout: proc.stdout.toString(),
+            stderr: proc.stderr.toString(),
+          }
+        },
+        runDiff: ({ workdir }) => {
+          seenWorkdir = workdir
+          return Promise.resolve({
+            exitCode: 0,
+            stdout: "No schema changes found.\n",
+            stderr: "",
+          })
+        },
+      })
+      expect(
+        seenWorkdir.startsWith(`${resolve(baseTmp)}/pedie-snapshot-diff.`),
+      ).toBe(true)
+      expect(rmArgs).toEqual([["rm", "-rf", seenWorkdir]])
+      expect(await Bun.file(seenWorkdir).exists()).toBe(false)
+    } finally {
+      if (prevTmpdir === undefined) {
+        Reflect.deleteProperty(process.env, "TMPDIR")
+      } else {
+        process.env.TMPDIR = prevTmpdir
+      }
+      Bun.spawnSync(["rm", "-rf", baseTmp])
     }
   })
 
@@ -1462,6 +1520,22 @@ describe("SQL comment/literal stripping & approval gate", () => {
     ).toThrow("Unterminated SQL dollar-quoted literal")
   })
 
+  test("stripSqlCommentsAndLiterals handles E-strings, standard_conforming_strings, U& identifiers, and dollar-tag boundaries", () => {
+    const eStr = stripSqlCommentsAndLiterals(
+      "SELECT E'it\\'s compare_at', 'it\\' || 'compare_at', U&'compare_at', U&\"collection_items\" FROM public.demo;",
+    )
+    expect(eStr).toContain("SELECT")
+    expect(eStr).toContain('U&"collection_items"')
+    expect(eStr).not.toContain("compare_at")
+
+    const dollarBoundary = stripSqlCommentsAndLiterals(
+      "SELECT foo$tag$ + 1, $TAG$inner $tag$ compare_at$TAG$;",
+    )
+    expect(dollarBoundary).toContain("foo$tag$ + 1")
+    expect(dollarBoundary).not.toContain("compare_at")
+    expect(dollarBoundary).not.toContain("inner")
+  })
+
   test("carryFromMigrations keeps DML with retired names inside comments or literals", () => {
     const carried = carryFromMigrations([
       {
@@ -1471,6 +1545,32 @@ describe("SQL comment/literal stripping & approval gate", () => {
     ])
     expect(carried.count).toBe(1)
     expect(carried.block).toContain("INSERT INTO public.demo")
+  })
+
+  test("carryFromMigrations handles DO blocks with notices, nested tags, comments, and EXECUTE", () => {
+    const kept = carryFromMigrations([
+      {
+        name: "20260805000001_do_keep.sql",
+        sql: [
+          "DO $$ BEGIN RAISE NOTICE '/*'; END $$;",
+          "DO $$ BEGIN RAISE NOTICE E'\\''; RAISE NOTICE '/*'; END $$;",
+          "DO $$ DECLARE s text := $body$SELECT 1$body$; BEGIN RAISE NOTICE '%', s; END $$;",
+          "DO $$ BEGIN RAISE NOTICE 'moved from role_permissions'; END $$;",
+        ].join("\n"),
+      },
+    ])
+    expect(kept.count).toBe(4)
+
+    const filtered = carryFromMigrations([
+      {
+        name: "20260805000002_do_filter.sql",
+        sql: [
+          "DO $$ BEGIN\n-- don't\n/* it's */\nDELETE FROM public.role_permissions;\nEND $$;",
+          "DO $$ BEGIN EXECUTE 'INSERT INTO public.role_permissions (role) VALUES (''admin'')'; END $$;",
+        ].join("\n"),
+      },
+    ])
+    expect(filtered.count).toBe(0)
   })
 
   test("assertCleanDbDiffResult fails closed when unterminated OSC ST prefix precedes SQL drift", () => {

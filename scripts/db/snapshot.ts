@@ -123,6 +123,10 @@ export function tablesFromDdl(ddl: string): string[] {
 const RETIRED_SQL_REFS =
   /\b(?:collection_items|compare_at)\b|\b(?:o|off|c|plp|base|g)\.price\b/i
 
+function isSqlIdentChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z0-9_$]/.test(ch)
+}
+
 function readBlockCommentEnd(sql: string, start: number): number {
   let depth = 1
   let i = start + 2
@@ -145,9 +149,18 @@ function readBlockCommentEnd(sql: string, start: number): number {
   )
 }
 
-function readSingleQuoteEnd(sql: string, start: number): number {
-  let i = start + 1
+function readSingleQuoteEnd(
+  sql: string,
+  quoteStart: number,
+  escapeBackslash: boolean,
+): number {
+  let i = quoteStart + 1
   while (i < sql.length) {
+    if (escapeBackslash && sql[i] === "\\") {
+      if (i + 1 >= sql.length) break
+      i += 2
+      continue
+    }
     if (sql[i] === "'") {
       if (sql[i + 1] === "'") {
         i += 2
@@ -159,6 +172,23 @@ function readSingleQuoteEnd(sql: string, start: number): number {
   }
   throw new Error(
     "Unterminated SQL string literal while filtering carried migration DML.",
+  )
+}
+
+function readDoubleQuoteEnd(sql: string, quoteStart: number): number {
+  let i = quoteStart + 1
+  while (i < sql.length) {
+    if (sql[i] === '"') {
+      if (sql[i + 1] === '"') {
+        i += 2
+        continue
+      }
+      return i + 1
+    }
+    i += 1
+  }
+  throw new Error(
+    "Unterminated SQL quoted identifier while filtering carried migration DML.",
   )
 }
 
@@ -177,43 +207,106 @@ function readDollarQuoteEnd(sql: string, start: number, tag: string): number {
   return endIdx + tag.length
 }
 
+function endsWithExecuteKeyword(out: readonly string[]): boolean {
+  const tail = out.join("").trimEnd()
+  return /(?:^|[^A-Za-z0-9_$])execute$/i.test(tail)
+}
+
+type SqlScanStep = { nextIdx: number; emitted: string }
+
+function scanSqlComment(sql: string, i: number): SqlScanStep | null {
+  const ch = sql[i]
+  if (ch === "-" && sql[i + 1] === "-") {
+    const nl = sql.indexOf("\n", i + 2)
+    return { nextIdx: nl === -1 ? sql.length : nl + 1, emitted: " " }
+  }
+  if (ch === "/" && sql[i + 1] === "*") {
+    return { nextIdx: readBlockCommentEnd(sql, i), emitted: " " }
+  }
+  return null
+}
+
+function scanSqlQuotedOrDollar(
+  sql: string,
+  i: number,
+  retainExecuteBody: boolean,
+): SqlScanStep | null {
+  const ch = sql[i]
+  const prev = i > 0 ? sql[i - 1] : undefined
+  if (
+    (ch === "e" || ch === "E") &&
+    sql[i + 1] === "'" &&
+    !isSqlIdentChar(prev)
+  ) {
+    const end = readSingleQuoteEnd(sql, i + 1, true)
+    const emitted = retainExecuteBody ? ` ${sql.slice(i + 2, end - 1)} ` : " "
+    return { nextIdx: end, emitted }
+  }
+  if (ch === "'") {
+    const end = readSingleQuoteEnd(sql, i, false)
+    const emitted = retainExecuteBody ? ` ${sql.slice(i + 1, end - 1)} ` : " "
+    return { nextIdx: end, emitted }
+  }
+  if (ch === '"') {
+    const end = readDoubleQuoteEnd(sql, i)
+    return { nextIdx: end, emitted: sql.slice(i, end) }
+  }
+  if (ch === "$" && !isSqlIdentChar(prev)) {
+    const tag = matchDollarTag(sql, i)
+    if (tag) {
+      const end = readDollarQuoteEnd(sql, i, tag)
+      const body = sql.slice(i + tag.length, end - tag.length)
+      return { nextIdx: end, emitted: retainExecuteBody ? ` ${body} ` : " " }
+    }
+  }
+  return null
+}
+
 export function stripSqlCommentsAndLiterals(
   sql: string,
-  options?: { keepLiterals?: boolean },
+  options?: { keepExecuteLiterals?: boolean },
 ): string {
-  const keepLiterals = options?.keepLiterals ?? false
+  const keepExecute = options?.keepExecuteLiterals ?? false
   const out: string[] = []
   let i = 0
   while (i < sql.length) {
-    const ch = sql[i]
-    if (ch === "-" && sql[i + 1] === "-") {
-      const nl = sql.indexOf("\n", i + 2)
-      i = nl === -1 ? sql.length : nl + 1
-      out.push(" ")
+    const commentStep = scanSqlComment(sql, i)
+    if (commentStep) {
+      out.push(commentStep.emitted)
+      i = commentStep.nextIdx
       continue
     }
-    if (ch === "/" && sql[i + 1] === "*") {
-      i = readBlockCommentEnd(sql, i)
-      out.push(" ")
+    const retainBody = keepExecute && endsWithExecuteKeyword(out)
+    const quotedStep = scanSqlQuotedOrDollar(sql, i, retainBody)
+    if (quotedStep) {
+      out.push(quotedStep.emitted)
+      i = quotedStep.nextIdx
       continue
     }
-    if (!keepLiterals && ch === "'") {
-      i = readSingleQuoteEnd(sql, i)
-      out.push(" ")
-      continue
-    }
-    if (!keepLiterals && ch === "$") {
-      const tag = matchDollarTag(sql, i)
-      if (tag) {
-        i = readDollarQuoteEnd(sql, i, tag)
-        out.push(" ")
-        continue
-      }
-    }
-    out.push(ch as string)
+    out.push(sql[i] as string)
     i += 1
   }
   return out.join("")
+}
+
+function unwrapDoBlockBody(stmt: string): string | null {
+  let i = 0
+  while (i < stmt.length) {
+    const commentStep = scanSqlComment(stmt, i)
+    if (commentStep) {
+      i = commentStep.nextIdx
+      continue
+    }
+    if (stmt[i] === "$" && !isSqlIdentChar(i > 0 ? stmt[i - 1] : undefined)) {
+      const tag = matchDollarTag(stmt, i)
+      if (tag) {
+        const end = readDollarQuoteEnd(stmt, i, tag)
+        return stmt.slice(i + tag.length, end - tag.length)
+      }
+    }
+    i += 1
+  }
+  return null
 }
 
 function targetsCarriedTable(cleanStmt: string): boolean {
@@ -258,10 +351,13 @@ export function carryFromMigrations(
     for (const stmt of collectTopLevelDml(sourceSql).statements) {
       // Live RBAC and store_config rows come from generateCarriedInserts, never
       // historical migration DML (which would replay revoked grants).
-      const isDoBlock = /^do\b/i.test(stmt.trimStart())
-      const cleanStmt = stripSqlCommentsAndLiterals(stmt, {
-        keepLiterals: isDoBlock,
-      })
+      const doBody = /^do\b/i.test(stmt.trimStart())
+        ? unwrapDoBlockBody(stmt)
+        : null
+      const cleanStmt =
+        doBody !== null
+          ? stripSqlCommentsAndLiterals(doBody, { keepExecuteLiterals: true })
+          : stripSqlCommentsAndLiterals(stmt)
       if (targetsCarriedTable(cleanStmt)) continue
       if (RETIRED_SQL_REFS.test(cleanStmt)) continue
       statements.push(stmt)
@@ -990,12 +1086,13 @@ export function assertCleanDbDiffResult(
 }
 
 const SCRATCH_DIR_PREFIX = "pedie-snapshot-diff."
+const SCRATCH_BASENAME_RE = /^pedie-snapshot-diff\.[A-Za-z0-9]{6}$/
 
 function isValidScratchPath(rawOut: string, tmpRoot: string): boolean {
   if (
     rawOut === "" ||
     rawOut.includes("\n") ||
-    /\s/.test(rawOut) ||
+    rawOut.includes("\r") ||
     !rawOut.startsWith("/") ||
     rawOut === "/"
   ) {
@@ -1004,7 +1101,7 @@ function isValidScratchPath(rawOut: string, tmpRoot: string): boolean {
   return (
     !rawOut.split("/").includes("..") &&
     dirname(rawOut) === tmpRoot &&
-    basename(rawOut).startsWith(SCRATCH_DIR_PREFIX)
+    SCRATCH_BASENAME_RE.test(basename(rawOut))
   )
 }
 
@@ -1022,7 +1119,7 @@ function createScratchDir(runShell: ShellRunner): string {
       `Failed to create scratch directory for schema diff: ${err instanceof Error ? err.message : String(err)}`,
     )
   }
-  const rawOut = mktemp.stdout.replace(/\r\n/g, "\n").trimEnd()
+  const rawOut = mktemp.stdout.replace(/\r?\n$/, "")
   if (mktemp.exitCode !== 0 || !isValidScratchPath(rawOut, tmpRoot)) {
     throw new Error(
       `Failed to create scratch directory for schema diff (exit ${mktemp.exitCode}): ${mktemp.stderr.trim() || rawOut}`,
