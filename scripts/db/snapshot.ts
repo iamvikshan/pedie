@@ -16,7 +16,10 @@
  * bottom runs when this file is executed directly.
  */
 
-import { statSync } from "node:fs"
+import { lstatSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { basename, dirname, resolve } from "node:path"
+import { createInterface } from "node:readline/promises"
 import { collectTopLevelDml, renderCarry } from "./carry"
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -120,10 +123,103 @@ export function tablesFromDdl(ddl: string): string[] {
 const RETIRED_SQL_REFS =
   /\b(?:collection_items|compare_at)\b|\b(?:o|off|c|plp|base|g)\.price\b/i
 
-function targetsCarriedTable(stmt: string): boolean {
+function readBlockCommentEnd(sql: string, start: number): number {
+  let depth = 1
+  let i = start + 2
+  while (i < sql.length) {
+    if (sql[i] === "/" && sql[i + 1] === "*") {
+      depth += 1
+      i += 2
+      continue
+    }
+    if (sql[i] === "*" && sql[i + 1] === "/") {
+      depth -= 1
+      i += 2
+      if (depth === 0) return i
+      continue
+    }
+    i += 1
+  }
+  throw new Error(
+    "Unterminated SQL block comment while filtering carried migration DML.",
+  )
+}
+
+function readSingleQuoteEnd(sql: string, start: number): number {
+  let i = start + 1
+  while (i < sql.length) {
+    if (sql[i] === "'") {
+      if (sql[i + 1] === "'") {
+        i += 2
+        continue
+      }
+      return i + 1
+    }
+    i += 1
+  }
+  throw new Error(
+    "Unterminated SQL string literal while filtering carried migration DML.",
+  )
+}
+
+function matchDollarTag(sql: string, start: number): string | null {
+  const m = /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(start))
+  return m ? m[0] : null
+}
+
+function readDollarQuoteEnd(sql: string, start: number, tag: string): number {
+  const endIdx = sql.indexOf(tag, start + tag.length)
+  if (endIdx === -1) {
+    throw new Error(
+      `Unterminated SQL dollar-quoted literal (${tag}) while filtering carried migration DML.`,
+    )
+  }
+  return endIdx + tag.length
+}
+
+export function stripSqlCommentsAndLiterals(
+  sql: string,
+  options?: { keepLiterals?: boolean },
+): string {
+  const keepLiterals = options?.keepLiterals ?? false
+  const out: string[] = []
+  let i = 0
+  while (i < sql.length) {
+    const ch = sql[i]
+    if (ch === "-" && sql[i + 1] === "-") {
+      const nl = sql.indexOf("\n", i + 2)
+      i = nl === -1 ? sql.length : nl + 1
+      out.push(" ")
+      continue
+    }
+    if (ch === "/" && sql[i + 1] === "*") {
+      i = readBlockCommentEnd(sql, i)
+      out.push(" ")
+      continue
+    }
+    if (!keepLiterals && ch === "'") {
+      i = readSingleQuoteEnd(sql, i)
+      out.push(" ")
+      continue
+    }
+    if (!keepLiterals && ch === "$") {
+      const tag = matchDollarTag(sql, i)
+      if (tag) {
+        i = readDollarQuoteEnd(sql, i, tag)
+        out.push(" ")
+        continue
+      }
+    }
+    out.push(ch as string)
+    i += 1
+  }
+  return out.join("")
+}
+
+function targetsCarriedTable(cleanStmt: string): boolean {
   return CARRIED_TABLES.some(t =>
     new RegExp(`\\b(?:into|from|update)\\s+(?:public\\.)?${t}\\b`, "i").test(
-      stmt,
+      cleanStmt,
     ),
   )
 }
@@ -162,8 +258,12 @@ export function carryFromMigrations(
     for (const stmt of collectTopLevelDml(sourceSql).statements) {
       // Live RBAC and store_config rows come from generateCarriedInserts, never
       // historical migration DML (which would replay revoked grants).
-      if (targetsCarriedTable(stmt)) continue
-      if (RETIRED_SQL_REFS.test(stmt)) continue
+      const isDoBlock = /^do\b/i.test(stmt.trimStart())
+      const cleanStmt = stripSqlCommentsAndLiterals(stmt, {
+        keepLiterals: isDoBlock,
+      })
+      if (targetsCarriedTable(cleanStmt)) continue
+      if (RETIRED_SQL_REFS.test(cleanStmt)) continue
       statements.push(stmt)
     }
   }
@@ -593,10 +693,51 @@ export async function findBaselineVersion(): Promise<{
  * Extracted from main() because main was carrying two whole workflows and had
  * tipped past the complexity ceiling. They share nothing but the dry-run flag.
  */
+export type ApprovalRequest = {
+  action: "publish-baseline" | "repair-ledger"
+  projectRef: string
+  summary: string
+}
+
+export type ConfirmApprovalFn = (req: ApprovalRequest) => Promise<boolean>
+
+export function buildConfirmApproval(options: {
+  yes: boolean
+  isTty?: boolean
+  promptFn?: (question: string) => Promise<string>
+}): ConfirmApprovalFn {
+  return async req => {
+    if (options.yes) return true
+    const isTty = options.isTty ?? (process.stdin.isTTY && process.stdout.isTTY)
+    if (!isTty) {
+      throw new Error(
+        `Refusing ${req.action} on ${req.projectRef} in non-interactive mode without --yes.`,
+      )
+    }
+    console.log(`\n${req.summary}`)
+    if (options.promptFn) {
+      const ans = await options.promptFn("Proceed? [y/N] ")
+      return ["y", "yes"].includes(ans.trim().toLowerCase())
+    }
+    const rl = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    })
+    try {
+      const ans = await rl.question("Proceed? [y/N] ")
+      return ["y", "yes"].includes(ans.trim().toLowerCase())
+    } finally {
+      rl.close()
+    }
+  }
+}
+
 export async function repairRemoteLedger(options: {
   baselineVersion: string
   dryRun: boolean
   projectRef: string
+  yes?: boolean
+  confirmApproval?: ConfirmApprovalFn | undefined
   fetchLedger?: ((projectRef: string) => Promise<LedgerEntry[]>) | undefined
   execRepair?: ((argv: string[]) => Promise<void>) | undefined
 }): Promise<void> {
@@ -627,6 +768,25 @@ export async function repairRemoteLedger(options: {
     }
     return
   }
+
+  const confirm =
+    options.confirmApproval ??
+    buildConfirmApproval({ yes: options.yes ?? false })
+  const approved = await confirm({
+    action: "repair-ledger",
+    projectRef: options.projectRef,
+    summary:
+      `About to repair remote migration ledger on ${options.projectRef}:\n` +
+      `  Baseline version: ${options.baselineVersion}\n` +
+      `  Revert (${plan.revert.length}): ${plan.revert.join(", ") || "none"}\n` +
+      `  Apply (${plan.apply.length}): ${plan.apply.join(", ") || "none"}`,
+  })
+  if (!approved) {
+    throw new Error(
+      `Aborted remote ledger repair on ${options.projectRef} (operator declined).`,
+    )
+  }
+
   for (const cmd of plan.commands) {
     console.log(`  Running: bunx supabase ${cmd.join(" ")}`)
     await execRepair(cmd)
@@ -637,6 +797,8 @@ export async function repairRemoteLedger(options: {
 export async function runRepairOnly(
   dryRun: boolean,
   deps?: {
+    yes?: boolean
+    confirmApproval?: ConfirmApprovalFn | undefined
     loadSupabaseUrlFn?: (() => string) | undefined
     verifyRefFn?: ((url: string) => Promise<string>) | undefined
     findBaselineFn?:
@@ -663,6 +825,8 @@ export async function runRepairOnly(
     baselineVersion,
     dryRun,
     projectRef,
+    yes: deps?.yes ?? false,
+    confirmApproval: deps?.confirmApproval,
     fetchLedger: deps?.fetchLedger,
     execRepair: deps?.execRepair,
   })
@@ -748,7 +912,7 @@ const ANSI_OSC_BEL_RE = new RegExp(
 )
 
 const ANSI_OSC_ST_RE = new RegExp(
-  `${ANSI_ESC}\\][\\s\\S]*?${ANSI_ESC}\\\\`,
+  `${ANSI_ESC}\\][^\\n\\r]*?${ANSI_ESC}\\\\`,
   "g",
 )
 
@@ -825,31 +989,52 @@ export function assertCleanDbDiffResult(
   }
 }
 
+const SCRATCH_DIR_PREFIX = "pedie-snapshot-diff."
+
+function isValidScratchPath(rawOut: string, tmpRoot: string): boolean {
+  if (
+    rawOut === "" ||
+    rawOut.includes("\n") ||
+    /\s/.test(rawOut) ||
+    !rawOut.startsWith("/") ||
+    rawOut === "/"
+  ) {
+    return false
+  }
+  return (
+    !rawOut.split("/").includes("..") &&
+    dirname(rawOut) === tmpRoot &&
+    basename(rawOut).startsWith(SCRATCH_DIR_PREFIX)
+  )
+}
+
 function createScratchDir(runShell: ShellRunner): string {
+  const tmpRoot = resolve(tmpdir())
   let mktemp: ShellCmdResult
   try {
-    mktemp = runShell(["mktemp", "-d"])
+    mktemp = runShell([
+      "mktemp",
+      "-d",
+      `${tmpRoot}/${SCRATCH_DIR_PREFIX}XXXXXX`,
+    ])
   } catch (err) {
     throw new Error(
       `Failed to create scratch directory for schema diff: ${err instanceof Error ? err.message : String(err)}`,
     )
   }
   const rawOut = mktemp.stdout.replace(/\r\n/g, "\n").trimEnd()
-  if (
-    mktemp.exitCode !== 0 ||
-    rawOut === "" ||
-    rawOut.includes("\n") ||
-    /\s/.test(rawOut) ||
-    !rawOut.startsWith("/") ||
-    rawOut === "/" ||
-    rawOut.split("/").includes("..")
-  ) {
+  if (mktemp.exitCode !== 0 || !isValidScratchPath(rawOut, tmpRoot)) {
     throw new Error(
       `Failed to create scratch directory for schema diff (exit ${mktemp.exitCode}): ${mktemp.stderr.trim() || rawOut}`,
     )
   }
-  if (runShell === defaultShellRunner && !statSync(rawOut).isDirectory()) {
-    throw new Error(`mktemp did not return an existing directory: ${rawOut}`)
+  if (runShell === defaultShellRunner) {
+    const st = lstatSync(rawOut)
+    if (!st.isDirectory() || st.isSymbolicLink()) {
+      throw new Error(
+        `mktemp did not return a non-symlink directory: ${rawOut}`,
+      )
+    }
   }
   return rawOut
 }
@@ -875,7 +1060,7 @@ export async function verifyBaselineDiff(options: {
   baseline: string
   projectRef: string
   configPath?: string
-  runShell?: ShellRunner
+  runShell?: ShellRunner | undefined
   runDiff?: (args: {
     workdir: string
     projectRef: string
@@ -984,9 +1169,11 @@ async function atomicWriteFile(options: {
   filename: string
   content: string
   allowOverwrite?: boolean
-  runShell?: ShellRunner
-  writeFile?: (path: string, content: string) => Promise<number | void>
-  deleteFile?: (path: string) => Promise<void>
+  runShell?: ShellRunner | undefined
+  writeFile?:
+    | ((path: string, content: string) => Promise<number | void>)
+    | undefined
+  deleteFile?: ((path: string) => Promise<void>) | undefined
 }): Promise<string> {
   const filepath = `${options.dir}/${options.filename}`
   if (!options.allowOverwrite && (await Bun.file(filepath).exists())) {
@@ -1029,9 +1216,11 @@ async function publishAndCleanupBaseline(options: {
   filename: string
   content: string
   sourceFiles: ReadonlyArray<{ name: string; sql: string }>
-  runShell?: ShellRunner
-  writeFile?: (path: string, content: string) => Promise<number | void>
-  deleteFile?: (filepath: string) => Promise<void>
+  runShell?: ShellRunner | undefined
+  writeFile?:
+    | ((path: string, content: string) => Promise<number | void>)
+    | undefined
+  deleteFile?: ((filepath: string) => Promise<void>) | undefined
 }): Promise<{ filepath: string; deletedCount: number }> {
   const filepath = await atomicWriteFile({
     dir: options.migrationsDir,
@@ -1066,6 +1255,29 @@ async function publishAndCleanupBaseline(options: {
   return { filepath, deletedCount: deleted.length }
 }
 
+async function requirePublishApproval(args: {
+  projectRef: string
+  filename: string
+  sourceCount: number
+  yes: boolean
+  confirmApproval?: ConfirmApprovalFn | undefined
+}): Promise<void> {
+  const confirm =
+    args.confirmApproval ?? buildConfirmApproval({ yes: args.yes })
+  const approved = await confirm({
+    action: "publish-baseline",
+    projectRef: args.projectRef,
+    summary:
+      `About to publish baseline ${args.filename} and delete ` +
+      `${args.sourceCount} local migration(s) for ${args.projectRef}.`,
+  })
+  if (!approved) {
+    throw new Error(
+      `Aborted baseline publish for ${args.projectRef} (operator declined).`,
+    )
+  }
+}
+
 export async function stageAndVerifyBaseline(options: {
   filename: string
   baseline: string
@@ -1076,15 +1288,19 @@ export async function stageAndVerifyBaseline(options: {
   projectRef?: string
   skipVerify?: boolean
   isCi?: boolean
-  runShell?: ShellRunner
-  writeFile?: (path: string, content: string) => Promise<number | void>
+  yes?: boolean
+  confirmApproval?: ConfirmApprovalFn | undefined
+  runShell?: ShellRunner | undefined
+  writeFile?:
+    | ((path: string, content: string) => Promise<number | void>)
+    | undefined
   verifyDiff?: (args: {
     filename: string
     baseline: string
     projectRef: string
     configPath: string
   }) => Promise<void>
-  deleteFile?: (filepath: string) => Promise<void>
+  deleteFile?: ((filepath: string) => Promise<void>) | undefined
 }): Promise<{ filepath: string; deletedCount: number; unverified: boolean }> {
   const migrationsDir = options.migrationsDir ?? MIGRATIONS_DIR
   const tempDir = options.tempDir ?? "supabase/.temp"
@@ -1151,6 +1367,14 @@ export async function stageAndVerifyBaseline(options: {
     configPath,
   })
 
+  await requirePublishApproval({
+    projectRef: options.projectRef,
+    filename: options.filename,
+    sourceCount: options.sourceFiles.length,
+    yes: options.yes ?? false,
+    confirmApproval: options.confirmApproval,
+  })
+
   await assertSourceFilesUnchanged(
     migrationsDir,
     options.filename,
@@ -1178,6 +1402,7 @@ const KNOWN_CLI_FLAGS = new Set([
   "--skip-verify",
   "--repair-only",
   "--apply",
+  "--yes",
 ])
 
 export function isCiEnv(
@@ -1191,6 +1416,7 @@ export type SnapshotCliFlags = {
   dryRun: boolean
   skipVerify: boolean
   repairOnly: boolean
+  yes: boolean
   isCi: boolean
 }
 
@@ -1209,6 +1435,7 @@ export function parseSnapshotCliArgs(
   const dryRun = args.includes("--dry-run")
   const skipVerify = args.includes("--skip-verify")
   const repairOnly = args.includes("--repair-only") || args.includes("--apply")
+  const yes = args.includes("--yes")
   const isCi = isCiEnv(env)
 
   if (skipVerify && repairOnly) {
@@ -1222,11 +1449,12 @@ export function parseSnapshotCliArgs(
     )
   }
 
-  return { dryRun, skipVerify, repairOnly, isCi }
+  return { dryRun, skipVerify, repairOnly, yes, isCi }
 }
 
 type SnapshotCliDeps = {
   env?: Record<string, string | undefined>
+  confirmApprovalFn?: ConfirmApprovalFn | undefined
   loadSupabaseUrlFn?: (() => string) | undefined
   loadEnvFn?: (() => Env) | undefined
   verifyRefFn?: ((url: string) => Promise<string>) | undefined
@@ -1253,6 +1481,8 @@ export async function runCli(
   if (flags.repairOnly) {
     const loadUrlFromEnv = deps?.loadEnvFn
     await runRepairOnly(flags.dryRun, {
+      yes: flags.yes,
+      confirmApproval: deps?.confirmApprovalFn,
       loadSupabaseUrlFn:
         deps?.loadSupabaseUrlFn ??
         (loadUrlFromEnv ? () => loadUrlFromEnv().supabaseUrl : undefined),
@@ -1277,6 +1507,7 @@ function resolveSnapshotWorkflowDeps(rawDeps?: SnapshotCliDeps) {
     listMigrationFilesFn: d.listMigrationFilesFn ?? listMigrationFiles,
     readMigrationFileFn: d.readMigrationFileFn,
     stageAndVerifyFn: d.stageAndVerifyFn ?? stageAndVerifyBaseline,
+    confirmApprovalFn: d.confirmApprovalFn,
     fetchLedgerFn: d.fetchLedgerFn,
     execRepairFn: d.execRepairFn,
   }
@@ -1286,7 +1517,7 @@ async function runSnapshotWorkflow(
   flags: SnapshotCliFlags,
   rawDeps?: SnapshotCliDeps,
 ): Promise<void> {
-  const { dryRun, skipVerify, isCi } = flags
+  const { dryRun, skipVerify, yes, isCi } = flags
   const deps = resolveSnapshotWorkflowDeps(rawDeps)
   console.log("Snapshot: squashing migrations into one baseline.\n")
 
@@ -1371,6 +1602,8 @@ async function runSnapshotWorkflow(
         projectRef,
         skipVerify,
         isCi,
+        yes,
+        confirmApprovalFn: deps.confirmApprovalFn,
         stageAndVerifyFn: deps.stageAndVerifyFn,
       })
 
@@ -1380,6 +1613,8 @@ async function runSnapshotWorkflow(
     dryRun,
     projectRef,
     filename,
+    yes,
+    confirmApprovalFn: deps.confirmApprovalFn,
     fetchLedgerFn: deps.fetchLedgerFn,
     execRepairFn: deps.execRepairFn,
   })
@@ -1440,6 +1675,8 @@ async function executePublishAndCleanup(args: {
   projectRef: string
   skipVerify: boolean
   isCi: boolean
+  yes: boolean
+  confirmApprovalFn?: ConfirmApprovalFn | undefined
   stageAndVerifyFn?: typeof stageAndVerifyBaseline | undefined
 }): Promise<boolean> {
   console.log("\n[3b/5] Verifying generated baseline schema parity...")
@@ -1451,6 +1688,8 @@ async function executePublishAndCleanup(args: {
     projectRef: args.projectRef,
     skipVerify: args.skipVerify,
     isCi: args.isCi,
+    yes: args.yes,
+    confirmApproval: args.confirmApprovalFn,
   })
   if (staged.unverified) {
     console.log(
@@ -1473,6 +1712,8 @@ async function reconcileLedgerAfterPublish(args: {
   dryRun: boolean
   projectRef: string
   filename: string
+  yes: boolean
+  confirmApprovalFn?: ConfirmApprovalFn | undefined
   fetchLedgerFn?: ((projectRef: string) => Promise<LedgerEntry[]>) | undefined
   execRepairFn?: ((argv: string[]) => Promise<void>) | undefined
 }): Promise<void> {
@@ -1489,6 +1730,8 @@ async function reconcileLedgerAfterPublish(args: {
       baselineVersion: args.baselineVersion,
       dryRun: args.dryRun,
       projectRef: args.projectRef,
+      yes: args.yes,
+      confirmApproval: args.confirmApprovalFn,
       fetchLedger: args.fetchLedgerFn,
       execRepair: args.execRepairFn,
     })

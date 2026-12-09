@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test"
+import { tmpdir } from "node:os"
+import { resolve } from "node:path"
 import {
   CARRIED_MIGRATION_BEGIN,
   CARRIED_MIGRATION_END,
@@ -9,6 +11,8 @@ import {
   generateCarriedInserts,
   carryFromMigrations,
   assertCleanDbDiffResult,
+  buildConfirmApproval,
+  stripSqlCommentsAndLiterals,
   isCiEnv,
   parseRemoteLedgerJson,
   parseSnapshotCliArgs,
@@ -471,7 +475,9 @@ describe("carryFromMigrations", () => {
     expect(carried.block).toContain("market_savings")
     expect(carried.block).not.toContain("collection_items")
     expect(carried.block).not.toContain("role_permissions")
-    expect(carried.block).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
+    expect(
+      stripSqlCommentsAndLiterals(carried.block, { keepLiterals: true }),
+    ).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
   })
 })
 
@@ -491,7 +497,13 @@ describe("parseSupabaseProjectRef & resolveVerifiedProjectRef", () => {
   })
 
   test("rejects target mismatch between project-ref file and URL", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     try {
       const refPath = `${tmp}/project-ref`
       await Bun.write(refPath, "aaaaaaaaaaaaaaaaaaaa\n")
@@ -609,7 +621,11 @@ describe("assertCleanDbDiffResult & verifyBaselineDiff", () => {
       projectRef: "pckcmfvqsqwcgfybweos",
       runShell: argv => {
         if (argv[0] === "mktemp") {
-          return { exitCode: 0, stdout: "/tmp/snap-test-1\n", stderr: "" }
+          return {
+            exitCode: 0,
+            stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.test1\n`,
+            stderr: "",
+          }
         }
         if (argv[0] === "mkdir") {
           return { exitCode: 1, stdout: "", stderr: "mkdir failed" }
@@ -626,7 +642,13 @@ describe("assertCleanDbDiffResult & verifyBaselineDiff", () => {
       warns.push(args.map(String).join(" "))
     }
     try {
-      const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+      const tmp = Bun.spawnSync([
+        "mktemp",
+        "-d",
+        `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+      ])
+        .stdout.toString()
+        .trim()
       const rmCaught = await verifyBaselineDiff({
         filename: "20260806000000_baseline_schema.sql",
         baseline: "CREATE TABLE a ();",
@@ -662,7 +684,13 @@ describe("assertCleanDbDiffResult & verifyBaselineDiff", () => {
 
 describe("stageAndVerifyBaseline", () => {
   test("publishes baseline atomically, deletes sources, and refuses overwriting an existing baseline", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
       Bun.spawnSync(["mkdir", "-p", migDir])
@@ -681,6 +709,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: () => Promise.resolve(),
       })
 
@@ -698,6 +727,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: () => Promise.resolve(),
       }).catch((err: unknown) => err)
       expect(collisionCaught).toBeInstanceOf(Error)
@@ -713,7 +743,13 @@ describe("stageAndVerifyBaseline", () => {
   })
 
   test("aborts without publishing or deleting on diff failure, new file, changed source, or disappeared source", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
       Bun.spawnSync(["mkdir", "-p", migDir])
@@ -728,6 +764,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: async () => {
           await Bun.write(
             `${migDir}/20260805000001_init.sql`,
@@ -748,6 +785,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: async () => {
           await Bun.file(`${migDir}/20260805000001_init.sql`).delete()
         },
@@ -765,6 +803,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: async () => {
           await Bun.write(
             `${migDir}/20260806000001_late.sql`,
@@ -782,7 +821,13 @@ describe("stageAndVerifyBaseline", () => {
   })
 
   test("--skip-verify writes draft to .temp without touching migrations, and refuses CI=true", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     try {
       const migDir = `${tmp}/supabase/migrations`
       const tempDir = `${tmp}/supabase/.temp`
@@ -829,7 +874,13 @@ describe("stageAndVerifyBaseline", () => {
   })
 
   test("warns on temp cleanup failure after mv/write error and reports partial cleanup across 3 source files", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     const warns: string[] = []
     const origWarn = console.warn
     console.warn = (...args: unknown[]) => {
@@ -857,6 +908,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: () => Promise.resolve(),
         runShell: argv =>
           argv[0] === "mv"
@@ -882,6 +934,7 @@ describe("stageAndVerifyBaseline", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: () => Promise.resolve(),
         deleteFile: async path => {
           if (path.endsWith("20260805000002_two.sql")) {
@@ -916,6 +969,7 @@ describe("stageAndVerifyBaseline", () => {
       baselineVersion: "20260806000000",
       dryRun: false,
       projectRef: "pckcmfvqsqwcgfybweos",
+      yes: true,
       fetchLedger: () =>
         Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
       execRepair: argv => {
@@ -1035,7 +1089,7 @@ describe("parseSnapshotCliArgs & runCli safety guards", () => {
     const seenRepairArgvs: string[][] = []
 
     try {
-      await runCli([], {
+      await runCli(["--yes"], {
         env: {},
         loadEnvFn: () => ({
           supabaseUrl: `https://${verifiedRef}.supabase.co`,
@@ -1082,7 +1136,7 @@ describe("parseSnapshotCliArgs & runCli safety guards", () => {
 
       const repairOnlyLedgerRefs: string[] = []
       const repairOnlyArgvs: string[][] = []
-      await runCli(["--repair-only"], {
+      await runCli(["--repair-only", "--yes"], {
         env: {},
         loadEnvFn: () => ({
           supabaseUrl: `https://${verifiedRef}.supabase.co`,
@@ -1158,8 +1212,16 @@ describe("hardening & boundary coverage", () => {
       })
       expect(seenRefs).toEqual(["pckcmfvqsqwcgfybweos"])
     } finally {
-      process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
-      process.env.SUPABASE_SECRET_KEY = prevKey
+      if (prevUrl === undefined) {
+        Reflect.deleteProperty(process.env, "NEXT_PUBLIC_SUPABASE_URL")
+      } else {
+        process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
+      }
+      if (prevKey === undefined) {
+        Reflect.deleteProperty(process.env, "SUPABASE_SECRET_KEY")
+      } else {
+        process.env.SUPABASE_SECRET_KEY = prevKey
+      }
     }
   })
 
@@ -1197,6 +1259,9 @@ describe("hardening & boundary coverage", () => {
       "/tmp/../etc/passwd\n",
       "/",
       "relative/dir\n",
+      "/tmp\n",
+      `${resolve(tmpdir())}\n`,
+      `${resolve(tmpdir())}/other-prefix.123\n`,
     ]) {
       let rmCalled = false
       const err = await verifyBaselineDiff({
@@ -1230,7 +1295,11 @@ describe("hardening & boundary coverage", () => {
         projectRef: "pckcmfvqsqwcgfybweos",
         runShell: argv => {
           if (argv[0] === "mktemp") {
-            return { exitCode: 0, stdout: "/tmp/snap-ok\n", stderr: "" }
+            return {
+              exitCode: 0,
+              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.ok\n`,
+              stderr: "",
+            }
           }
           if (argv[0] === "rm") {
             throw new Error("rm crashed")
@@ -1253,7 +1322,11 @@ describe("hardening & boundary coverage", () => {
         projectRef: "pckcmfvqsqwcgfybweos",
         runShell: argv => {
           if (argv[0] === "mktemp") {
-            return { exitCode: 0, stdout: "/tmp/snap-mkdir\n", stderr: "" }
+            return {
+              exitCode: 0,
+              stdout: `${resolve(tmpdir())}/pedie-snapshot-diff.mkdir\n`,
+              stderr: "",
+            }
           }
           if (argv[0] === "mkdir") {
             throw new Error("mkdir crashed")
@@ -1268,7 +1341,13 @@ describe("hardening & boundary coverage", () => {
   })
 
   test("stageAndVerifyBaseline preserves mv throw error and warns on temp cleanup", async () => {
-    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const tmp = Bun.spawnSync([
+      "mktemp",
+      "-d",
+      `${resolve(tmpdir())}/pedie-snapshot-diff.XXXXXX`,
+    ])
+      .stdout.toString()
+      .trim()
     const warns: string[] = []
     const origWarn = console.warn
     console.warn = (...args: unknown[]) => {
@@ -1286,6 +1365,7 @@ describe("hardening & boundary coverage", () => {
         migrationsDir: migDir,
         projectRef: "pckcmfvqsqwcgfybweos",
         isCi: false,
+        yes: true,
         verifyDiff: () => Promise.resolve(),
         runShell: argv => {
           if (argv[0] === "mv") {
@@ -1326,7 +1406,7 @@ describe("hardening & boundary coverage", () => {
     }
 
     // 1) revert succeeded, apply failed
-    const applyErr = await runCli([], {
+    const applyErr = await runCli(["--yes"], {
       ...baseDeps,
       fetchLedgerFn: () =>
         Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
@@ -1340,7 +1420,7 @@ describe("hardening & boundary coverage", () => {
     expect((applyErr as Error).message).toContain("apply boom")
 
     // 2) ledger fetch failed
-    const fetchErr = await runCli([], {
+    const fetchErr = await runCli(["--yes"], {
       ...baseDeps,
       fetchLedgerFn: () => Promise.reject(new Error("ledger list boom")),
     }).catch((e: unknown) => e)
@@ -1354,5 +1434,157 @@ describe("hardening & boundary coverage", () => {
       fetchLedgerFn: () => Promise.reject(new Error("dry-run list boom")),
     }).catch((e: unknown) => e)
     expect((dryRunErr as Error).message).toBe("dry-run list boom")
+  })
+})
+
+describe("SQL comment/literal stripping & approval gate", () => {
+  test("stripSqlCommentsAndLiterals preserves token boundaries and ignores comments/literals", () => {
+    const stmt =
+      "INSERT/*comment*/INTO public.demo (note) VALUES ('compare_at and collection_items''s') -- into public.store_config\n" +
+      "; SELECT $tag$compare_at$tag$; /* outer /* nested into public.role_permissions */ outer */"
+    const clean = stripSqlCommentsAndLiterals(stmt)
+    expect(clean).toContain("INSERT INTO public.demo")
+    expect(clean).not.toContain("compare_at")
+    expect(clean).not.toContain("collection_items")
+    expect(clean).not.toContain("store_config")
+    expect(clean).not.toContain("role_permissions")
+  })
+
+  test("stripSqlCommentsAndLiterals fails closed on unterminated comment, quote, or dollar-tag", () => {
+    expect(() => stripSqlCommentsAndLiterals("SELECT 'unterminated")).toThrow(
+      "Unterminated SQL string literal",
+    )
+    expect(() => stripSqlCommentsAndLiterals("SELECT /* /* nested */")).toThrow(
+      "Unterminated SQL block comment",
+    )
+    expect(() =>
+      stripSqlCommentsAndLiterals("SELECT $body$unterminated"),
+    ).toThrow("Unterminated SQL dollar-quoted literal")
+  })
+
+  test("carryFromMigrations keeps DML with retired names inside comments or literals", () => {
+    const carried = carryFromMigrations([
+      {
+        name: "20260805000001_demo.sql",
+        sql: "INSERT INTO public.demo (label) VALUES ('compare_at and o.price') ON CONFLICT DO NOTHING; -- into public.store_config\n",
+      },
+    ])
+    expect(carried.count).toBe(1)
+    expect(carried.block).toContain("INSERT INTO public.demo")
+  })
+
+  test("assertCleanDbDiffResult fails closed when unterminated OSC ST prefix precedes SQL drift", () => {
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 0,
+          stdout:
+            "\x1b]8;;https://supabase.com\n" +
+            "CREATE TABLE public.drift (id int);\n" +
+            "\x1b]8;;\x1b\\No schema changes found.\n",
+          stderr: "",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).toThrow("schema drift")
+  })
+
+  test("buildConfirmApproval requires --yes in non-TTY and prompts in TTY", async () => {
+    const nonTty = buildConfirmApproval({ yes: false, isTty: false })
+    const nonTtyErr = await nonTty({
+      action: "repair-ledger",
+      projectRef: "pckcmfvqsqwcgfybweos",
+      summary: "test",
+    }).catch((e: unknown) => e)
+    expect((nonTtyErr as Error).message).toContain("without --yes")
+
+    const ttyNo = buildConfirmApproval({
+      yes: false,
+      isTty: true,
+      promptFn: () => Promise.resolve("n"),
+    })
+    expect(
+      await ttyNo({
+        action: "publish-baseline",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        summary: "test",
+      }),
+    ).toBe(false)
+
+    const ttyYes = buildConfirmApproval({
+      yes: false,
+      isTty: true,
+      promptFn: () => Promise.resolve("yes"),
+    })
+    expect(
+      await ttyYes({
+        action: "publish-baseline",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        summary: "test",
+      }),
+    ).toBe(true)
+  })
+
+  test("declining approval leaves local migrations and remote ledger untouched, and dry-run never prompts", async () => {
+    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    try {
+      const migDir = `${tmp}/migrations`
+      Bun.spawnSync(["mkdir", "-p", migDir])
+      await Bun.write(`${migDir}/20260805000001_one.sql`, "-- one")
+
+      // Declining publish leaves source migration untouched
+      const pubDecline = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t ();",
+        sourceFiles: [{ name: "20260805000001_one.sql", sql: "-- one" }],
+        migrationsDir: migDir,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        isCi: false,
+        verifyDiff: () => Promise.resolve(),
+        confirmApproval: () => Promise.resolve(false),
+      }).catch((e: unknown) => e)
+      expect((pubDecline as Error).message).toContain("operator declined")
+      expect([...new Bun.Glob("*.sql").scanSync({ cwd: migDir })]).toEqual([
+        "20260805000001_one.sql",
+      ])
+
+      // Declining repair leaves execRepair uncalled
+      let repairCalled = false
+      const repDecline = await repairRemoteLedger({
+        baselineVersion: "20260806000000",
+        dryRun: false,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        fetchLedger: () =>
+          Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
+        confirmApproval: () => Promise.resolve(false),
+        execRepair: () => {
+          repairCalled = true
+          return Promise.resolve()
+        },
+      }).catch((e: unknown) => e)
+      expect((repDecline as Error).message).toContain("operator declined")
+      expect(repairCalled).toBe(false)
+
+      // Dry-run never prompts
+      let prompted = false
+      await runRepairOnly(true, {
+        loadSupabaseUrlFn: () => "https://pckcmfvqsqwcgfybweos.supabase.co",
+        verifyRefFn: () => Promise.resolve("pckcmfvqsqwcgfybweos"),
+        findBaselineFn: () =>
+          Promise.resolve({
+            filename: "20260806000000_baseline_schema.sql",
+            version: "20260806000000",
+          }),
+        fetchLedger: () =>
+          Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
+        confirmApproval: () => {
+          prompted = true
+          return Promise.resolve(false)
+        },
+      })
+      expect(prompted).toBe(false)
+    } finally {
+      Bun.spawnSync(["rm", "-rf", tmp])
+    }
   })
 })
