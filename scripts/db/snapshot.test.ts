@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { tmpdir } from "node:os"
+import { collectTopLevelDml } from "./carry"
 import { resolve } from "node:path"
 import {
   CARRIED_MIGRATION_BEGIN,
@@ -12,6 +13,7 @@ import {
   carryFromMigrations,
   assertCleanDbDiffResult,
   buildConfirmApproval,
+  stripCarriedStatement,
   stripSqlCommentsAndLiterals,
   isCiEnv,
   parseRemoteLedgerJson,
@@ -475,9 +477,10 @@ describe("carryFromMigrations", () => {
     expect(carried.block).toContain("market_savings")
     expect(carried.block).not.toContain("collection_items")
     expect(carried.block).not.toContain("role_permissions")
-    expect(
-      stripSqlCommentsAndLiterals(carried.block, { keepExecuteLiterals: true }),
-    ).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
+    const strippedCarried = collectTopLevelDml(carried.block)
+      .statements.map(stripCarriedStatement)
+      .join("\n")
+    expect(strippedCarried).not.toMatch(/\b(?:o|off|c|plp|base|g)\.price\b/)
   })
 })
 
@@ -1561,12 +1564,27 @@ describe("SQL comment/literal stripping & approval gate", () => {
     ])
     expect(kept.count).toBe(4)
 
+    const keptExecuteWithComment = carryFromMigrations([
+      {
+        name: "20260805000003_do_exec_comment.sql",
+        sql: [
+          "DO $$ BEGIN EXECUTE 'INSERT INTO public.demo (note) /* compare_at */ VALUES (''ok'')'; END $$;",
+          "DO 'BEGIN RAISE NOTICE ''/* ok''; END';",
+          "INSERT INTO public.demo (note) VALUES (E'escaped \\' ; still inside string');",
+        ].join("\n"),
+      },
+    ])
+    expect(keptExecuteWithComment.count).toBe(3)
+
     const filtered = carryFromMigrations([
       {
         name: "20260805000002_do_filter.sql",
         sql: [
           "DO $$ BEGIN\n-- don't\n/* it's */\nDELETE FROM public.role_permissions;\nEND $$;",
           "DO $$ BEGIN EXECUTE 'INSERT INTO public.role_permissions (role) VALUES (''admin'')'; END $$;",
+          "DO $$ BEGIN EXECUTE format('INSERT INTO %I.role_permissions (role) VALUES (%L)', 'public', 'admin'); END $$;",
+          "DO $$ BEGIN EXECUTE ('DELETE FROM public.role_permissions'); END $$;",
+          "DO 'BEGIN DELETE FROM public.role_permissions; END';",
         ].join("\n"),
       },
     ])

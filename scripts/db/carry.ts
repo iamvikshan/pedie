@@ -93,42 +93,84 @@ export function collectTopLevelDml(sql: string): Scan {
  * returns `i`, meaning "ordinary character, handle it in the caller". Pulling
  * the four region kinds out here keeps the scan loop's branch count sane.
  */
-function skipRegion(sql: string, i: number): number {
+function isSqlIdentChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z0-9_$]/.test(ch)
+}
+
+function skipSingleQuoted(
+  sql: string,
+  quoteStart: number,
+  escapeBackslash: boolean,
+): number {
+  const n = sql.length
+  let j = quoteStart + 1
+  while (j < n) {
+    if (escapeBackslash && sql[j] === "\\") {
+      if (j + 1 >= n) return n
+      j += 2
+      continue
+    }
+    if (sql[j] === "'") {
+      if (sql[j + 1] === "'") {
+        j += 2
+        continue
+      }
+      return j + 1
+    }
+    j++
+  }
+  return n
+}
+
+function skipDoubleQuoted(sql: string, quoteStart: number): number {
+  const n = sql.length
+  let j = quoteStart + 1
+  while (j < n) {
+    if (sql[j] === '"') {
+      if (sql[j + 1] === '"') {
+        j += 2
+        continue
+      }
+      return j + 1
+    }
+    j++
+  }
+  return n
+}
+
+function skipComment(sql: string, i: number): number {
   const n = sql.length
   const c = sql[i]
   const next = sql[i + 1]
-
   if (c === "-" && next === "-") {
     const end = sql.indexOf("\n", i)
     return end === -1 ? n : end
   }
-
   if (c === "/" && next === "*") {
     const end = sql.indexOf("*/", i + 2)
     return end === -1 ? n : end + 2
   }
+  return i
+}
 
-  if (c === "'") {
-    let j = i + 1
-    while (j < n) {
-      if (sql[j] === "'" && sql[j + 1] === "'") {
-        j += 2
-        continue
-      }
-      if (sql[j] === "'") break
-      j++
-    }
-    return j + 1
+function skipRegion(sql: string, i: number): number {
+  const commentEnd = skipComment(sql, i)
+  if (commentEnd > i) return commentEnd
+
+  const c = sql[i]
+  const prev = i > 0 ? sql[i - 1] : undefined
+  if ((c === "e" || c === "E") && sql[i + 1] === "'" && !isSqlIdentChar(prev)) {
+    return skipSingleQuoted(sql, i + 1, true)
   }
-
-  if (c === "$") {
+  if (c === "'") return skipSingleQuoted(sql, i, false)
+  if (c === '"') return skipDoubleQuoted(sql, i)
+  if (c === "$" && !isSqlIdentChar(prev)) {
     const tag = matchDollarTag(sql, i)
     if (tag !== null) {
       const close = sql.indexOf(tag, i + tag.length)
-      return close === -1 ? n : close + tag.length
+      return close === -1 ? sql.length : close + tag.length
     }
   }
-
   return i
 }
 

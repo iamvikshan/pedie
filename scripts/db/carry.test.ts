@@ -57,7 +57,7 @@ $$;`
   /** A semicolon inside a string is not a statement boundary. */
   test("a semicolon inside a string does not split", () => {
     const { statements } = collectTopLevelDml(
-      `insert into t (a) values ('a;b') on conflict do nothing;`,
+      `insert into t (a, b) values ('a;b', E'esc\\';still') on conflict do nothing;`,
     )
     expect(statements).toHaveLength(1)
     expect(statements[0]).toContain("'a;b'")

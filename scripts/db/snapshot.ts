@@ -207,9 +207,83 @@ function readDollarQuoteEnd(sql: string, start: number, tag: string): number {
   return endIdx + tag.length
 }
 
-function endsWithExecuteKeyword(out: readonly string[]): boolean {
-  const tail = out.join("").trimEnd()
-  return /(?:^|[^A-Za-z0-9_$])execute$/i.test(tail)
+function unescapeSingleQuotedBody(
+  raw: string,
+  escapeBackslash: boolean,
+): string {
+  let out = ""
+  let i = 0
+  while (i < raw.length) {
+    if (escapeBackslash && raw[i] === "\\" && i + 1 < raw.length) {
+      out += raw[i + 1]
+      i += 2
+      continue
+    }
+    if (raw[i] === "'" && raw[i + 1] === "'") {
+      out += "'"
+      i += 2
+      continue
+    }
+    out += raw[i]
+    i += 1
+  }
+  return out
+}
+
+function skipFragmentBlockComment(fragment: string, start: number): number {
+  let depth = 1
+  let j = start + 2
+  while (j < fragment.length && depth > 0) {
+    if (fragment[j] === "/" && fragment[j + 1] === "*") {
+      depth += 1
+      j += 2
+    } else if (fragment[j] === "*" && fragment[j + 1] === "/") {
+      depth -= 1
+      j += 2
+    } else {
+      j += 1
+    }
+  }
+  return j
+}
+
+function skipFragmentSingleQuote(fragment: string, start: number): number {
+  let j = start + 1
+  while (j < fragment.length) {
+    if (fragment[j] === "'") {
+      if (fragment[j + 1] === "'") {
+        j += 2
+        continue
+      }
+      return j + 1
+    }
+    j += 1
+  }
+  return j
+}
+
+function stripSqlCommentsInFragment(fragment: string): string {
+  const out: string[] = []
+  let i = 0
+  while (i < fragment.length) {
+    const ch = fragment[i]
+    if (ch === "-" && fragment[i + 1] === "-") {
+      const nl = fragment.indexOf("\n", i + 2)
+      out.push(" ")
+      i = nl === -1 ? fragment.length : nl + 1
+    } else if (ch === "/" && fragment[i + 1] === "*") {
+      out.push(" ")
+      i = skipFragmentBlockComment(fragment, i)
+    } else if (ch === "'") {
+      const end = skipFragmentSingleQuote(fragment, i)
+      out.push(fragment.slice(i, end))
+      i = end
+    } else {
+      out.push(ch as string)
+      i += 1
+    }
+  }
+  return out.join("")
 }
 
 type SqlScanStep = { nextIdx: number; emitted: string }
@@ -239,12 +313,16 @@ function scanSqlQuotedOrDollar(
     !isSqlIdentChar(prev)
   ) {
     const end = readSingleQuoteEnd(sql, i + 1, true)
-    const emitted = retainExecuteBody ? ` ${sql.slice(i + 2, end - 1)} ` : " "
+    const emitted = retainExecuteBody
+      ? ` ${stripSqlCommentsInFragment(unescapeSingleQuotedBody(sql.slice(i + 2, end - 1), true))} `
+      : " "
     return { nextIdx: end, emitted }
   }
   if (ch === "'") {
     const end = readSingleQuoteEnd(sql, i, false)
-    const emitted = retainExecuteBody ? ` ${sql.slice(i + 1, end - 1)} ` : " "
+    const emitted = retainExecuteBody
+      ? ` ${stripSqlCommentsInFragment(unescapeSingleQuotedBody(sql.slice(i + 1, end - 1), false))} `
+      : " "
     return { nextIdx: end, emitted }
   }
   if (ch === '"') {
@@ -256,10 +334,54 @@ function scanSqlQuotedOrDollar(
     if (tag) {
       const end = readDollarQuoteEnd(sql, i, tag)
       const body = sql.slice(i + tag.length, end - tag.length)
-      return { nextIdx: end, emitted: retainExecuteBody ? ` ${body} ` : " " }
+      return {
+        nextIdx: end,
+        emitted: retainExecuteBody
+          ? ` ${stripSqlCommentsInFragment(body)} `
+          : " ",
+      }
     }
   }
   return null
+}
+
+type ExecuteScanState = {
+  lastWord: string
+  inExecuteExpr: boolean
+  parenDepth: number
+}
+
+function isQuotedOrDollarStart(sql: string, i: number): boolean {
+  const ch = sql[i]
+  const prev = i > 0 ? sql[i - 1] : undefined
+  if (
+    (ch === "e" || ch === "E") &&
+    sql[i + 1] === "'" &&
+    !isSqlIdentChar(prev)
+  ) {
+    return true
+  }
+  if (ch === "'" || ch === '"') return true
+  return ch === "$" && !isSqlIdentChar(prev) && matchDollarTag(sql, i) !== null
+}
+
+function flushExecuteWord(state: ExecuteScanState, keepExecute: boolean): void {
+  if (keepExecute && state.lastWord.toLowerCase() === "execute") {
+    state.inExecuteExpr = true
+    state.parenDepth = 0
+  }
+  state.lastWord = ""
+}
+
+function advanceExecutePunct(state: ExecuteScanState, ch: string): void {
+  if (!state.inExecuteExpr) return
+  if (ch === "(") {
+    state.parenDepth += 1
+  } else if (ch === ")") {
+    state.parenDepth = Math.max(0, state.parenDepth - 1)
+  } else if (ch === ";" && state.parenDepth === 0) {
+    state.inExecuteExpr = false
+  }
 }
 
 export function stripSqlCommentsAndLiterals(
@@ -268,22 +390,37 @@ export function stripSqlCommentsAndLiterals(
 ): string {
   const keepExecute = options?.keepExecuteLiterals ?? false
   const out: string[] = []
+  const state: ExecuteScanState = {
+    lastWord: "",
+    inExecuteExpr: false,
+    parenDepth: 0,
+  }
   let i = 0
   while (i < sql.length) {
     const commentStep = scanSqlComment(sql, i)
     if (commentStep) {
+      flushExecuteWord(state, keepExecute)
       out.push(commentStep.emitted)
       i = commentStep.nextIdx
       continue
     }
-    const retainBody = keepExecute && endsWithExecuteKeyword(out)
-    const quotedStep = scanSqlQuotedOrDollar(sql, i, retainBody)
-    if (quotedStep) {
-      out.push(quotedStep.emitted)
-      i = quotedStep.nextIdx
-      continue
+    if (isQuotedOrDollarStart(sql, i)) {
+      flushExecuteWord(state, keepExecute)
+      const quotedStep = scanSqlQuotedOrDollar(sql, i, state.inExecuteExpr)
+      if (quotedStep) {
+        out.push(quotedStep.emitted)
+        i = quotedStep.nextIdx
+        continue
+      }
     }
-    out.push(sql[i] as string)
+    const ch = sql[i] as string
+    if (isSqlIdentChar(ch)) {
+      state.lastWord += ch
+    } else {
+      flushExecuteWord(state, keepExecute)
+      advanceExecutePunct(state, ch)
+    }
+    out.push(ch)
     i += 1
   }
   return out.join("")
@@ -297,7 +434,21 @@ function unwrapDoBlockBody(stmt: string): string | null {
       i = commentStep.nextIdx
       continue
     }
-    if (stmt[i] === "$" && !isSqlIdentChar(i > 0 ? stmt[i - 1] : undefined)) {
+    const ch = stmt[i]
+    const prev = i > 0 ? stmt[i - 1] : undefined
+    if (
+      (ch === "e" || ch === "E") &&
+      stmt[i + 1] === "'" &&
+      !isSqlIdentChar(prev)
+    ) {
+      const end = readSingleQuoteEnd(stmt, i + 1, true)
+      return unescapeSingleQuotedBody(stmt.slice(i + 2, end - 1), true)
+    }
+    if (ch === "'") {
+      const end = readSingleQuoteEnd(stmt, i, false)
+      return unescapeSingleQuotedBody(stmt.slice(i + 1, end - 1), false)
+    }
+    if (ch === "$" && !isSqlIdentChar(prev)) {
       const tag = matchDollarTag(stmt, i)
       if (tag) {
         const end = readDollarQuoteEnd(stmt, i, tag)
@@ -309,11 +460,21 @@ function unwrapDoBlockBody(stmt: string): string | null {
   return null
 }
 
+export function stripCarriedStatement(stmt: string): string {
+  const doBody = /^do\b/i.test(stmt.trimStart())
+    ? unwrapDoBlockBody(stmt)
+    : null
+  return doBody !== null
+    ? stripSqlCommentsAndLiterals(doBody, { keepExecuteLiterals: true })
+    : stripSqlCommentsAndLiterals(stmt)
+}
+
 function targetsCarriedTable(cleanStmt: string): boolean {
   return CARRIED_TABLES.some(t =>
-    new RegExp(`\\b(?:into|from|update)\\s+(?:public\\.)?${t}\\b`, "i").test(
-      cleanStmt,
-    ),
+    new RegExp(
+      `\\b(?:into|from|update)\\s+(?:(?:public|%I|%s)\\.)?${t}\\b`,
+      "i",
+    ).test(cleanStmt),
   )
 }
 
@@ -351,13 +512,7 @@ export function carryFromMigrations(
     for (const stmt of collectTopLevelDml(sourceSql).statements) {
       // Live RBAC and store_config rows come from generateCarriedInserts, never
       // historical migration DML (which would replay revoked grants).
-      const doBody = /^do\b/i.test(stmt.trimStart())
-        ? unwrapDoBlockBody(stmt)
-        : null
-      const cleanStmt =
-        doBody !== null
-          ? stripSqlCommentsAndLiterals(doBody, { keepExecuteLiterals: true })
-          : stripSqlCommentsAndLiterals(stmt)
+      const cleanStmt = stripCarriedStatement(stmt)
       if (targetsCarriedTable(cleanStmt)) continue
       if (RETIRED_SQL_REFS.test(cleanStmt)) continue
       statements.push(stmt)
