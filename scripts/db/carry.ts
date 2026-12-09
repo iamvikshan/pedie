@@ -97,6 +97,26 @@ function isSqlIdentChar(ch: string | undefined): boolean {
   return ch !== undefined && /[A-Za-z0-9_$]/.test(ch)
 }
 
+function findContinuationQuote(sql: string, start: number): number | null {
+  let j = start
+  let sawNewline = false
+  while (j < sql.length) {
+    const commentEnd = skipComment(sql, j)
+    if (commentEnd > j) {
+      if (sql.slice(j, commentEnd).includes("\n")) sawNewline = true
+      j = commentEnd
+      continue
+    }
+    if (/\s/.test(sql[j] as string)) {
+      if (sql[j] === "\n") sawNewline = true
+      j += 1
+      continue
+    }
+    break
+  }
+  return sawNewline && sql[j] === "'" ? j : null
+}
+
 function skipSingleQuoted(
   sql: string,
   quoteStart: number,
@@ -113,6 +133,11 @@ function skipSingleQuoted(
     if (sql[j] === "'") {
       if (sql[j + 1] === "'") {
         j += 2
+        continue
+      }
+      const nextQuote = findContinuationQuote(sql, j + 1)
+      if (nextQuote !== null) {
+        j = nextQuote + 1
         continue
       }
       return j + 1

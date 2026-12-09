@@ -1571,10 +1571,11 @@ describe("SQL comment/literal stripping & approval gate", () => {
           "DO $$ BEGIN EXECUTE 'INSERT INTO public.demo (note) /* compare_at */ VALUES (''ok'')'; END $$;",
           "DO 'BEGIN RAISE NOTICE ''/* ok''; END';",
           "INSERT INTO public.demo (note) VALUES (E'escaped \\' ; still inside string');",
+          'DO $$ BEGIN DELETE FROM public."ROLE_PERMISSIONS"; END $$;',
         ].join("\n"),
       },
     ])
-    expect(keptExecuteWithComment.count).toBe(3)
+    expect(keptExecuteWithComment.count).toBe(4)
 
     const filtered = carryFromMigrations([
       {
@@ -1589,6 +1590,8 @@ describe("SQL comment/literal stripping & approval gate", () => {
           "DO E'BEGIN\\n-- comment\\nDELETE\\nFROM public.role_permissions;\\nEND';",
           "DO 'BEGIN '\n'DELETE FROM public.role_permissions; END';",
           'DO $$ BEGIN DELETE FROM "public"."role_permissions"; END $$;',
+          'DO $$ BEGIN EXECUTE \'INSERT INTO "public"."role_permissions" (role) VALUES ("--keep")\'; END $$;',
+          "DO E'BEGIN '\n'DELETE FROM public.role_permissions; END';",
         ].join("\n"),
       },
     ])

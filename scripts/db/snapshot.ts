@@ -271,6 +271,61 @@ function skipFragmentSingleQuote(fragment: string, start: number): number {
   return j
 }
 
+function skipFragmentEQuote(fragment: string, start: number): number {
+  let j = start + 2
+  while (j < fragment.length) {
+    if (fragment[j] === "\\" && j + 1 < fragment.length) {
+      j += 2
+    } else if (fragment[j] === "'" && fragment[j + 1] === "'") {
+      j += 2
+    } else if (fragment[j] === "'") {
+      return j + 1
+    } else {
+      j += 1
+    }
+  }
+  return j
+}
+
+function skipFragmentDoubleQuote(fragment: string, start: number): number {
+  let j = start + 1
+  while (j < fragment.length) {
+    if (fragment[j] === '"' && fragment[j + 1] === '"') {
+      j += 2
+    } else if (fragment[j] === '"') {
+      return j + 1
+    } else {
+      j += 1
+    }
+  }
+  return j
+}
+
+function skipFragmentLiteralOrIdent(
+  fragment: string,
+  i: number,
+): number | null {
+  const ch = fragment[i]
+  const prev = i > 0 ? fragment[i - 1] : undefined
+  if (
+    (ch === "e" || ch === "E") &&
+    fragment[i + 1] === "'" &&
+    !isSqlIdentChar(prev)
+  ) {
+    return skipFragmentEQuote(fragment, i)
+  }
+  if (ch === "'") return skipFragmentSingleQuote(fragment, i)
+  if (ch === '"') return skipFragmentDoubleQuote(fragment, i)
+  if (ch === "$" && !isSqlIdentChar(prev)) {
+    const tag = matchDollarTag(fragment, i)
+    if (tag) {
+      const endIdx = fragment.indexOf(tag, i + tag.length)
+      return endIdx === -1 ? fragment.length : endIdx + tag.length
+    }
+  }
+  return null
+}
+
 function stripSqlCommentsInFragment(fragment: string): string {
   const out: string[] = []
   let i = 0
@@ -283,13 +338,15 @@ function stripSqlCommentsInFragment(fragment: string): string {
     } else if (ch === "/" && fragment[i + 1] === "*") {
       out.push(" ")
       i = skipFragmentBlockComment(fragment, i)
-    } else if (ch === "'") {
-      const end = skipFragmentSingleQuote(fragment, i)
-      out.push(fragment.slice(i, end))
-      i = end
     } else {
-      out.push(ch as string)
-      i += 1
+      const litEnd = skipFragmentLiteralOrIdent(fragment, i)
+      if (litEnd !== null) {
+        out.push(fragment.slice(i, litEnd))
+        i = litEnd
+      } else {
+        out.push(ch as string)
+        i += 1
+      }
     }
   }
   return out.join("")
@@ -413,16 +470,17 @@ function readSingleQuotedWithContinuations(
   let i = start
   let body = ""
   let first = true
-  let esc = escapeBackslash
   while (i < stmt.length) {
     if (!first) {
       const gap = skipWsAndCommentsWithNewline(stmt, i)
       if (!gap.sawNewline || stmt[gap.nextIdx] !== "'") break
       i = gap.nextIdx
-      esc = false
     }
-    const end = readSingleQuoteEnd(stmt, i, esc)
-    body += unescapeSingleQuotedBody(stmt.slice(i + 1, end - 1), esc)
+    const end = readSingleQuoteEnd(stmt, i, escapeBackslash)
+    body += unescapeSingleQuotedBody(
+      stmt.slice(i + 1, end - 1),
+      escapeBackslash,
+    )
     i = end
     first = false
   }
@@ -472,12 +530,16 @@ export function stripCarriedStatement(stmt: string): string {
 }
 
 function targetsCarriedTable(cleanStmt: string): boolean {
-  return CARRIED_TABLES.some(t =>
-    new RegExp(
-      `\\b(?:into|from|update)\\s+(?:(?:public|"public"|%I|%s)\\.)?(?:"${t}"|\\b${t}\\b)`,
+  return CARRIED_TABLES.some(t => {
+    const unquoted = new RegExp(
+      `\\b(?:into|from|update)\\s+(?:(?:public|%I|%s)\\.|"public"\\.)?(?<!")${t}(?!")\\b`,
       "i",
-    ).test(cleanStmt),
-  )
+    )
+    const quoted = new RegExp(
+      `\\b(?:[Ii][Nn][Tt][Oo]|[Ff][Rr][Oo][Mm]|[Uu][Pp][Dd][Aa][Tt][Ee])\\s+(?:(?:[Pp][Uu][Bb][Ll][Ii][Cc]|"public"|%I|%s)\\.)?"${t}"`,
+    )
+    return unquoted.test(cleanStmt) || quoted.test(cleanStmt)
+  })
 }
 
 export const CARRIED_MIGRATION_BEGIN = "-- === BEGIN CARRIED MIGRATION SQL ==="
