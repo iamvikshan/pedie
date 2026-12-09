@@ -53,6 +53,10 @@
 ## Next Stacked PRs
 
 1. **`feat/payment-hardening`** (PR 2):
+   - Harden `checkout_bag` (redefined in `20261204171652_payment_hardening.sql`)
+     to enforce `oi.quantity <= off.quantity` for `'standard'` offers and active
+     parent `products` / `product_variants` / `brands` checks (`-- ponytail:`
+     from `#169`).
    - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
      resolve orders by `order.id` (`reference_id`) instead of `order_number`.
    - Introduce `payment_attempts` ledger and atomic two-phase Postgres RPCs
