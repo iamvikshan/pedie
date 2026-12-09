@@ -9,10 +9,13 @@ import {
   generateCarriedInserts,
   carryFromMigrations,
   assertCleanDbDiffResult,
+  isCiEnv,
+  parseSnapshotCliArgs,
   parseSupabaseProjectRef,
   planLedgerCollapse,
   repairRemoteLedger,
   resolveVerifiedProjectRef,
+  runCli,
   runRepairOnly,
   stageAndVerifyBaseline,
   verifyBaselineDiff,
@@ -162,7 +165,11 @@ describe("planLedgerCollapse", () => {
       { local: "20260725170000", remote: "20260725170000", time: "" },
       { local: "", remote: "20260803091106", time: "" },
     ]
-    const plan = planLedgerCollapse(ledger, "20260805050000")
+    const plan = planLedgerCollapse(
+      ledger,
+      "20260805050000",
+      "pckcmfvqsqwcgfybweos",
+    )
     expect(plan.revert.sort()).toEqual([
       "20260724120000",
       "20260725170000",
@@ -177,7 +184,11 @@ describe("planLedgerCollapse", () => {
       { local: "20260724120000", remote: "20260724120000", time: "" },
       { local: "20260805050000", remote: "20260805050000", time: "" },
     ]
-    const plan = planLedgerCollapse(ledger, "20260805050000")
+    const plan = planLedgerCollapse(
+      ledger,
+      "20260805050000",
+      "pckcmfvqsqwcgfybweos",
+    )
     expect(plan.revert).toEqual(["20260724120000"])
     expect(plan.apply).toEqual([])
     // Only one command: the revert.
@@ -186,7 +197,11 @@ describe("planLedgerCollapse", () => {
   })
 
   test("handles an empty ledger", () => {
-    const plan = planLedgerCollapse([], "20260805050000")
+    const plan = planLedgerCollapse(
+      [],
+      "20260805050000",
+      "pckcmfvqsqwcgfybweos",
+    )
     expect(plan.revert).toEqual([])
     expect(plan.apply).toEqual(["20260805050000"])
     expect(plan.commands).toHaveLength(1)
@@ -197,7 +212,11 @@ describe("planLedgerCollapse", () => {
     const ledger = [
       { local: "20260805050000", remote: "20260805050000", time: "" },
     ]
-    const plan = planLedgerCollapse(ledger, "20260805050000")
+    const plan = planLedgerCollapse(
+      ledger,
+      "20260805050000",
+      "pckcmfvqsqwcgfybweos",
+    )
     expect(plan.revert).toEqual([])
     expect(plan.apply).toEqual([])
     expect(plan.commands).toEqual([])
@@ -208,7 +227,11 @@ describe("planLedgerCollapse", () => {
       { local: "20260724120000", remote: "20260724120000", time: "" },
       { local: "20260801040000", remote: "", time: "" },
     ]
-    const plan = planLedgerCollapse(ledger, "20260805050000")
+    const plan = planLedgerCollapse(
+      ledger,
+      "20260805050000",
+      "pckcmfvqsqwcgfybweos",
+    )
     // Only the version with a non-empty remote gets reverted.
     expect(plan.revert).toEqual(["20260724120000"])
     expect(plan.apply).toEqual(["20260805050000"])
@@ -254,16 +277,19 @@ describe("planLedgerCollapse", () => {
       { local: "", remote: "20260804052157", time: "" },
     ]
     const baselineVersion = "20260805055000"
-    const plan = planLedgerCollapse(ledger, baselineVersion)
+    const projectRef = "pckcmfvqsqwcgfybweos"
+    const plan = planLedgerCollapse(ledger, baselineVersion, projectRef)
 
     // 25 non-empty remote entries, all reverted.
     expect(plan.revert).toHaveLength(25)
     expect(plan.apply).toEqual([baselineVersion])
     // Revert command + apply command.
     expect(plan.commands).toHaveLength(2)
-    // Every command targets --linked.
+    // Every command targets the explicit --remote=<projectRef> with --yes.
     for (const cmd of plan.commands) {
-      expect(cmd).toContain("--linked")
+      expect(cmd).toContain(`--remote=${projectRef}`)
+      expect(cmd).toContain("--yes")
+      expect(cmd).not.toContain("--linked")
     }
   })
 })
@@ -891,6 +917,7 @@ describe("stageAndVerifyBaseline", () => {
     const caught = await repairRemoteLedger({
       baselineVersion: "20260806000000",
       dryRun: false,
+      projectRef: "pckcmfvqsqwcgfybweos",
       fetchLedger: () =>
         Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
       execRepair: argv => {
@@ -903,9 +930,198 @@ describe("stageAndVerifyBaseline", () => {
     }).catch((err: unknown) => err)
 
     expect(calls).toHaveLength(2)
+    expect(calls[0]).toContain("--remote=pckcmfvqsqwcgfybweos")
+    expect(calls[0]).toContain("--yes")
+    expect(calls[0]).not.toContain("--linked")
     expect(calls[0]).toContain("reverted")
+    expect(calls[1]).toContain("--remote=pckcmfvqsqwcgfybweos")
+    expect(calls[1]).toContain("--yes")
     expect(calls[1]).toContain("applied")
     expect((caught as Error).message).toContain("remote apply failed")
+  })
+})
+
+describe("parseSnapshotCliArgs & runCli safety guards", () => {
+  test("isCiEnv distinguishes CI=true from CI=false and CI=0", () => {
+    expect(isCiEnv({})).toBe(false)
+    expect(isCiEnv({ CI: "" })).toBe(false)
+    expect(isCiEnv({ CI: "false" })).toBe(false)
+    expect(isCiEnv({ CI: "FALSE" })).toBe(false)
+    expect(isCiEnv({ CI: "0" })).toBe(false)
+    expect(isCiEnv({ CI: "true" })).toBe(true)
+    expect(isCiEnv({ CI: "1" })).toBe(true)
+  })
+
+  test("runCli rejects unknown flags before any dump or ledger calls", async () => {
+    let called = false
+    const err = await runCli(["--skip-verfy"], {
+      env: {},
+      loadEnvFn: () => {
+        called = true
+        return {
+          supabaseUrl: "https://pckcmfvqsqwcgfybweos.supabase.co",
+          serviceRoleKey: "secret",
+        }
+      },
+      dumpSchemaFn: () => {
+        called = true
+        return Promise.resolve("")
+      },
+      fetchLedgerFn: () => {
+        called = true
+        return Promise.resolve([])
+      },
+    }).catch((e: unknown) => e)
+    expect((err as Error).message).toContain(
+      "Unknown CLI argument(s): --skip-verfy",
+    )
+    expect(called).toBe(false)
+  })
+
+  test("runCli rejects --skip-verify combined with --repair-only or --apply (including dry-run)", async () => {
+    for (const args of [
+      ["--repair-only", "--skip-verify"],
+      ["--apply", "--skip-verify"],
+      ["--repair-only", "--skip-verify", "--dry-run"],
+      ["--apply", "--skip-verify", "--dry-run"],
+    ]) {
+      let called = false
+      const err = await runCli(args, {
+        env: {},
+        loadEnvFn: () => {
+          called = true
+          return {
+            supabaseUrl: "https://pckcmfvqsqwcgfybweos.supabase.co",
+            serviceRoleKey: "secret",
+          }
+        },
+        fetchLedgerFn: () => {
+          called = true
+          return Promise.resolve([])
+        },
+        execRepairFn: () => {
+          called = true
+          return Promise.resolve()
+        },
+      }).catch((e: unknown) => e)
+      expect((err as Error).message).toContain(
+        "Cannot combine --skip-verify with --repair-only or --apply",
+      )
+      expect(called).toBe(false)
+    }
+  })
+
+  test("runCli enforces CI=true on --skip-verify at CLI boundary while allowing CI=false", async () => {
+    let called = false
+    const err = await runCli(["--skip-verify"], {
+      env: { CI: "true" },
+      dumpSchemaFn: () => {
+        called = true
+        return Promise.resolve("")
+      },
+    }).catch((e: unknown) => e)
+    expect((err as Error).message).toContain("--skip-verify is forbidden in CI")
+    expect(called).toBe(false)
+
+    const parsedFalse = parseSnapshotCliArgs(["--skip-verify"], { CI: "false" })
+    expect(parsedFalse.skipVerify).toBe(true)
+    expect(parsedFalse.isCi).toBe(false)
+  })
+
+  test("runCli propagates verified projectRef to dump, ledger list, and repair commands even when SUPABASE_PROJECT_ID differs", async () => {
+    const prevProjectId = process.env.SUPABASE_PROJECT_ID
+    process.env.SUPABASE_PROJECT_ID = "ufrjlhenaolisyyyiuwa"
+    const verifiedRef = "pckcmfvqsqwcgfybweos"
+    const seenDumpRefs: string[] = []
+    const seenLedgerRefs: string[] = []
+    const seenRepairArgvs: string[][] = []
+
+    try {
+      await runCli([], {
+        env: {},
+        loadEnvFn: () => ({
+          supabaseUrl: `https://${verifiedRef}.supabase.co`,
+          serviceRoleKey: "secret",
+        }),
+        verifyRefFn: () => Promise.resolve(verifiedRef),
+        dumpSchemaFn: ref => {
+          seenDumpRefs.push(ref)
+          return Promise.resolve(
+            "CREATE TABLE public.role_permissions (id text);",
+          )
+        },
+        fetchConfigTableFn: () => Promise.resolve([]),
+        listMigrationFilesFn: () =>
+          Promise.resolve(["20260805000001_init.sql"]),
+        readMigrationFileFn: () => Promise.resolve("-- init"),
+        stageAndVerifyFn: opts =>
+          Promise.resolve({
+            filepath: `${opts.migrationsDir ?? "supabase/migrations"}/${opts.filename}`,
+            deletedCount: 1,
+            unverified: false,
+          }),
+        fetchLedgerFn: ref => {
+          seenLedgerRefs.push(ref)
+          return Promise.resolve([
+            { local: "", remote: "20260805000001", time: "" },
+          ])
+        },
+        execRepairFn: argv => {
+          seenRepairArgvs.push(argv)
+          return Promise.resolve()
+        },
+      })
+
+      expect(seenDumpRefs).toEqual([verifiedRef])
+      expect(seenLedgerRefs).toEqual([verifiedRef])
+      expect(seenRepairArgvs).toHaveLength(2)
+      for (const argv of seenRepairArgvs) {
+        expect(argv).toContain(`--remote=${verifiedRef}`)
+        expect(argv).toContain("--yes")
+        expect(argv).not.toContain("--linked")
+        expect(argv.join(" ")).not.toContain("ufrjlhenaolisyyyiuwa")
+      }
+
+      const repairOnlyLedgerRefs: string[] = []
+      const repairOnlyArgvs: string[][] = []
+      await runCli(["--repair-only"], {
+        env: {},
+        loadEnvFn: () => ({
+          supabaseUrl: `https://${verifiedRef}.supabase.co`,
+          serviceRoleKey: "secret",
+        }),
+        verifyRefFn: () => Promise.resolve(verifiedRef),
+        findBaselineFn: () =>
+          Promise.resolve({
+            filename: "20260806000000_baseline_schema.sql",
+            version: "20260806000000",
+          }),
+        fetchLedgerFn: ref => {
+          repairOnlyLedgerRefs.push(ref)
+          return Promise.resolve([
+            { local: "", remote: "20260805000001", time: "" },
+          ])
+        },
+        execRepairFn: argv => {
+          repairOnlyArgvs.push(argv)
+          return Promise.resolve()
+        },
+      })
+
+      expect(repairOnlyLedgerRefs).toEqual([verifiedRef])
+      expect(repairOnlyArgvs).toHaveLength(2)
+      for (const argv of repairOnlyArgvs) {
+        expect(argv).toContain(`--remote=${verifiedRef}`)
+        expect(argv).toContain("--yes")
+        expect(argv).not.toContain("--linked")
+      }
+    } finally {
+      if (prevProjectId === undefined) {
+        Reflect.deleteProperty(process.env, "SUPABASE_PROJECT_ID")
+      } else {
+        process.env.SUPABASE_PROJECT_ID = prevProjectId
+      }
+    }
   })
 })
 
