@@ -10,6 +10,7 @@ import {
   carryFromMigrations,
   assertCleanDbDiffResult,
   isCiEnv,
+  parseRemoteLedgerJson,
   parseSnapshotCliArgs,
   parseSupabaseProjectRef,
   planLedgerCollapse,
@@ -507,10 +508,7 @@ describe("parseSupabaseProjectRef & resolveVerifiedProjectRef", () => {
 
   test("runRepairOnly enforces target-identity check before repairing", async () => {
     const caught = await runRepairOnly(true, {
-      loadEnvFn: () => ({
-        supabaseUrl: "https://pckcmfvqsqwcgfybweos.supabase.co",
-        serviceRoleKey: "key",
-      }),
+      loadSupabaseUrlFn: () => "https://pckcmfvqsqwcgfybweos.supabase.co",
       verifyRefFn: () =>
         Promise.reject(new Error("Target mismatch: project-ref vs URL")),
     }).catch((err: unknown) => err)
@@ -1133,3 +1131,228 @@ function defaultShellOrOk(argv: string[]) {
     stderr: proc.stderr.toString(),
   }
 }
+
+describe("hardening & boundary coverage", () => {
+  test("runRepairOnly succeeds without SUPABASE_SECRET_KEY in environment", async () => {
+    const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const prevKey = process.env.SUPABASE_SECRET_KEY
+    process.env.NEXT_PUBLIC_SUPABASE_URL =
+      "https://pckcmfvqsqwcgfybweos.supabase.co"
+    Reflect.deleteProperty(process.env, "SUPABASE_SECRET_KEY")
+
+    const seenRefs: string[] = []
+    try {
+      await runRepairOnly(true, {
+        verifyRefFn: () => Promise.resolve("pckcmfvqsqwcgfybweos"),
+        findBaselineFn: () =>
+          Promise.resolve({
+            filename: "20260806000000_baseline_schema.sql",
+            version: "20260806000000",
+          }),
+        fetchLedger: ref => {
+          seenRefs.push(ref)
+          return Promise.resolve([
+            { local: "", remote: "20260806000000", time: "" },
+          ])
+        },
+      })
+      expect(seenRefs).toEqual(["pckcmfvqsqwcgfybweos"])
+    } finally {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl
+      process.env.SUPABASE_SECRET_KEY = prevKey
+    }
+  })
+
+  test("parseRemoteLedgerJson fails closed on malformed JSON or unexpected shape", () => {
+    expect(() => parseRemoteLedgerJson("no json here")).toThrow("no JSON")
+    expect(() => parseRemoteLedgerJson("{not valid json")).toThrow(
+      "invalid JSON",
+    )
+    expect(() => parseRemoteLedgerJson('{"other": []}')).toThrow(
+      "missing `migrations` array",
+    )
+    expect(() =>
+      parseRemoteLedgerJson('{"migrations":[{"local":123,"remote":"1"}]}'),
+    ).toThrow("malformed entry at index 0")
+  })
+
+  test("assertCleanDbDiffResult strips both BEL and ST OSC sequences", () => {
+    expect(() => {
+      assertCleanDbDiffResult(
+        {
+          exitCode: 0,
+          stdout:
+            "\x1b]0;supabase-bel\x07Connecting to remote database...\n" +
+            "\x1b]8;;https://supabase.com\x1b\\No schema changes found.\x1b]8;;\x1b\\\n",
+          stderr: "",
+        },
+        "pckcmfvqsqwcgfybweos",
+      )
+    }).not.toThrow()
+  })
+
+  test("verifyBaselineDiff rejects malformed mktemp paths (multi-line or .. traversal)", async () => {
+    for (const badStdout of [
+      "/tmp/a\n/tmp/b\n",
+      "/tmp/../etc/passwd\n",
+      "/",
+      "relative/dir\n",
+    ]) {
+      let rmCalled = false
+      const err = await verifyBaselineDiff({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t (id int);",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        runShell: argv => {
+          if (argv[0] === "rm") rmCalled = true
+          if (argv[0] === "mktemp") {
+            return { exitCode: 0, stdout: badStdout, stderr: "" }
+          }
+          return { exitCode: 0, stdout: "", stderr: "" }
+        },
+      }).catch((e: unknown) => e)
+      expect(err).toBeInstanceOf(Error)
+      expect(rmCalled).toBe(false)
+    }
+  })
+
+  test("verifyBaselineDiff warns on thrown rm without masking diff error or success", async () => {
+    const warns: string[] = []
+    const origWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warns.push(args.map(String).join(" "))
+    }
+    try {
+      // 1) thrown rm on successful diff -> warns without failing verification
+      await verifyBaselineDiff({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t (id int);",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        runShell: argv => {
+          if (argv[0] === "mktemp") {
+            return { exitCode: 0, stdout: "/tmp/snap-ok\n", stderr: "" }
+          }
+          if (argv[0] === "rm") {
+            throw new Error("rm crashed")
+          }
+          return { exitCode: 0, stdout: "", stderr: "" }
+        },
+        runDiff: () =>
+          Promise.resolve({
+            exitCode: 0,
+            stdout: "No schema changes found.\n",
+            stderr: "",
+          }),
+      })
+      expect(warns.some(w => w.includes("rm crashed"))).toBe(true)
+
+      // 2) thrown mkdir -> surfaces mkdir error cleanly
+      const mkdirErr = await verifyBaselineDiff({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t (id int);",
+        projectRef: "pckcmfvqsqwcgfybweos",
+        runShell: argv => {
+          if (argv[0] === "mktemp") {
+            return { exitCode: 0, stdout: "/tmp/snap-mkdir\n", stderr: "" }
+          }
+          if (argv[0] === "mkdir") {
+            throw new Error("mkdir crashed")
+          }
+          return { exitCode: 0, stdout: "", stderr: "" }
+        },
+      }).catch((e: unknown) => e)
+      expect((mkdirErr as Error).message).toContain("mkdir")
+    } finally {
+      console.warn = origWarn
+    }
+  })
+
+  test("stageAndVerifyBaseline preserves mv throw error and warns on temp cleanup", async () => {
+    const tmp = Bun.spawnSync(["mktemp", "-d"]).stdout.toString().trim()
+    const warns: string[] = []
+    const origWarn = console.warn
+    console.warn = (...args: unknown[]) => {
+      warns.push(args.map(String).join(" "))
+    }
+    try {
+      const migDir = `${tmp}/migrations`
+      Bun.spawnSync(["mkdir", "-p", migDir])
+      await Bun.write(`${migDir}/20260805000001_one.sql`, "-- one")
+
+      const mvErr = await stageAndVerifyBaseline({
+        filename: "20260806000000_baseline_schema.sql",
+        baseline: "CREATE TABLE public.t ();",
+        sourceFiles: [{ name: "20260805000001_one.sql", sql: "-- one" }],
+        migrationsDir: migDir,
+        projectRef: "pckcmfvqsqwcgfybweos",
+        isCi: false,
+        verifyDiff: () => Promise.resolve(),
+        runShell: argv => {
+          if (argv[0] === "mv") {
+            throw new Error("mv runner threw")
+          }
+          return defaultShellOrOk(argv)
+        },
+        deleteFile: () => Promise.reject(new Error("cleanup threw")),
+      }).catch((e: unknown) => e)
+
+      expect((mvErr as Error).message).toContain("mv runner threw")
+      expect(warns.some(w => w.includes("cleanup threw"))).toBe(true)
+    } finally {
+      console.warn = origWarn
+      Bun.spawnSync(["rm", "-rf", tmp])
+    }
+  })
+
+  test("runCli surfaces --repair-only hint on post-publish ledger fetch or apply failure, and not on dry-run", async () => {
+    const baseDeps = {
+      env: {},
+      loadEnvFn: () => ({
+        supabaseUrl: "https://pckcmfvqsqwcgfybweos.supabase.co",
+        serviceRoleKey: "secret",
+      }),
+      verifyRefFn: () => Promise.resolve("pckcmfvqsqwcgfybweos"),
+      dumpSchemaFn: () =>
+        Promise.resolve("CREATE TABLE public.role_permissions (id text);"),
+      fetchConfigTableFn: () => Promise.resolve([]),
+      listMigrationFilesFn: () => Promise.resolve(["20260805000001_init.sql"]),
+      readMigrationFileFn: () => Promise.resolve("-- init"),
+      stageAndVerifyFn: (opts: { filename: string; migrationsDir?: string }) =>
+        Promise.resolve({
+          filepath: `${opts.migrationsDir ?? "supabase/migrations"}/${opts.filename}`,
+          deletedCount: 1,
+          unverified: false,
+        }),
+    }
+
+    // 1) revert succeeded, apply failed
+    const applyErr = await runCli([], {
+      ...baseDeps,
+      fetchLedgerFn: () =>
+        Promise.resolve([{ local: "", remote: "20260805000001", time: "" }]),
+      execRepairFn: argv =>
+        argv.includes("applied")
+          ? Promise.reject(new Error("apply boom"))
+          : Promise.resolve(),
+    }).catch((e: unknown) => e)
+    expect((applyErr as Error).message).toContain("already published")
+    expect((applyErr as Error).message).toContain("--repair-only")
+    expect((applyErr as Error).message).toContain("apply boom")
+
+    // 2) ledger fetch failed
+    const fetchErr = await runCli([], {
+      ...baseDeps,
+      fetchLedgerFn: () => Promise.reject(new Error("ledger list boom")),
+    }).catch((e: unknown) => e)
+    expect((fetchErr as Error).message).toContain("already published")
+    expect((fetchErr as Error).message).toContain("--repair-only")
+    expect((fetchErr as Error).message).toContain("ledger list boom")
+
+    // 3) dry-run does not claim local files were published/collapsed on ledger fetch error
+    const dryRunErr = await runCli(["--dry-run"], {
+      ...baseDeps,
+      fetchLedgerFn: () => Promise.reject(new Error("dry-run list boom")),
+    }).catch((e: unknown) => e)
+    expect((dryRunErr as Error).message).toBe("dry-run list boom")
+  })
+})

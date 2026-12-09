@@ -16,6 +16,7 @@
  * bottom runs when this file is executed directly.
  */
 
+import { statSync } from "node:fs"
 import { collectTopLevelDml, renderCarry } from "./carry"
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -356,13 +357,24 @@ type Env = {
   serviceRoleKey: string
 }
 
-function loadEnv(): Env {
+function loadSupabaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SECRET_KEY
-  if (!url || !key) {
+  if (!url) {
     throw new Error(
-      "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY in environment. " +
-        "Load .env or export them before running the snapshot.",
+      "Missing NEXT_PUBLIC_SUPABASE_URL in environment. " +
+        "Load .env or export it before running the snapshot.",
+    )
+  }
+  return url
+}
+
+function loadEnv(): Env {
+  const url = loadSupabaseUrl()
+  const key = process.env.SUPABASE_SECRET_KEY
+  if (!key) {
+    throw new Error(
+      "Missing SUPABASE_SECRET_KEY in environment. " +
+        "Load .env or export it before running the snapshot.",
     )
   }
   return { supabaseUrl: url, serviceRoleKey: key }
@@ -457,6 +469,10 @@ async function fetchRemoteLedger(projectRef: string): Promise<LedgerEntry[]> {
     )
   }
 
+  return parseRemoteLedgerJson(stdout)
+}
+
+export function parseRemoteLedgerJson(stdout: string): LedgerEntry[] {
   // The CLI writes "Connecting to remote database..." to stdout before the
   // JSON. Find the JSON object start.
   const jsonStart = stdout.indexOf("{")
@@ -466,10 +482,41 @@ async function fetchRemoteLedger(projectRef: string): Promise<LedgerEntry[]> {
     )
   }
 
-  const parsed = JSON.parse(stdout.slice(jsonStart)) as {
-    migrations: LedgerEntry[]
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stdout.slice(jsonStart))
+  } catch (err) {
+    throw new Error(
+      `migration list returned invalid JSON: ${err instanceof Error ? err.message : String(err)}`,
+    )
   }
-  return parsed.migrations
+
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("migrations" in parsed) ||
+    !Array.isArray((parsed as { migrations: unknown }).migrations)
+  ) {
+    throw new Error(
+      "migration list JSON has unexpected shape: missing `migrations` array.",
+    )
+  }
+
+  const entries = (parsed as { migrations: unknown[] }).migrations
+  for (const [idx, entry] of entries.entries()) {
+    if (
+      typeof entry !== "object" ||
+      entry === null ||
+      typeof (entry as { remote?: unknown }).remote !== "string" ||
+      typeof (entry as { local?: unknown }).local !== "string"
+    ) {
+      throw new Error(
+        `migration list JSON has malformed entry at index ${idx}: expected string \`local\` and \`remote\`.`,
+      )
+    }
+  }
+
+  return entries as LedgerEntry[]
 }
 
 // ── I/O: repair execution ───────────────────────────────────────────────────
@@ -590,7 +637,7 @@ export async function repairRemoteLedger(options: {
 export async function runRepairOnly(
   dryRun: boolean,
   deps?: {
-    loadEnvFn?: (() => Env) | undefined
+    loadSupabaseUrlFn?: (() => string) | undefined
     verifyRefFn?: ((url: string) => Promise<string>) | undefined
     findBaselineFn?:
       | (() => Promise<{ filename: string; version: string }>)
@@ -600,11 +647,11 @@ export async function runRepairOnly(
   },
 ): Promise<void> {
   console.log("Snapshot: repairing remote ledger to match existing baseline.\n")
-  const env = (deps?.loadEnvFn ?? loadEnv)()
+  const supabaseUrl = (deps?.loadSupabaseUrlFn ?? loadSupabaseUrl)()
   const projectRef = await (deps?.verifyRefFn ?? resolveVerifiedProjectRef)(
-    env.supabaseUrl,
+    supabaseUrl,
   )
-  console.log(`Target: ${env.supabaseUrl} (ref: ${projectRef})`)
+  console.log(`Target: ${supabaseUrl} (ref: ${projectRef})`)
 
   const { filename, version: baselineVersion } = await (
     deps?.findBaselineFn ?? findBaselineVersion
@@ -700,11 +747,17 @@ const ANSI_OSC_BEL_RE = new RegExp(
   "g",
 )
 
+const ANSI_OSC_ST_RE = new RegExp(
+  `${ANSI_ESC}\\][\\s\\S]*?${ANSI_ESC}\\\\`,
+  "g",
+)
+
 function stripAnsiAndControl(text: string): string {
-  // Strip CSI/OSC ANSI escape sequences and carriage returns from CLI spinners.
+  // Strip CSI/OSC (BEL and ST) ANSI escape sequences and carriage returns.
   return text
     .replace(ANSI_CSI_RE, "")
     .replace(ANSI_OSC_BEL_RE, "")
+    .replace(ANSI_OSC_ST_RE, "")
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
 }
@@ -781,13 +834,24 @@ function createScratchDir(runShell: ShellRunner): string {
       `Failed to create scratch directory for schema diff: ${err instanceof Error ? err.message : String(err)}`,
     )
   }
-  const tmpDir = mktemp.stdout.trim()
-  if (mktemp.exitCode !== 0 || !tmpDir.startsWith("/") || tmpDir === "/") {
+  const rawOut = mktemp.stdout.replace(/\r\n/g, "\n").trimEnd()
+  if (
+    mktemp.exitCode !== 0 ||
+    rawOut === "" ||
+    rawOut.includes("\n") ||
+    /\s/.test(rawOut) ||
+    !rawOut.startsWith("/") ||
+    rawOut === "/" ||
+    rawOut.split("/").includes("..")
+  ) {
     throw new Error(
-      `Failed to create scratch directory for schema diff (exit ${mktemp.exitCode}): ${mktemp.stderr.trim()}`,
+      `Failed to create scratch directory for schema diff (exit ${mktemp.exitCode}): ${mktemp.stderr.trim() || rawOut}`,
     )
   }
-  return tmpDir
+  if (runShell === defaultShellRunner && !statSync(rawOut).isDirectory()) {
+    throw new Error(`mktemp did not return an existing directory: ${rawOut}`)
+  }
+  return rawOut
 }
 
 function cleanupScratchDir(runShell: ShellRunner, tmpDir: string): void {
@@ -1163,6 +1227,7 @@ export function parseSnapshotCliArgs(
 
 type SnapshotCliDeps = {
   env?: Record<string, string | undefined>
+  loadSupabaseUrlFn?: (() => string) | undefined
   loadEnvFn?: (() => Env) | undefined
   verifyRefFn?: ((url: string) => Promise<string>) | undefined
   dumpSchemaFn?: ((projectRef: string) => Promise<string>) | undefined
@@ -1186,8 +1251,11 @@ export async function runCli(
   const flags = parseSnapshotCliArgs(args, deps?.env ?? process.env)
 
   if (flags.repairOnly) {
+    const loadUrlFromEnv = deps?.loadEnvFn
     await runRepairOnly(flags.dryRun, {
-      loadEnvFn: deps?.loadEnvFn,
+      loadSupabaseUrlFn:
+        deps?.loadSupabaseUrlFn ??
+        (loadUrlFromEnv ? () => loadUrlFromEnv().supabaseUrl : undefined),
       verifyRefFn: deps?.verifyRefFn,
       findBaselineFn: deps?.findBaselineFn,
       fetchLedger: deps?.fetchLedgerFn,
