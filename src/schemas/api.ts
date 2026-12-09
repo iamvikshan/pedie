@@ -63,11 +63,25 @@ export const healthResponseSchema = z.object({
 })
 
 export const newsletterRequestSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(254)
+    .pipe(z.email({ pattern: z.regexes.html5Email })),
 })
 
 export const newsletterResponseSchema = z.object({
   success: z.boolean(),
+})
+
+export const newsletterMutationResultSchema = z.object({
+  error: z
+    .object({
+      code: z.string(),
+      message: z.string(),
+    })
+    .nullable(),
 })
 
 export const revalidateRequestSchema = z

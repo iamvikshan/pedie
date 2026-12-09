@@ -253,12 +253,10 @@ function buildFilterArgs(params?: {
  * caller that reads it. `get_facet_counts` is a heavy aggregate and the two
  * carousels here want eight cards, not a census.
  */
-function resolveFacetTotal(
-  total: unknown,
-  fallbackCount: number,
-  params: unknown,
-): number {
-  if (total === null) return fallbackCount
+const PG_INT32_MAX = 2_147_483_647
+
+function resolveFacetTotal(total: unknown, params: unknown): number | null {
+  if (total === null) return null
   const result = availableFiltersSchema.safeParse(total)
   if (result.success) return result.data.total
   console.error({
@@ -269,7 +267,66 @@ function resolveFacetTotal(
       condition: "invalid facet count",
     },
   })
-  return fallbackCount
+  return null
+}
+
+async function probeNextPageAtCap(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  filters: FilterArgs,
+  offset: number,
+  limit: number,
+): Promise<boolean> {
+  const nextOffset = offset + limit
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(nextOffset) ||
+    nextOffset > PG_INT32_MAX
+  ) {
+    return false
+  }
+  const probeRows = await callRpc(supabase, "get_filtered_products", {
+    ...filters,
+    p_limit: 1,
+    p_offset: nextOffset,
+  })
+  if (probeRows === null) return false
+  const parsedProbe = parseStorefrontProducts(probeRows, null)
+  return parsedProbe !== null && parsedProbe.data.length > 0
+}
+
+function computeFallbackCount(
+  offset: number,
+  dataLength: number,
+  hasMore: boolean,
+): number {
+  if (dataLength === 0) return 0
+  return offset + dataLength + (hasMore ? 1 : 0)
+}
+
+async function resolveHasMore(args: {
+  supabase: Awaited<ReturnType<typeof createClient>>
+  filters: FilterArgs
+  paginated: boolean
+  trustedTotal: number | null
+  offset: number
+  limit: number
+  rowCount: number
+}): Promise<boolean> {
+  if (!args.paginated) return false
+  if (
+    args.trustedTotal === null &&
+    args.limit === 100 &&
+    args.rowCount === args.limit
+  ) {
+    return probeNextPageAtCap(
+      args.supabase,
+      args.filters,
+      args.offset,
+      args.limit,
+    )
+  }
+  return args.rowCount > args.limit
 }
 
 export async function getStorefrontProducts(params?: {
@@ -282,33 +339,36 @@ export async function getStorefrontProducts(params?: {
   const supabase = await createClient()
   const limit = Math.min(100, Math.max(1, params?.limit ?? CATALOG_PAGE_SIZE))
   const paginated = params?.page != null
-  const page = params?.page ?? 1
-  const offset = Math.max(0, (page - 1) * limit)
-
+  const offset = Math.max(0, ((params?.page ?? 1) - 1) * limit)
   const filters = buildFilterArgs(params)
 
-  const fetchLimit = paginated && limit < 100 ? limit + 1 : limit
   const [rows, total] = await Promise.all([
     callRpc(supabase, "get_filtered_products", {
       ...filters,
-      p_limit: fetchLimit,
+      p_limit: paginated && limit < 100 ? limit + 1 : limit,
       p_offset: offset,
     }),
     paginated ? callRpc(supabase, "get_facet_counts", filters) : null,
   ])
 
-  if (rows === null) return createEmptyStorefrontProducts()
-
-  const parsed = parseStorefrontProducts(rows, null)
+  const parsed = rows === null ? null : parseStorefrontProducts(rows, null)
   if (parsed === null) return createEmptyStorefrontProducts()
 
-  const hasMore = paginated && parsed.data.length > limit
+  const trustedTotal = paginated ? resolveFacetTotal(total, params) : null
+  const hasMore = await resolveHasMore({
+    supabase,
+    filters,
+    paginated,
+    trustedTotal,
+    offset,
+    limit,
+    rowCount: parsed.data.length,
+  })
   const data = hasMore ? parsed.data.slice(0, limit) : parsed.data
-  const fallbackCount =
-    data.length === 0 ? 0 : offset + data.length + (hasMore ? 1 : 0)
+
   return {
     data,
-    count: resolveFacetTotal(total, fallbackCount, params),
+    count: trustedTotal ?? computeFallbackCount(offset, data.length, hasMore),
   }
 }
 

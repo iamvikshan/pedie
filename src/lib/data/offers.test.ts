@@ -170,4 +170,54 @@ describe("getStorefrontProducts pagination", () => {
       count: 0,
     })
   })
+
+  test("probes next page at the 100-row cap when facet total is missing or invalid", async () => {
+    const fullPage = Array.from({ length: 100 }, () => card)
+
+    // 1. Valid one-row probe with invalid non-null facet payload ({ total: -1 }) -> count 101
+    rpc.mockReset()
+    rpc
+      .mockResolvedValueOnce({ data: fullPage, error: null })
+      .mockResolvedValueOnce({ data: { total: -1 }, error: null })
+      .mockResolvedValueOnce({ data: [card], error: null })
+    expect(await getStorefrontProducts({ page: 1, limit: 100 })).toEqual({
+      data: fullPage,
+      count: 101,
+    })
+    expect(rpc).toHaveBeenLastCalledWith("get_filtered_products", {
+      p_limit: 1,
+      p_offset: 100,
+    })
+
+    // 2. Valid empty probe when facet RPC fails -> count 100
+    rpc.mockReset()
+    rpc
+      .mockResolvedValueOnce({ data: fullPage, error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { code: "TEST", message: "Facet RPC unavailable" },
+      })
+      .mockResolvedValueOnce({ data: [], error: null })
+    expect(await getStorefrontProducts({ page: 1, limit: 100 })).toEqual({
+      data: fullPage,
+      count: 100,
+    })
+
+    // 3. Failed probe -> conservative lower bound 100
+    rpc.mockReset()
+    rpc
+      .mockResolvedValueOnce({ data: fullPage, error: null })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { code: "TEST", message: "Facet RPC unavailable" },
+      })
+      .mockResolvedValueOnce({
+        data: null,
+        error: { code: "TEST", message: "Probe RPC unavailable" },
+      })
+    expect(await getStorefrontProducts({ page: 1, limit: 100 })).toEqual({
+      data: fullPage,
+      count: 100,
+    })
+  })
 })

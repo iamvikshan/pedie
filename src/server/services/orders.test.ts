@@ -1,8 +1,18 @@
 import { describe, expect, test } from "bun:test"
-import { BadRequestError, Cause, Effect } from "@lib/effect"
+import { spyOn } from "bun:test"
+import {
+  BadRequestError,
+  Cause,
+  ConflictError,
+  Effect,
+  NotFoundError,
+  SupabaseRPCError,
+} from "@lib/effect"
+import { runEffectOrThrow } from "../effectHttp"
 import {
   addOrderItemEffect,
   getOrderCallerKey,
+  mapCheckoutBagError,
   getOrderOwnerFilter,
   ownsOrder,
   type OrderCaller,
@@ -111,6 +121,69 @@ describe("addOrderItemEffect", () => {
       if (failure._tag === "Some") {
         expect(failure.value).toBeInstanceOf(BadRequestError)
       }
+    }
+  })
+})
+
+describe("mapCheckoutBagError", () => {
+  test("maps custom checkout_bag SQLSTATE codes to domain errors", () => {
+    const orderId = USER_ID
+    expect(
+      mapCheckoutBagError(
+        new SupabaseRPCError({
+          rpc: "checkout_bag",
+          code: "P0404",
+          message: "Order not found or access denied",
+        }),
+        orderId,
+      ),
+    ).toBeInstanceOf(NotFoundError)
+
+    expect(
+      mapCheckoutBagError(
+        new SupabaseRPCError({
+          rpc: "checkout_bag",
+          code: "P0409",
+          message: "Order is not a bag",
+        }),
+        orderId,
+      ),
+    ).toBeInstanceOf(ConflictError)
+
+    expect(
+      mapCheckoutBagError(
+        new SupabaseRPCError({
+          rpc: "checkout_bag",
+          code: "P0400",
+          message: "Cannot checkout an empty order",
+        }),
+        orderId,
+      ),
+    ).toBeInstanceOf(BadRequestError)
+  })
+
+  test("preserves unexpected RPC errors as redacted 500 SupabaseRPCError with logging", async () => {
+    const rpcErr = new SupabaseRPCError({
+      rpc: "checkout_bag",
+      code: "42501",
+      message: "permission denied for table orders",
+    })
+    const mapped = mapCheckoutBagError(rpcErr, USER_ID)
+    expect(mapped).toBeInstanceOf(SupabaseRPCError)
+
+    const errorSpy = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      const caught = await runEffectOrThrow(
+        Effect.fail(mapped),
+        "/api/orders/submit",
+      ).then(
+        () => null,
+        (err: unknown) => err,
+      )
+      expect(caught).toBeDefined()
+      expect(errorSpy).toHaveBeenCalledTimes(1)
+    } finally {
+      errorSpy.mockRestore()
     }
   })
 })

@@ -1,5 +1,6 @@
 import { validationDefaultHook } from "./effectHttp"
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
+import { HTTPException } from "hono/http-exception"
 import { SITE_URL } from "@/config"
 import { healthResponseSchema } from "@schemas/api"
 import { createCatalogRoutes } from "./routes/catalog"
@@ -108,7 +109,31 @@ export function createApp() {
     .route("/", createPaymentRoutes())
     .route("/", createWebhookRoutes())
 
-  routes.doc("/openapi.json", {
+  routes.onError((err, c) => {
+    if (err instanceof HTTPException) {
+      // Preserve prebuilt JSON responses (e.g. runEffectOrThrow 429 Retry-After).
+      if (err.res) {
+        return err.getResponse()
+      }
+      return c.json({ error: err.message || "Request failed" }, err.status)
+    }
+    if (err instanceof SyntaxError) {
+      return c.json({ error: "Invalid JSON" }, 400)
+    }
+    console.error({
+      error: err,
+      context: {
+        function: "app.onError",
+        path: c.req.path,
+        method: c.req.method,
+      },
+    })
+    return c.json({ error: "Internal server error" }, 500)
+  })
+
+  routes.notFound(c => c.json({ error: "Not found" }, 404))
+
+  routes.doc31("/openapi.json", {
     openapi: "3.1.0",
     info: {
       title: "Pedie API",

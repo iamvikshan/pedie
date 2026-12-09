@@ -364,6 +364,22 @@ export function applyCouponEffect(
   })
 }
 
+export function mapCheckoutBagError(
+  err: SupabaseRPCError,
+  orderId: string,
+): NotFoundError | ConflictError | BadRequestError | SupabaseRPCError {
+  switch (err.code) {
+    case "P0404":
+      return new NotFoundError({ resource: "order", identifier: orderId })
+    case "P0409":
+      return new ConflictError({ message: err.message })
+    case "P0400":
+      return new BadRequestError({ message: err.message })
+    default:
+      return err
+  }
+}
+
 export function submitOrderEffect(
   orderId: string,
 ): Effect.Effect<
@@ -447,7 +463,7 @@ export function submitOrderEffect(
       },
       "checkout_bag",
       { orderId },
-    ).pipe(Effect.mapError(err => new ConflictError({ message: err.message })))
+    ).pipe(Effect.mapError(err => mapCheckoutBagError(err, orderId)))
 
     return { success: true as const, orderId }
   })

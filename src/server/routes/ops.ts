@@ -11,6 +11,7 @@ import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
   apiErrorResponses,
+  newsletterMutationResultSchema,
   newsletterRequestSchema,
   newsletterResponseSchema,
   revalidateRequestSchema,
@@ -28,8 +29,35 @@ type NewsletterTableClient = {
     upsert: (
       values: { email: string; status: string },
       options: { onConflict: string; ignoreDuplicates: boolean },
-    ) => PromiseLike<{ error: { code: string; message: string } | null }>
+    ) => PromiseLike<unknown>
   }
+}
+
+function nonEmpty(value: string | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed !== undefined && trimmed.length > 0 ? trimmed : null
+}
+
+export function extractClientIp(
+  getHeader: (name: string) => string | undefined,
+): string {
+  return (
+    nonEmpty(getHeader("x-forwarded-for")?.split(",")[0]) ??
+    nonEmpty(getHeader("x-real-ip")) ??
+    "unknown"
+  )
+}
+
+async function upsertNewsletterSubscriber(email: string) {
+  // INTENTIONAL: newsletter_subscribers is not in generated types/supabase.ts yet
+  const supabase = createAdminClient() as unknown as NewsletterTableClient
+  const raw = await supabase
+    .from("newsletter_subscribers")
+    .upsert(
+      { email, status: "subscribed" },
+      { onConflict: "email", ignoreDuplicates: true },
+    )
+  return newsletterMutationResultSchema.parse(raw)
 }
 
 const newsletterRoute = createRoute({
@@ -74,10 +102,7 @@ export function createOpsRoutes() {
   })
     .openapi(newsletterRoute, async c => {
       const { email } = c.req.valid("json")
-      const ip =
-        c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
-        c.req.header("x-real-ip")?.trim() ??
-        "unknown"
+      const ip = extractClientIp(name => c.req.header(name))
 
       const program = Effect.gen(function* () {
         const { success } = yield* Effect.tryPromise({
@@ -101,16 +126,8 @@ export function createOpsRoutes() {
           )
         }
 
-        // INTENTIONAL: newsletter_subscribers is not in generated types/supabase.ts yet
-        const supabase = createAdminClient() as unknown as NewsletterTableClient
         const result = yield* Effect.tryPromise({
-          try: () =>
-            supabase
-              .from("newsletter_subscribers")
-              .upsert(
-                { email, status: "subscribed" },
-                { onConflict: "email", ignoreDuplicates: true },
-              ),
+          try: () => upsertNewsletterSubscriber(email),
           catch: err =>
             new SupabaseQueryError({
               table: "newsletter_subscribers",

@@ -22,7 +22,6 @@ export function validationDefaultHook(
 function errorToHttp(err: AppError) {
   switch (err._tag) {
     case "BadRequestError":
-    case "ValidationError":
       return { status: 400 as const, message: err.message }
     case "UnauthorizedError":
       return { status: 401 as const, message: err.message }
@@ -41,6 +40,8 @@ function errorToHttp(err: AppError) {
       }
     case "ServiceUnavailableError":
       return { status: 503 as const, message: err.message }
+    // ValidationError is strictly for DB/RPC output schema parsing; client input is handled by validationDefaultHook.
+    case "ValidationError":
     case "SupabaseQueryError":
     case "SupabaseRPCError":
       return { status: 500 as const, message: "Internal server error" }
@@ -61,8 +62,12 @@ export async function runEffectOrThrow<T>(
     const err = failure.value
     const mapped = errorToHttp(err)
     if (mapped.status >= 500) {
+      const logError =
+        err._tag === "ValidationError"
+          ? { schema: err.schema, message: err.message }
+          : err
       console.error({
-        error: err,
+        error: logError,
         context: {
           function: "runEffectOrThrow",
           path,

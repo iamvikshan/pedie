@@ -41,9 +41,10 @@ describe("runEffectOrThrow", () => {
         err: new ValidationError({
           schema: "order",
           message: "invalid field",
-          input: {},
+          input: { secret: "raw-db-row" },
         }),
-        status: 400,
+        status: 500,
+        expectedBody: { error: "Internal server error" },
       },
       {
         err: new SupabaseQueryError({
@@ -73,6 +74,9 @@ describe("runEffectOrThrow", () => {
     for (const [idx, item] of cases.entries()) {
       const res = await app.request(`/api/err-${idx}`)
       expect(res.status).toBe(item.status)
+      if (item.expectedBody) {
+        expect(await res.json()).toEqual(item.expectedBody)
+      }
     }
   })
 })
