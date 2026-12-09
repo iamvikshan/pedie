@@ -95,3 +95,71 @@ test("generated attribute schemas preserve text on Row, Insert and Update", asyn
     ).toEqual({ text_value: "Midnight" })
   }
 })
+
+describe("generated pgNumber and pgNonnegativeNumber runtime validation", () => {
+  test("pgNumber (quantity) accepts numbers and numeric strings, rejects blanks/booleans/non-finite", async () => {
+    const { publicOffersUpdateSchema } = await import("@schemas/supazod")
+    const qty = publicOffersUpdateSchema.shape.quantity
+
+    for (const valid of [12.5, "12.5", "1e5", 0, -3, undefined]) {
+      expect(qty.safeParse(valid).success).toBe(true)
+    }
+    for (const invalid of [
+      "1e309",
+      "12abc",
+      Number.NaN,
+      "",
+      "   ",
+      true,
+      false,
+      null,
+    ]) {
+      expect(qty.safeParse(invalid).success).toBe(false)
+    }
+  })
+
+  test("pgNonnegativeNumber (sale_price) also rejects negatives", async () => {
+    const { publicOffersUpdateSchema } = await import("@schemas/supazod")
+    const price = publicOffersUpdateSchema.shape.sale_price
+
+    for (const valid of [12.5, "12.5", "1e5", 0, undefined]) {
+      expect(price.safeParse(valid).success).toBe(true)
+    }
+    for (const invalid of [
+      -1,
+      "-1",
+      "1e309",
+      "12abc",
+      Number.NaN,
+      "",
+      "   ",
+      true,
+      false,
+      null,
+    ]) {
+      expect(price.safeParse(invalid).success).toBe(false)
+    }
+  })
+
+  test("publicVwOfferCardsRowSchema preserves nullable wrappers on numeric fields", async () => {
+    const { publicVwOfferCardsRowSchema } = await import("@schemas/supazod")
+    const slice = publicVwOfferCardsRowSchema.pick({
+      sale_price: true,
+      quantity: true,
+    })
+
+    expect(slice.parse({ sale_price: null, quantity: null })).toEqual({
+      sale_price: null,
+      quantity: null,
+    })
+    expect(slice.parse({ sale_price: "80499.00", quantity: "3" })).toEqual({
+      sale_price: 80499,
+      quantity: 3,
+    })
+    expect(slice.safeParse({ sale_price: "", quantity: 1 }).success).toBe(false)
+    expect(slice.safeParse({ sale_price: -5, quantity: 1 }).success).toBe(false)
+    expect(slice.safeParse({ sale_price: 100, quantity: true }).success).toBe(
+      false,
+    )
+  })
+})

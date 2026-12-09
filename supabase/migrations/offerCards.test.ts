@@ -3,6 +3,108 @@ import postgres from "postgres"
 
 const databaseUrl = process.env.PEDIE_TEST_DATABASE_URL
 
+type TxSql = postgres.TransactionSql<Record<string, unknown>>
+
+async function assertColumnDenied(tx: TxSql, col: string) {
+  await tx.unsafe("SAVEPOINT deny_offer_col")
+  let denied = false
+  try {
+    await tx.unsafe(`SELECT ${col} FROM public.offers LIMIT 1`)
+  } catch (err) {
+    // INTENTIONAL: expecting Postgres privilege denial for restricted column
+    console.warn({
+      error: String(err),
+      context: {
+        function: "assertColumnDenied",
+        input_summary: { col },
+        condition: "expected column denial",
+      },
+    })
+    denied = true
+  } finally {
+    await tx.unsafe("ROLLBACK TO SAVEPOINT deny_offer_col")
+    await tx.unsafe("RELEASE SAVEPOINT deny_offer_col")
+  }
+  expect(denied).toBe(true)
+}
+
+async function assertViewAndRpcCounts(tx: TxSql) {
+  const counts = await tx.unsafe(`SELECT
+      (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,null)) AS null_limit,
+      (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,100)) AS capped,
+      (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,0)) AS zero_limit,
+      (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug like 'test-offer-regression-%' AND source IS NOT NULL) AS exposed_sources,
+      (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1') AS distinct_types,
+      (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1' AND offer_type='offsite' AND source_url like 'https://wa.me/254700000000?text=%' AND source_url like '%test-offer-regression-1%') AS whatsapp_destinations,
+      (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1' AND offer_type='standard' AND can_purchase = true AND availability_label = '2 in stock') AS standard_purchasable,
+      (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1' AND offer_type='offsite' AND can_purchase = false AND availability_label IS NULL) AS offsite_unpurchasable`)
+
+  expect({ ...counts[0] }).toEqual({
+    null_limit: 4,
+    capped: 24,
+    zero_limit: 1,
+    exposed_sources: 0,
+    distinct_types: 2,
+    whatsapp_destinations: 1,
+    standard_purchasable: 1,
+    offsite_unpurchasable: 1,
+  })
+}
+
+async function assertPdpContract(tx: TxSql): Promise<string | undefined> {
+  const pdpRows = await tx.unsafe(
+    `SELECT public.get_pdp_data('test-offer-regression-1') AS pdp`,
+  )
+  const pdp = pdpRows[0]?.pdp as
+    | {
+        offers?: Array<{
+          id?: string
+          offer_type?: string
+          source?: string | null
+          source_url?: string | null
+        }>
+      }
+    | undefined
+  expect(Array.isArray(pdp?.offers)).toBe(true)
+  const offers = pdp?.offers ?? []
+  const stdOffer = offers.find(o => o.offer_type === "standard")
+  expect(stdOffer).toBeDefined()
+  expect(stdOffer?.source ?? null).toBeNull()
+  expect(stdOffer?.source_url ?? null).toBeNull()
+  expect("landed_cost" in (stdOffer ?? {})).toBe(false)
+
+  const offOffer = offers.find(o => o.offer_type === "offsite")
+  expect(offOffer?.source_url ?? "").toStartWith(
+    "https://wa.me/254700000000?text=",
+  )
+  return stdOffer?.id
+}
+
+async function assertSiblingContract(tx: TxSql, offerId: string | undefined) {
+  const siblingRows = await tx.unsafe(
+    `SELECT public.get_offer_siblings($1::uuid) AS siblings`,
+    [offerId],
+  )
+  const siblingsText = JSON.stringify(siblingRows[0]?.siblings ?? {})
+  expect(siblingsText).not.toContain("PRIVATE SUPPLIER")
+  expect(siblingsText).not.toContain("supplier.invalid")
+  expect(siblingsText).not.toContain("landed_cost")
+}
+
+async function assertRoleContracts(tx: TxSql, role: string) {
+  await tx.unsafe(`SET LOCAL ROLE ${role}`)
+  try {
+    await assertViewAndRpcCounts(tx)
+    for (const col of ["source", "source_url", "landed_cost"]) {
+      await assertColumnDenied(tx, col)
+    }
+    const stdOfferId = await assertPdpContract(tx)
+    await assertSiblingContract(tx, stdOfferId)
+  } finally {
+    await tx.unsafe("RESET ROLE")
+  }
+}
+
 test.skipIf(!databaseUrl)(
   "offer migrations accept populated catalogs and preserve public contracts",
   async () => {
@@ -50,29 +152,13 @@ test.skipIf(!databaseUrl)(
             import.meta.dir,
           ),
         ]
-        for (const migration of migrations)
+        for (const migration of migrations) {
           await tx.unsafe(
             await Bun.file(`${import.meta.dir}/${migration}`).text(),
           )
+        }
         for (const role of ["anon", "authenticated"]) {
-          await tx.unsafe(`SET LOCAL ROLE ${role}`)
-          const counts = await tx.unsafe(`SELECT
-          (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,null)) AS null_limit,
-          (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,100)) AS capped,
-          (SELECT count(*)::int FROM public.get_related_offer_cards('test-offer-regression',null,0)) AS zero_limit,
-          (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug like 'test-offer-regression-%' AND source IS NOT NULL) AS exposed_sources,
-          (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1') AS distinct_types,
-          (SELECT count(*)::int FROM public.vw_offer_cards WHERE product_slug='test-offer-regression-1' AND offer_type='offsite' AND source_url like 'https://wa.me/254700000000?text=%' AND source_url like '%test-offer-regression-1%') AS whatsapp_destinations`)
-
-          expect({ ...counts[0] }).toEqual({
-            null_limit: 4,
-            capped: 24,
-            zero_limit: 1,
-            exposed_sources: 0,
-            distinct_types: 2,
-            whatsapp_destinations: 1,
-          })
-          await tx.unsafe("RESET ROLE")
+          await assertRoleContracts(tx, role)
         }
         // Throwing rolls back fixtures and DDL after all assertions have run.
         throw new Error("ROLLBACK_REGRESSION")

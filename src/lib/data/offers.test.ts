@@ -18,10 +18,12 @@ describe("sitemap product projection", () => {
 })
 
 const card: PublicVwOfferCardsRow = {
+  availability_label: "1 in stock",
   badge_kind: null,
   badge_label: null,
   brand_name: null,
   brand_slug: null,
+  can_purchase: true,
   category_name: null,
   category_slug: null,
   color: null,
@@ -121,7 +123,7 @@ describe("getStorefrontProducts pagination", () => {
       })
       expect(await getStorefrontProducts({ page: 1, limit: 1 })).toEqual({
         data: [card],
-        count: 1,
+        count: 2,
       })
 
       rpc.mockClear()

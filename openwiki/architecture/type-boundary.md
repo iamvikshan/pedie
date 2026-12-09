@@ -55,17 +55,25 @@ page renders **empty with a console line**. It looks exactly like a broken view.
 `msrp` was one migration away from doing that to the whole PLP, because the
 offer card had just promoted it to a card-facing column.
 
-**So coercion no longer asks what a column is called.** Every generated
-`z.number()` becomes `z.coerce.number()`:
+**So coercion no longer asks what a column is called.** Every top-level
+`field: z.number()` line in the generated schemas becomes `pgNumber()` (or
+`pgNonnegativeNumber()` for money-named fields):
 
+- `coerceNumericString` converts only non-empty trimmed strings via `Number(v)`
+  before `z.number()` — unlike `z.coerce.number()`, which silently turns `""`,
+  `"   "`, and `false` into `0` and `true` into `1`, `pgNumber()` rejects
+  blanks, booleans, `NaN`, and `"1e309"` (`Infinity`);
 - coercing a number that is already a number is a no-op;
-- coercing the string PostgREST actually sends is the entire point;
-- `.nullable()` and `.optional()` wrap the coercion, so `null` and `undefined`
-  still short-circuit rather than becoming `0` and `NaN`.
+- `.nullable()` and `.optional()` wrap `pgNumber()` / `pgNonnegativeNumber()`,
+  so `null` and `undefined` still short-circuit;
+- the regex transform intentionally targets top-level indented field lines only,
+  leaving nested/inline expressions untouched.
 
-The name list survives for one narrower job: adding `.nonnegative()` to fields
-that are money. That is a **constraint**, not a conversion, and it is additive —
-so a name the list misses is now merely less constrained, never unparseable.
+The substring heuristic (`price|amount|msrp|cost|fee|margin|subtotal|value`,
+excluding `*id*`) survives for one narrower job: adding `.nonnegative()` to
+fields that are money. That is a **constraint**, not a conversion, and it is
+additive — so a name the list misses is now merely less constrained, never
+unparseable.
 
 > Long term, `.nonnegative()` belongs in the database as a `CHECK`, where
 > `offers_sale_price_check` already puts it. A client re-asserting a constraint
@@ -121,6 +129,14 @@ is **not tabular**:
   returns an object (`{ units, remaining, more }`) where each unit is a flat
   offer enriched with variant fields (`color`, `storage`, `specs`) rather than a
   tabular `SETOF <view>`.
+- **`collections.promo`** (`collectionPromoSchema` in
+  `src/schemas/collections.ts`) is an **interim declared exception** while
+  `collections.promo` remains a `jsonb` column enforced by
+  `collections_promo_shape` and `collections_promo_kind_paired` in SQL. The
+  follow-up SQL migration will replace those two constraints with typed columns
+  (preserving the `update_collections_updated_at` trigger, `security_invoker` on
+  `vw_homepage_collections` and `vw_storefront_collections`, and regenerating
+  `select("*")` types/schemas) so the hand-written promo schema can be deleted.
 
 Every such schema must compose from generated pieces
 (`publicOffersRowSchema.shape.x`) rather than restating primitives, and must be

@@ -63,6 +63,8 @@ function card(
     badge_kind: null,
     badge_text: null,
     badge_label: null,
+    can_purchase: true,
+    availability_label: "3 in stock",
     ...patch,
   } as PublicVwOfferCardsRow
 }
@@ -141,14 +143,29 @@ describe("price", () => {
 })
 
 describe("availability", () => {
-  test("stock is reported only for standard offers", () => {
-    render(<OfferCard offer={card({ offer_type: "standard", quantity: 3 })} />)
+  test("renders the view-supplied availability_label", () => {
+    render(
+      <OfferCard
+        offer={card({
+          offer_type: "standard",
+          availability_label: "3 in stock",
+        })}
+      />,
+    )
     expect(screen.getByText(/3 in stock/i)).toBeDefined()
   })
 
-  /** A preorder has no stock to run out of, so it must not claim a count. */
-  test("a preorder does not report stock", () => {
-    render(<OfferCard offer={card({ offer_type: "preorder", quantity: 0 })} />)
+  /** A preorder has no stock to run out of, so the view emits null. */
+  test("omits availability when the view provides null", () => {
+    render(
+      <OfferCard
+        offer={card({
+          offer_type: "preorder",
+          quantity: 0,
+          availability_label: null,
+        })}
+      />,
+    )
     expect(screen.queryByText(/in stock/i)).toBeNull()
   })
 
@@ -157,8 +174,42 @@ describe("availability", () => {
    * "order on WhatsApp" above a button reading "Order on WhatsApp" is chrome.
    */
   test("says nothing where the action already says it", () => {
-    render(<OfferCard offer={card({ offer_type: "offsite" })} />)
+    render(
+      <OfferCard
+        offer={card({ offer_type: "offsite", availability_label: null })}
+      />,
+    )
     expect(screen.getAllByText(/order on whatsapp/i)).toHaveLength(1)
+  })
+
+  test("disables add and preorder buttons when can_purchase is false", () => {
+    const { rerender } = render(
+      <OfferCard
+        offer={card({
+          offer_type: "standard",
+          can_purchase: false,
+          availability_label: "sold out",
+        })}
+      />,
+    )
+    expect(
+      (screen.getByRole("button", { name: /add to bag/i }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
+
+    rerender(
+      <OfferCard
+        offer={card({
+          offer_type: "preorder",
+          can_purchase: false,
+          availability_label: null,
+        })}
+      />,
+    )
+    expect(
+      (screen.getByRole("button", { name: /preorder/i }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
   })
 })
 
@@ -196,6 +247,8 @@ function offer(id: string): PublicVwOfferCardsRow {
     badge_kind: null,
     badge_text: null,
     badge_label: null,
+    can_purchase: true,
+    availability_label: "2 in stock",
   } as PublicVwOfferCardsRow
 }
 
@@ -406,7 +459,7 @@ describe("bag mutation", () => {
     expect(useToastStore.getState().toasts[0]?.description).toBe("Network down")
   })
   test.each([null, 0, -1])("disables standard stock %s", quantity => {
-    render(<OfferCard offer={card({ quantity })} />)
+    render(<OfferCard offer={card({ quantity, can_purchase: false })} />)
     expect(screen.getByRole("button", { name: /add to bag/i })).toBeDisabled()
   })
 })

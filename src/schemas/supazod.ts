@@ -1577,10 +1577,12 @@ export const publicVwHomepageCollectionsRowSchema = z.object({
 });
 
 export const publicVwOfferCardsRowSchema = z.object({
+  availability_label: z.string().nullable(),
   badge_kind: publicCollectionBadgeKindSchema.nullable(),
   badge_label: z.string().nullable(),
   brand_name: z.string().nullable(),
   brand_slug: z.string().nullable(),
+  can_purchase: z.boolean().nullable(),
   category_name: z.string().nullable(),
   category_slug: z.string().nullable(),
   color: z.string().nullable(),
@@ -1723,8 +1725,10 @@ export const publicVwOrderSeoJsonldUpdateSchema = z.object({
 });
 
 export const publicVwPlpBaseRowSchema = z.object({
+  availability_label: z.string().nullable(),
   brand_name: z.string().nullable(),
   brand_slug: z.string().nullable(),
+  can_purchase: z.boolean().nullable(),
   category_name: z.string().nullable(),
   category_slug: z.string().nullable(),
   color: z.string().nullable(),
@@ -2173,10 +2177,12 @@ export const publicGetFilteredProductsArgsSchema = z.object({
 
 export const publicGetFilteredProductsReturnsSchema = z.array(
   z.object({
+    availability_label: z.string().nullable(),
     badge_kind: publicCollectionBadgeKindSchema.nullable(),
     badge_label: z.string().nullable(),
     brand_name: z.string().nullable(),
     brand_slug: z.string().nullable(),
+    can_purchase: z.boolean().nullable(),
     category_name: z.string().nullable(),
     category_slug: z.string().nullable(),
     color: z.string().nullable(),
@@ -2241,10 +2247,12 @@ export const publicGetRelatedOfferCardsArgsSchema = z.object({
 
 export const publicGetRelatedOfferCardsReturnsSchema = z.array(
   z.object({
+    availability_label: z.string().nullable(),
     badge_kind: publicCollectionBadgeKindSchema.nullable(),
     badge_label: z.string().nullable(),
     brand_name: z.string().nullable(),
     brand_slug: z.string().nullable(),
+    can_purchase: z.boolean().nullable(),
     category_name: z.string().nullable(),
     category_slug: z.string().nullable(),
     color: z.string().nullable(),

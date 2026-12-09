@@ -7,10 +7,9 @@
  *
  *   bun scripts/supazod.ts [inputTypesPath]   # default: types/supabase.ts
  *
- * Handles the ts-to-zod TS-v7 syntax shim, the money-field coercion
- * (price/amount → z.coerce.number().nonnegative()), and the auto-gen header with
- * the re-exported `z`. Output is byte-identical to the inline path, so
- * `supabase.sh` delegates here and the two can't drift.
+ * Handles the ts-to-zod TS-v7 syntax shim, top-level numeric field wrapping
+ * (`pgNumber()` / `pgNonnegativeNumber()` via `coerceNumericString`), and the
+ * auto-gen header with the re-exported `z`.
  */
 import { dirname, join } from "node:path"
 
@@ -26,14 +25,18 @@ import { dirname, join } from "node:path"
  *
  * COERCION DOES NOT ASK WHAT A COLUMN IS CALLED. A name list cannot know which
  * columns are numeric — `msrp` is money and matches no money-ish word — and the
- * cost of a miss is silence, not an error. EVERY `z.number()` becomes
- * `z.coerce.number()`:
- *   - coercing a number that is already a number is a no-op;
- *   - coercing the string PostgREST actually sends is the whole point;
- *   - `.nullable()`/`.optional()` WRAP this, so null and undefined still
- *     short-circuit instead of collapsing to 0 and NaN.
+ * cost of a miss is silence, not an error. Every top-level `field: z.number()`
+ * line becomes `pgNumber()` (or `pgNonnegativeNumber()` for money-named fields):
+ *   - `coerceNumericString` only converts non-empty trimmed strings via `Number(v)`,
+ *     so `""`, `"   "`, booleans, `NaN`, and `"1e309"` (`Infinity`) are rejected
+ *     rather than collapsing to `0` or `1` as `z.coerce.number()` would;
+ *   - `.nullable()`/`.optional()` WRAP this, so `null` and `undefined` still
+ *     short-circuit;
+ *   - transformation is intentionally scoped to top-level indented field lines
+ *     (nested/inline expressions are untouched).
  *
- * The name list has the narrower job of adding `.nonnegative()`, which is a
+ * The substring heuristic (`price|amount|msrp|cost|fee|margin|subtotal|value`,
+ * excluding `*id*`) has the narrower job of adding `.nonnegative()`, which is a
  * constraint rather than a conversion. That keeps it additive: a name it misses
  * is merely less constrained, never unparseable.
  *

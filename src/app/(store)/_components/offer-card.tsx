@@ -47,8 +47,6 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
     .filter(Boolean)
     .join(" · ")
 
-  const availability = availabilityOf(offer)
-
   return (
     <Card
       href={href}
@@ -75,8 +73,10 @@ export function OfferCard({ offer, priority }: OfferCardProps) {
       }
     >
       <PriceRow offer={offer} />
-      {availability !== null && (
-        <p className='text-xs text-muted-foreground'>{availability}</p>
+      {offer.availability_label !== null && (
+        <p className='text-xs text-muted-foreground'>
+          {offer.availability_label}
+        </p>
       )}
     </Card>
   )
@@ -135,25 +135,6 @@ function PriceRow({ offer }: Pick<OfferCardProps, "offer">) {
       )}
     </div>
   )
-}
-
-/**
- * Availability, and ONLY where it adds something the action does not already
- * say.
- *
- * Stock is meaningful for a standard offer: "3 in stock" is a fact the button
- * cannot carry. For the other three it is repetition — a line reading "order on
- * WhatsApp" above a button reading "Order on WhatsApp" is the same chrome as a
- * badge repeating its own CTA. Nothing is not a gap here; the action row is
- * `mt-auto`, so the card's foot stays aligned either way.
- */
-function availabilityOf(
-  offer: Omit<PublicVwOfferCardsRow, "is_representative">,
-): string | null {
-  if (offer.offer_type !== "standard") return null
-  return offer.quantity === null || offer.quantity <= 0
-    ? "sold out"
-    : `${offer.quantity} in stock`
 }
 
 /**
@@ -231,9 +212,7 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
           size='sm'
           className='gap-1.5'
           loading={pending}
-          disabled={
-            added || pending || offer.quantity == null || offer.quantity <= 0
-          }
+          disabled={added || pending || !offer.can_purchase}
           onClick={handleAdd}
         >
           <IconShoppingBag className='size-4' aria-hidden='true' />
@@ -250,7 +229,7 @@ function OfferAction({ offer }: Pick<OfferCardProps, "offer">) {
           // has no `accent` variant yet, so the tint is applied here.
           className='gap-1.5 border-primary/40 text-primary hover:bg-primary/10'
           loading={pending}
-          disabled={added || pending}
+          disabled={added || pending || !offer.can_purchase}
           onClick={handleAdd}
         >
           <IconClock className='size-4' aria-hidden='true' />

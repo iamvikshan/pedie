@@ -1470,12 +1470,14 @@ export type Database = {
       }
       vw_offer_cards: {
         Row: {
+          availability_label: string | null
           badge_kind:
             | Database["public"]["Enums"]["collection_badge_kind"]
             | null
           badge_label: string | null
           brand_name: string | null
           brand_slug: string | null
+          can_purchase: boolean | null
           category_name: string | null
           category_slug: string | null
           color: string | null
@@ -1620,8 +1622,10 @@ export type Database = {
       }
       vw_plp_base: {
         Row: {
+          availability_label: string | null
           brand_name: string | null
           brand_slug: string | null
+          can_purchase: boolean | null
           category_name: string | null
           category_slug: string | null
           color: string | null
@@ -2017,12 +2021,14 @@ export type Database = {
           p_storage?: string[]
         }
         Returns: {
+          availability_label: string | null
           badge_kind:
             | Database["public"]["Enums"]["collection_badge_kind"]
             | null
           badge_label: string | null
           brand_name: string | null
           brand_slug: string | null
+          can_purchase: boolean | null
           category_name: string | null
           category_slug: string | null
           color: string | null
@@ -2080,12 +2086,14 @@ export type Database = {
           p_limit?: number
         }
         Returns: {
+          availability_label: string | null
           badge_kind:
             | Database["public"]["Enums"]["collection_badge_kind"]
             | null
           badge_label: string | null
           brand_name: string | null
           brand_slug: string | null
+          can_purchase: boolean | null
           category_name: string | null
           category_slug: string | null
           color: string | null
