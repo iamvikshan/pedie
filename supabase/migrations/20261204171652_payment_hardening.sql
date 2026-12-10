@@ -274,6 +274,17 @@ WITH paypal_candidates AS (
     FROM public.orders o
     WHERE o.payment_method IS NOT NULL
 ),
+taken_refs AS (
+    SELECT o2.id AS order_id, o2.gateway_transaction_id AS tx_id
+    FROM public.orders o2
+    WHERE o2.gateway_transaction_id IS NOT NULL
+    UNION ALL
+    SELECT o2.id AS order_id, o2.payment_metadata->>'checkout_request_id' AS tx_id
+    FROM public.orders o2
+    WHERE o2.payment_method = 'mpesa'
+      AND jsonb_typeof(o2.payment_metadata) = 'object'
+      AND o2.payment_metadata->>'checkout_request_id' IS NOT NULL
+),
 unique_paypal_candidates AS (
     SELECT
         pc.order_id,
@@ -282,16 +293,9 @@ unique_paypal_candidates AS (
              AND count(*) OVER (PARTITION BY pc.candidate_tx_id) = 1
              AND NOT EXISTS (
                  SELECT 1
-                 FROM public.orders o2
-                 WHERE o2.id <> pc.order_id
-                   AND (
-                       o2.gateway_transaction_id = pc.candidate_tx_id
-                       OR (
-                           o2.payment_method = 'mpesa'
-                           AND jsonb_typeof(o2.payment_metadata) = 'object'
-                           AND o2.payment_metadata->>'checkout_request_id' = pc.candidate_tx_id
-                       )
-                   )
+                 FROM taken_refs tr
+                 WHERE tr.tx_id = pc.candidate_tx_id
+                   AND tr.order_id <> pc.order_id
              )
             THEN pc.candidate_tx_id
         END AS safe_paypal_tx_id
@@ -1512,11 +1516,12 @@ BEGIN
 
     PERFORM off.id
     FROM public.offers off
-    WHERE off.id IN (
-        SELECT DISTINCT oi.offer_id
-        FROM public.order_items oi
-        WHERE oi.order_id = ANY(v_stale_ids)
-    )
+    WHERE off.offer_type = 'standard'::public.offer_type
+      AND off.id IN (
+          SELECT DISTINCT oi.offer_id
+          FROM public.order_items oi
+          WHERE oi.order_id = ANY(v_stale_ids)
+      )
     ORDER BY off.id
     FOR UPDATE OF off;
 

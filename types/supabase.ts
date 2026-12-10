@@ -2165,10 +2165,6 @@ export type Database = {
       asset_url: { Args: { p_key: string }; Returns: string }
       asset_urls: { Args: { p_keys: string[] }; Returns: string[] }
       authorize: { Args: { p_permission: string }; Returns: boolean }
-      cancel_payment_due_order: {
-        Args: { p_order_id: string; p_session_id?: string }
-        Returns: boolean
-      }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string

@@ -159,8 +159,10 @@ describe("payment hardening migration", () => {
     expect(migration).toContain(
       "jsonb_typeof(o.payment_metadata->'id') = 'string'",
     )
+    expect(migration).toContain("FROM taken_refs tr")
+    expect(migration).toContain("tr.tx_id = pc.candidate_tx_id")
     expect(migration).toContain(
-      "o2.payment_metadata->>'checkout_request_id' = pc.candidate_tx_id",
+      "WHERE off.offer_type = 'standard'::public.offer_type",
     )
     expect(migration).toContain(
       'CREATE OR REPLACE FUNCTION "public"."start_payment_outbox_attempt"',

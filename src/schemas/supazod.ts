@@ -2252,13 +2252,6 @@ export const publicAuthorizeArgsSchema = z.object({
 
 export const publicAuthorizeReturnsSchema = z.boolean();
 
-export const publicCancelPaymentDueOrderArgsSchema = z.object({
-  p_order_id: z.uuid(),
-  p_session_id: z.string().optional(),
-});
-
-export const publicCancelPaymentDueOrderReturnsSchema = z.boolean();
-
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
@@ -3047,12 +3040,6 @@ export type PublicAssetUrlsReturns = z.infer<
 export type PublicAuthorizeArgs = z.infer<typeof publicAuthorizeArgsSchema>;
 export type PublicAuthorizeReturns = z.infer<
   typeof publicAuthorizeReturnsSchema
->;
-export type PublicCancelPaymentDueOrderArgs = z.infer<
-  typeof publicCancelPaymentDueOrderArgsSchema
->;
-export type PublicCancelPaymentDueOrderReturns = z.infer<
-  typeof publicCancelPaymentDueOrderReturnsSchema
 >;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
