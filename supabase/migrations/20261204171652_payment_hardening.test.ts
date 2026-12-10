@@ -147,5 +147,6 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("IF NOT v_has_replacement_attempt THEN")
     expect(migration).toContain("v_stale_ids uuid[];")
     expect(migration).toContain("WHEN o.payment_metadata ? 'purchase_units'")
+    expect(migration).toContain("unique_paypal_candidates")
   })
 })

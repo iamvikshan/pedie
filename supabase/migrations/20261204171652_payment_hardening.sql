@@ -256,7 +256,38 @@ SET stock_restored_at = COALESCE(stock_restored_at, updated_at, now()),
     discount_restored_at = COALESCE(discount_restored_at, updated_at, now())
 WHERE status IN ('cancelled'::public.order_status, 'refunded'::public.order_status);
 
-WITH migrated AS (
+WITH paypal_candidates AS (
+    SELECT
+        o.id AS order_id,
+        CASE
+            WHEN o.payment_method = 'paypal' AND jsonb_typeof(o.payment_metadata) = 'object' THEN
+                CASE
+                    WHEN o.payment_metadata ? 'purchase_units'
+                        THEN NULLIF(o.payment_metadata->>'id', '')
+                    WHEN o.payment_metadata->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
+                        THEN NULLIF(o.payment_metadata #>> '{resource,supplementary_data,related_ids,order_id}', '')
+                END
+        END AS candidate_tx_id
+    FROM public.orders o
+    WHERE o.payment_method IS NOT NULL
+),
+unique_paypal_candidates AS (
+    SELECT
+        pc.order_id,
+        CASE
+            WHEN pc.candidate_tx_id IS NOT NULL
+             AND count(*) OVER (PARTITION BY pc.candidate_tx_id) = 1
+             AND NOT EXISTS (
+                 SELECT 1
+                 FROM public.orders o2
+                 WHERE o2.id <> pc.order_id
+                   AND o2.gateway_transaction_id = pc.candidate_tx_id
+             )
+            THEN pc.candidate_tx_id
+        END AS safe_paypal_tx_id
+    FROM paypal_candidates pc
+),
+migrated AS (
     INSERT INTO public.payment_attempts
         (order_id, method, status, gateway_tx_id, receipt_number, amount, currency, raw_payload, created_at)
     SELECT o.id, o.payment_method,
@@ -269,13 +300,8 @@ WITH migrated AS (
                CASE
                    WHEN o.payment_method = 'mpesa' AND jsonb_typeof(o.payment_metadata) = 'object'
                        THEN o.payment_metadata->>'checkout_request_id'
-                   WHEN o.payment_method = 'paypal' AND jsonb_typeof(o.payment_metadata) = 'object'
-                       THEN CASE
-                           WHEN o.payment_metadata ? 'purchase_units'
-                               THEN NULLIF(o.payment_metadata->>'id', '')
-                           WHEN o.payment_metadata->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
-                               THEN NULLIF(o.payment_metadata #>> '{resource,supplementary_data,related_ids,order_id}', '')
-                       END
+                   WHEN o.payment_method = 'paypal'
+                       THEN upc.safe_paypal_tx_id
                END,
                o.gateway_transaction_id
            ),
@@ -300,6 +326,7 @@ WITH migrated AS (
            END,
            o.updated_at
     FROM public.orders o
+    LEFT JOIN unique_paypal_candidates upc ON upc.order_id = o.id
     WHERE o.payment_method IS NOT NULL
     RETURNING id, order_id, status
 )
