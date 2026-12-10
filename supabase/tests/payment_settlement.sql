@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(35);
+SELECT plan(36);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -121,7 +121,10 @@ CREATE TEMP TABLE reservation5 AS
 SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 60, 3);
 UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
-SELECT claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120);
+SELECT ok(
+    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120),
+    'expired manual reservation allows automatic takeover claim'
+);
 CREATE TEMP TABLE claim5 AS
 SELECT last_attempt_at, send_lease_expires_at
 FROM notification_log

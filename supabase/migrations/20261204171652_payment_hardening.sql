@@ -1494,7 +1494,7 @@ BEGIN
         FOR UPDATE OF o SKIP LOCKED
     ) s;
 
-    IF v_stale_ids IS NULL OR array_length(v_stale_ids, 1) IS NULL THEN
+    IF v_stale_ids IS NULL THEN
         RETURN 0;
     END IF;
 

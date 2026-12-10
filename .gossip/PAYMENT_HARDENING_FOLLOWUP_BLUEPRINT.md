@@ -84,14 +84,16 @@
     on `release_receipt_resend`) and automatic outbox delivery (conditional
     claim in Batch 2 + `reservationToken`-keyed provider idempotency key).
 
-### Batch 1.5: Post-Push SQL & Contract Wrap-Up (Pending Implementation)
+### Batch 1.5: Post-Push SQL & Contract Wrap-Up (Completed Locally, Pending Push)
 
-12. **Superseded quarantine on payable orders (`:962`, Qodo High / CodeRabbit Major):** *(Fixed locally in `6c3dcfc5`, pending push)* Preserve `payment_due`, stock, and discount when quarantining a superseded attempt if an unexpired order still has an active replacement attempt.
-13. **Expiry batch lock order (`:1402`, Qodo High / CodeRabbit Major):** *(Fixed locally in `6c3dcfc5`, pending push)* Pre-lock all batch `discounts` then `offers` via `v_stale_ids` before updating `orders`.
-14. **PayPal backfill collisions & JSON type guard (`:269, :285`, Qodo CLI):** Require `jsonb_typeof(o.payment_metadata->'id') = 'string'` and exclude M-Pesa `o2.payment_metadata->>'checkout_request_id'` collisions in `unique_paypal_candidates`. *(Pending)*
-15. **Generated contracts for `claim_payment_outbox` (`:1020`, CodeRabbit Minor):** Regenerate `types/supabase.ts` and `src/schemas/supazod.ts` from `eph` so `p_max_attempts` is exposed. *(Pending)*
-16. **Outbox batch starvation (`:1103`, CodeRabbit Major):** Prevent large-batch `claim_payment_outbox` claims from exhausting `attempts` before sequential sends start (grilling CodeRabbit on cap `<= 10` + bounded timeout vs `send_started_at`). *(Pending)*
-17. **Migration test filename & pgTAP lease test (`payment_hardening.test.ts:1`, `payment_settlement.sql:15`, CodeRabbit Minor/Trivial):** Rename `20261204171652_payment_hardening.test.ts` -> `paymentHardening.test.ts` and update `payment_settlement.sql` to assert `claim_notification_send` refusal while live, takeover after expiry, and `LT14` `WHERE` formatting. *(Pending)*
+> **Deployment coupling (must land together before production deploy):** `claim_payment_outbox` no longer increments `attempts` at claim time; Batch 2B (`src/server/services/notifications.ts`) **must** call `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)` before dispatching each claimed row so failed jobs increment `attempts` and respect `p_max_attempts`.
+
+12. **Superseded quarantine on payable orders (`:962`, Qodo High / CodeRabbit Major):** *(Done locally in `6c3dcfc5`)* Preserve `payment_due`, stock, and discount when quarantining a superseded attempt if an unexpired order still has an active replacement attempt.
+13. **Expiry batch lock order (`:1402`, Qodo High / CodeRabbit Major):** *(Done locally in `6c3dcfc5` + `73af800a`)* Pre-lock all batch `discounts` then `offers` via `v_stale_ids` before updating `orders`.
+14. **PayPal backfill collisions & JSON type guard (`:269, :285`, Qodo CLI):** *(Done locally in `73af800a`)* Require `jsonb_typeof(o.payment_metadata->'id') = 'string'` and exclude M-Pesa `o2.payment_metadata->>'checkout_request_id'` collisions in `unique_paypal_candidates`.
+15. **Generated contracts for `claim_payment_outbox` (`:1020`, CodeRabbit Minor):** *(Done locally in `73af800a`)* Regenerated `types/supabase.ts` and `src/schemas/supazod.ts` from `eph` so `p_max_attempts` and `start_payment_outbox_attempt` are exposed.
+16. **Outbox batch starvation (`:1103`, CodeRabbit Major):** *(Done locally in `73af800a`; TS caller wired in Batch 2B)* `claim_payment_outbox` claims without incrementing `attempts`; added `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)` (`SECURITY DEFINER`, `service_role` only).
+17. **Migration test filename & pgTAP lease test (`paymentHardening.test.ts`, `payment_settlement.sql`, CodeRabbit Minor/Trivial):** *(Done locally in `73af800a`)* Renamed `20261204171652_payment_hardening.test.ts` -> `paymentHardening.test.ts` and updated `payment_settlement.sql` (`36/36` pgTAP assertions on `eph`) to assert `claim_notification_send` refusal while live, takeover after expiry, old-token release preservation, `claim_payment_outbox` + `start_payment_outbox_attempt`, and `LT14` `WHERE` formatting.
 
 ## Batch 2: Payment Services, Routes & Email (12 findings + `#454` carryover)
 
