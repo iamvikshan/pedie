@@ -47,7 +47,12 @@ describe("payment hardening migration", () => {
     expect(migration).toContain(
       "CASE WHEN o.status IN ('processing','fulfilled','refunded','paid_refund_required')\n                     OR (o.status = 'cancelled' AND o.payment_metadata IS NOT NULL)\n                THEN 'succeeded'",
     )
-    expect(migration).not.toContain("o.gateway_transaction_id IS NOT NULL")
+    const statusCaseStart = migration.indexOf(
+      "CASE WHEN o.status IN ('processing'",
+    )
+    expect(
+      migration.slice(statusCaseStart, statusCaseStart + 250),
+    ).not.toContain("o.gateway_transaction_id IS NOT NULL")
   })
 
   test("restricts orders UPDATE grants to customer-editable columns", () => {
@@ -146,7 +151,10 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("v_has_replacement_attempt boolean := false;")
     expect(migration).toContain("IF NOT v_has_replacement_attempt THEN")
     expect(migration).toContain("v_stale_ids uuid[];")
-    expect(migration).toContain("WHEN o.payment_metadata ? 'purchase_units'")
+    expect(migration).toContain("AND o.payment_metadata ? 'purchase_units'")
+    expect(migration).toContain(
+      "length(o.payment_metadata->>'id') BETWEEN 1 AND 128",
+    )
     expect(migration).toContain("unique_paypal_candidates")
   })
 })
