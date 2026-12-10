@@ -75,8 +75,9 @@ describe("payment hardening migration", () => {
       'CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"',
     )
     expect(migration).toContain(
-      "COALESCE(expires_at, created_at + interval '30 minutes') <= clock_timestamp()",
+      "COALESCE(o.expires_at, o.created_at + interval '30 minutes') <= clock_timestamp()",
     )
+    expect(migration).toContain("FOR UPDATE OF o SKIP LOCKED")
   })
 
   test("settle_payment_attempt excludes superseded attempts from normal settlement", () => {

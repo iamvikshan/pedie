@@ -1387,11 +1387,19 @@ BEGIN
         RAISE LOG 'expire_stale_payment_due_orders rejected: interval=%, reason=nonstandard_deadline', p_interval_minutes;
         RAISE EXCEPTION 'Payment deadline is fixed at 30 minutes' USING ERRCODE = '22023';
     END IF;
-    UPDATE public.orders
+    WITH stale AS (
+        SELECT o.id
+        FROM public.orders o
+        WHERE o.status = 'payment_due'::public.order_status
+          AND COALESCE(o.expires_at, o.created_at + interval '30 minutes') <= clock_timestamp()
+        ORDER BY o.id
+        FOR UPDATE OF o SKIP LOCKED
+    )
+    UPDATE public.orders o
     SET status = 'cancelled'::public.order_status,
         updated_at = clock_timestamp()
-    WHERE status = 'payment_due'::public.order_status
-      AND COALESCE(expires_at, created_at + interval '30 minutes') <= clock_timestamp();
+    FROM stale
+    WHERE o.id = stale.id;
 
     GET DIAGNOSTICS v_count = ROW_COUNT;
     IF v_count > 0 THEN
