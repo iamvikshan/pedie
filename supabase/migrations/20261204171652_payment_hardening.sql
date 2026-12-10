@@ -937,21 +937,47 @@ $$;
 
 -- Outbox claim helper: due pending rows plus processing rows whose lease
 -- expired, so a crash after claim cannot strand a job.
+DROP FUNCTION IF EXISTS "public"."claim_payment_outbox"(integer);
+
 CREATE OR REPLACE FUNCTION "public"."claim_payment_outbox"(
-    "p_limit" integer DEFAULT 10
+    "p_limit" integer DEFAULT 10,
+    "p_max_attempts" integer DEFAULT 5
 ) RETURNS SETOF "public"."payment_outbox"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 DECLARE
     v_lease CONSTANT interval := interval '5 minutes';
+    v_now CONSTANT timestamptz := clock_timestamp();
+    v_max_attempts CONSTANT integer := GREATEST(1, COALESCE(p_max_attempts, 5));
 BEGIN
+    WITH exhausted AS (
+        SELECT po.id
+        FROM public.payment_outbox po
+        WHERE po.attempts >= v_max_attempts
+          AND (
+              po.status = 'pending'::public.outbox_status
+              OR (
+                  po.status = 'processing'::public.outbox_status
+                  AND po.next_attempt_at <= v_now
+              )
+          )
+        FOR UPDATE SKIP LOCKED
+    )
+    UPDATE public.payment_outbox po
+    SET status = 'failed'::public.outbox_status,
+        last_error = COALESCE(po.last_error, 'Outbox lease expired after max attempts (delivery status unknown)'),
+        processed_at = v_now
+    FROM exhausted
+    WHERE po.id = exhausted.id;
+
     RETURN QUERY
     WITH due AS (
         SELECT po.id
         FROM public.payment_outbox po
         WHERE po.status IN ('pending'::public.outbox_status, 'processing'::public.outbox_status)
-          AND po.next_attempt_at <= now()
+          AND po.next_attempt_at <= v_now
+          AND po.attempts < v_max_attempts
         ORDER BY po.created_at ASC
         LIMIT GREATEST(1, LEAST(p_limit, 100))
         FOR UPDATE SKIP LOCKED
@@ -959,7 +985,7 @@ BEGIN
     UPDATE public.payment_outbox po
     SET status = 'processing'::public.outbox_status,
         attempts = po.attempts + 1,
-        next_attempt_at = now() + v_lease
+        next_attempt_at = v_now + v_lease
     FROM due
     WHERE po.id = due.id
     RETURNING po.*;
@@ -1045,7 +1071,9 @@ BEGIN
 END;
 $$;
 
-ALTER TABLE public.notification_log ADD COLUMN resend_reserved_at timestamptz;
+ALTER TABLE public.notification_log
+    ADD COLUMN IF NOT EXISTS resend_reserved_at timestamptz,
+    ADD COLUMN IF NOT EXISTS send_lease_expires_at timestamptz;
 
 CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
     "p_order_id" "uuid",
@@ -1066,6 +1094,7 @@ DECLARE
     v_resend_count integer;
     v_last_attempt_at timestamptz;
     v_resend_reserved_at timestamptz;
+    v_send_lease_expires_at timestamptz;
     v_remaining integer;
     v_reserved_at timestamptz;
 BEGIN
@@ -1088,11 +1117,21 @@ BEGIN
     )
     ON CONFLICT (dedupe_key) DO NOTHING;
 
-    SELECT nl.resend_count, nl.last_attempt_at, nl.resend_reserved_at
-    INTO v_resend_count, v_last_attempt_at, v_resend_reserved_at
+    SELECT nl.resend_count, nl.last_attempt_at, nl.resend_reserved_at, nl.send_lease_expires_at
+    INTO v_resend_count, v_last_attempt_at, v_resend_reserved_at, v_send_lease_expires_at
     FROM public.notification_log nl
     WHERE nl.dedupe_key = v_dedupe_key
     FOR UPDATE;
+
+    IF v_send_lease_expires_at IS NOT NULL
+       AND v_send_lease_expires_at > clock_timestamp() THEN
+        v_remaining := GREATEST(
+            1,
+            ceil(extract(epoch from (v_send_lease_expires_at - clock_timestamp())))::integer
+        );
+        RETURN QUERY SELECT false, v_remaining, 'in_progress'::text, NULL::timestamptz;
+        RETURN;
+    END IF;
 
     IF COALESCE(v_resend_count, 0) >= p_max_resends THEN
         RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;
@@ -1123,6 +1162,7 @@ BEGIN
     UPDATE public.notification_log
     SET resend_count = COALESCE(resend_count, 0) + 1,
         resend_reserved_at = v_reserved_at,
+        send_lease_expires_at = v_reserved_at + interval '2 minutes',
         last_attempt_at = v_reserved_at,
         updated_at = v_reserved_at
     WHERE dedupe_key = v_dedupe_key;
@@ -1134,8 +1174,8 @@ $$;
 REVOKE ALL ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean, numeric) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."payment_method", "text", "jsonb", "uuid", boolean, boolean, numeric) TO "service_role";
 
-REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer) FROM PUBLIC, "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer, integer) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer, integer) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") TO "service_role";
@@ -1158,6 +1198,7 @@ BEGIN
     UPDATE public.notification_log
     SET resend_count = GREATEST(0, COALESCE(resend_count, 0) - 1),
         resend_reserved_at = NULL,
+        send_lease_expires_at = NULL,
         last_attempt_at = NULLIF(last_attempt_at, p_reservation_token),
         updated_at = now()
     WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text
@@ -1167,6 +1208,55 @@ $$;
 
 REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) TO "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."claim_notification_send"(
+    "p_dedupe_key" "text",
+    "p_kind" "public"."notification_kind",
+    "p_order_id" "uuid",
+    "p_recipient" "text",
+    "p_lease_seconds" integer DEFAULT 120
+) RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_now CONSTANT timestamptz := clock_timestamp();
+BEGIN
+    INSERT INTO public.notification_log (
+        dedupe_key,
+        kind,
+        order_id,
+        recipient,
+        status,
+        resend_count,
+        last_attempt_at
+    ) VALUES (
+        p_dedupe_key,
+        p_kind,
+        p_order_id,
+        COALESCE(p_recipient, ''),
+        'pending',
+        0,
+        NULL
+    )
+    ON CONFLICT (dedupe_key) DO NOTHING;
+
+    UPDATE public.notification_log
+    SET status = 'pending'::public.notification_status,
+        send_lease_expires_at = v_now + make_interval(secs => GREATEST(10, COALESCE(p_lease_seconds, 120))),
+        last_attempt_at = v_now,
+        updated_at = v_now
+    WHERE dedupe_key = p_dedupe_key
+      AND status <> 'sent'::public.notification_status
+      AND (send_lease_expires_at IS NULL OR send_lease_expires_at <= v_now);
+
+    RETURN FOUND;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION "public"."claim_notification_send"("text", "public"."notification_kind", "uuid", "text", integer) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."claim_notification_send"("text", "public"."notification_kind", "uuid", "text", integer) TO "service_role";
+
 
 CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"("p_interval_minutes" integer DEFAULT 30) RETURNS integer
     LANGUAGE "plpgsql" SECURITY DEFINER

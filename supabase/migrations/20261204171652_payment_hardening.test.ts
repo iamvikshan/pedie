@@ -16,7 +16,7 @@ describe("payment hardening migration", () => {
     expect(migration).toContain(
       "po.status IN ('pending'::public.outbox_status, 'processing'::public.outbox_status)",
     )
-    expect(migration).toContain("next_attempt_at = now() + v_lease")
+    expect(migration).toContain("next_attempt_at = v_now + v_lease")
   })
 
   test("reserve_receipt_resend locks notification_log and enforces cooldown and max resends", () => {
@@ -114,5 +114,20 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("USING ERRCODE = 'P0409'")
     expect(migration).toContain("USING ERRCODE = 'P0400'")
     expect(migration).toContain("off.quantity >= oi.quantity")
+  })
+
+  test("batch 1C: claim_payment_outbox enforces retry cap before due claim and notification_log coordinates send_lease_expires_at", () => {
+    expect(migration).toContain(
+      "v_now CONSTANT timestamptz := clock_timestamp();",
+    )
+    expect(migration).toContain("po.attempts >= v_max_attempts")
+    expect(migration).toContain("po.attempts < v_max_attempts")
+    expect(migration).toContain(
+      "ADD COLUMN IF NOT EXISTS send_lease_expires_at timestamptz",
+    )
+    expect(migration).toContain("'in_progress'::text")
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."claim_notification_send"',
+    )
   })
 })

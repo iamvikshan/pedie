@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(16);
+SELECT plan(20);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -83,6 +83,22 @@ UPDATE orders SET status = 'paid_refund_required' WHERE id = '00000000-0000-4000
 UPDATE orders SET status = 'refunded' WHERE id = '00000000-0000-4000-8000-000000000006';
 SELECT is(current_uses, 0, 'cancelled -> paid_refund_required -> refunded decrements discount use once')
 FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
+
+
+-- Batch 1C: outbox max attempts sweep & notification_log shared lease mutex
+INSERT INTO payment_outbox (id, order_id, event_type, status, attempts, next_attempt_at)
+VALUES ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000005', 'test_cap', 'processing', 5, clock_timestamp() - interval '1 minute'),
+       ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-000000000006', 'test_cap', 'pending', 5, clock_timestamp() - interval '1 minute');
+PERFORM claim_payment_outbox(10, 5);
+SELECT is(status::text, 'failed', 'expired processing outbox row at max attempts is swept to failed')
+FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e1';
+SELECT is(status::text, 'failed', 'pending outbox row at max attempts is swept to failed')
+FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e2';
+
+SELECT ok(claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
+          'automatic outbox claim acquires notification_log lease');
+SELECT is(reason, 'in_progress', 'reserve_receipt_resend returns in_progress while automatic send lease is active')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000006', 'test@example.org', 60, 3);
 
 SELECT * FROM finish();
 ROLLBACK;
