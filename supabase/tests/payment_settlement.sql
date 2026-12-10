@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(25);
+SELECT plan(27);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -146,6 +146,12 @@ SELECT complete_payment_attempt(
 );
 SELECT is(gateway_tx_id, 'mpesa-gw-7', 'duplicate completion of pending attempt is a noop')
 FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007';
+
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now, discount_id)
+VALUES ('00000000-0000-4000-8000-000000000009', 'expire-discount', 'payment_due', now() - interval '35 minutes', clock_timestamp() - interval '5 minutes', 100, '00000000-0000-4000-8000-0000000000d1');
+SELECT ok(expire_stale_payment_due_orders() >= 1, 'expire_stale_payment_due_orders cancels stale discounted order');
+SELECT is(status::text, 'cancelled', 'stale discounted order is cancelled by batch pre-lock sweep')
+FROM orders WHERE id = '00000000-0000-4000-8000-000000000009';
 
 SELECT * FROM finish();
 ROLLBACK;

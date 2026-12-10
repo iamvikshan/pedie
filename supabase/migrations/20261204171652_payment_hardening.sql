@@ -260,13 +260,15 @@ WITH paypal_candidates AS (
     SELECT
         o.id AS order_id,
         CASE
-            WHEN o.payment_method = 'paypal' AND jsonb_typeof(o.payment_metadata) = 'object' THEN
-                CASE
-                    WHEN o.payment_metadata ? 'purchase_units'
-                        THEN NULLIF(o.payment_metadata->>'id', '')
-                    WHEN o.payment_metadata->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
-                        THEN NULLIF(o.payment_metadata #>> '{resource,supplementary_data,related_ids,order_id}', '')
-                END
+            WHEN o.payment_method = 'paypal'
+             AND jsonb_typeof(o.payment_metadata) = 'object'
+             AND o.gateway_transaction_id IS NOT NULL
+             AND o.payment_metadata ? 'purchase_units'
+             AND o.payment_metadata #>> '{purchase_units,0,reference_id}' = o.id::text
+             AND o.gateway_transaction_id = (o.payment_metadata #>> '{purchase_units,0,payments,captures,0,id}')
+             AND length(o.payment_metadata->>'id') BETWEEN 1 AND 128
+             AND (o.payment_metadata->>'id') ~ '^[A-Za-z0-9_-]+$'
+                THEN o.payment_metadata->>'id'
         END AS candidate_tx_id
     FROM public.orders o
     WHERE o.payment_method IS NOT NULL
