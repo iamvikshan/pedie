@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(20);
+SELECT plan(21);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -59,29 +59,34 @@ SELECT is(status::text,'cancelled','sweep applies the same legacy cutoff') FROM 
 WHERE id='00000000-0000-4000-8000-000000000004';
 
 -- Batch 1B: concurrent M-Pesa guard & discount_restored_at transitions
-SELECT throws_ok($q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000001','mpesa',100,'KES')$q$,
-                 NULL, NULL, 'live M-Pesa guard or settled order blocks concurrent M-Pesa');
+INSERT INTO orders (id, sid, status, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000007', 'mpesa-live-guard', 'payment_due', 100);
+SELECT ok(init_payment_attempt('00000000-0000-4000-8000-000000000007','mpesa',100,'KES') IS NOT NULL,
+          'first M-Pesa attempt succeeds');
+SELECT throws_ok($q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000007','mpesa',100,'KES')$q$,
+                 '22023', 'An M-Pesa payment is already in progress for order 00000000-0000-4000-8000-000000000007',
+                 'live M-Pesa guard blocks concurrent M-Pesa');
 
 INSERT INTO discounts (id, name, discount_code, discount_type, discount_value, current_uses, max_uses)
-VALUES ('00000000-0000-4000-8000-0000000000d1', 'Test Coupon', 'BATCH1B', 'fixed', 10, 2, 5);
+VALUES ('00000000-0000-4000-8000-0000000000d1', 'Test Coupon', 'BATCH1B', 'fixed', 10, 3, 5);
 
 INSERT INTO orders (id, sid, status, amount_due_now, discount_id)
 VALUES ('00000000-0000-4000-8000-000000000005', 'disc-quarantine', 'payment_due', 100, '00000000-0000-4000-8000-0000000000d1'),
        ('00000000-0000-4000-8000-000000000006', 'disc-cancel', 'payment_due', 100, '00000000-0000-4000-8000-0000000000d1');
 
 UPDATE orders SET status = 'paid_refund_required' WHERE id = '00000000-0000-4000-8000-000000000005';
-SELECT is(current_uses, 1, 'direct quarantine releases discount use once')
+SELECT is(current_uses, 2, 'direct quarantine releases discount use once')
 FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
 
 UPDATE orders SET updated_at = clock_timestamp() WHERE id = '00000000-0000-4000-8000-000000000005';
 UPDATE orders SET status = 'refunded' WHERE id = '00000000-0000-4000-8000-000000000005';
-SELECT is(current_uses, 1, 'refund after quarantine does not double-decrement discount use')
+SELECT is(current_uses, 2, 'refund after quarantine does not double-decrement discount use')
 FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
 
 UPDATE orders SET status = 'cancelled' WHERE id = '00000000-0000-4000-8000-000000000006';
 UPDATE orders SET status = 'paid_refund_required' WHERE id = '00000000-0000-4000-8000-000000000006';
 UPDATE orders SET status = 'refunded' WHERE id = '00000000-0000-4000-8000-000000000006';
-SELECT is(current_uses, 0, 'cancelled -> paid_refund_required -> refunded decrements discount use once')
+SELECT is(current_uses, 1, 'cancelled -> paid_refund_required -> refunded decrements discount use once')
 FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
 
 

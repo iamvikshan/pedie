@@ -1,4 +1,13 @@
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { mockNextImage } from "@tests/utils"
 
@@ -7,41 +16,16 @@ mockNextImage()
 const submitOrder = mock(() =>
   Promise.resolve({ success: true as const, orderId: "order-1" }),
 )
-const createPaypalPost = mock(() =>
-  Promise.resolve(
-    Response.json(
-      {
-        paypal_order_id: "PAYPAL-ORDER-1",
-        approval_url: "https://www.sandbox.paypal.com/checkoutnow?token=1",
-        status: "CREATED",
-      },
-      { status: 200 },
-    ),
-  ),
-)
+let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, "fetch">>
 
 beforeAll(async () => {
   await mock.module("@lib/api/orders", () => ({ submitOrder }))
-  await mock.module("@lib/api/client", () => ({
-    api: {
-      api: {
-        payments: {
-          paypal: {
-            create: {
-              $post: createPaypalPost,
-            },
-          },
-        },
-      },
-    },
-  }))
 })
 
 beforeEach(() => {
   submitOrder.mockReset()
   submitOrder.mockResolvedValue({ success: true as const, orderId: "order-1" })
-  createPaypalPost.mockReset()
-  createPaypalPost.mockResolvedValue(
+  fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
     Response.json(
       {
         paypal_order_id: "PAYPAL-ORDER-1",
@@ -51,6 +35,10 @@ beforeEach(() => {
       { status: 200 },
     ),
   )
+})
+
+afterEach(() => {
+  fetchSpy.mockRestore()
 })
 
 describe("PaypalPayment", () => {
@@ -84,7 +72,7 @@ describe("PaypalPayment", () => {
     const { PaypalPayment } = await import("./paypal-payment")
     const onStatusChange = mock()
     const onError = mock()
-    createPaypalPost.mockResolvedValueOnce(
+    fetchSpy.mockResolvedValueOnce(
       Response.json({ error: "PayPal unavailable" }, { status: 503 }),
     )
 

@@ -541,6 +541,65 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION "public"."increment_discount_uses_on_order"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_discount record;
+BEGIN
+    NEW.discount_restored_at := NULL;
+
+    IF NEW.discount_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT id, is_active, current_uses, max_uses, starts_at, valid_through, minimum_order_value
+    INTO v_discount
+    FROM public.discounts
+    WHERE id = NEW.discount_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE LOG 'increment_discount_uses_on_order failed: order=%, discount=%, reason=discount_not_found', NEW.id, NEW.discount_id;
+        RAISE EXCEPTION 'Discount with ID % not found', NEW.discount_id;
+    END IF;
+
+    IF NOT v_discount.is_active THEN
+        RAISE LOG 'increment_discount_uses_on_order rejected: order=%, discount=%, reason=discount_inactive', NEW.id, NEW.discount_id;
+        RAISE EXCEPTION 'Discount code is currently inactive';
+    END IF;
+
+    IF now() < v_discount.starts_at THEN
+        RAISE LOG 'increment_discount_uses_on_order rejected: order=%, discount=%, starts_at=%, reason=discount_not_started', NEW.id, NEW.discount_id, v_discount.starts_at;
+        RAISE EXCEPTION 'Discount has not started yet (scheduled to start at %)', v_discount.starts_at;
+    END IF;
+
+    IF v_discount.valid_through IS NOT NULL AND now() > v_discount.valid_through THEN
+        RAISE LOG 'increment_discount_uses_on_order rejected: order=%, discount=%, valid_through=%, reason=discount_expired', NEW.id, NEW.discount_id, v_discount.valid_through;
+        RAISE EXCEPTION 'Discount has expired (expired at %)', v_discount.valid_through;
+    END IF;
+
+    IF v_discount.max_uses IS NOT NULL AND v_discount.current_uses >= v_discount.max_uses THEN
+        RAISE LOG 'increment_discount_uses_on_order rejected: order=%, discount=%, current_uses=%, max_uses=%, reason=max_uses_reached', NEW.id, NEW.discount_id, v_discount.current_uses, v_discount.max_uses;
+        RAISE EXCEPTION 'Discount utilization limit has been reached';
+    END IF;
+
+    IF NEW.subtotal_amount < v_discount.minimum_order_value THEN
+        RAISE LOG 'increment_discount_uses_on_order rejected: order=%, discount=%, subtotal=%, min_value=%, reason=below_minimum_order_value', NEW.id, NEW.discount_id, NEW.subtotal_amount, v_discount.minimum_order_value;
+        RAISE EXCEPTION 'Order subtotal (%) is below the minimum required order value (%) for this discount',
+            NEW.subtotal_amount, v_discount.minimum_order_value;
+    END IF;
+
+    UPDATE public.discounts
+    SET current_uses = current_uses + 1,
+        updated_at = now()
+    WHERE id = NEW.discount_id;
+
+    RETURN NEW;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION "public"."decrement_discount_uses_on_order_cancel"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1004,6 +1063,15 @@ BEGIN
                       AND po.next_attempt_at <= v_now
                   )
               )
+              AND NOT (
+                  po.event_type = 'payment_receipt'
+                  AND EXISTS (
+                      SELECT 1
+                      FROM public.notification_log nl
+                      WHERE nl.dedupe_key = 'payment_confirmation:' || po.order_id::text
+                        AND nl.status = 'sent'::public.notification_status
+                  )
+              )
             FOR UPDATE SKIP LOCKED
         )
         UPDATE public.payment_outbox po
@@ -1245,7 +1313,10 @@ BEGIN
     UPDATE public.notification_log
     SET resend_count = GREATEST(0, COALESCE(resend_count, 0) - 1),
         resend_reserved_at = NULL,
-        send_lease_expires_at = NULL,
+        send_lease_expires_at = CASE
+            WHEN send_lease_expires_at = p_reservation_token + interval '2 minutes' THEN NULL
+            ELSE send_lease_expires_at
+        END,
         last_attempt_at = NULLIF(last_attempt_at, p_reservation_token),
         updated_at = now()
     WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text
@@ -1290,7 +1361,6 @@ BEGIN
 
     UPDATE public.notification_log
     SET status = 'pending'::public.notification_status,
-        resend_reserved_at = NULL,
         send_lease_expires_at = v_now + make_interval(secs => GREATEST(10, COALESCE(p_lease_seconds, 120))),
         last_attempt_at = v_now,
         updated_at = v_now
