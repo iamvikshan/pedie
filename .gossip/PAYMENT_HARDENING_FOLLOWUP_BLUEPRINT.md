@@ -3,60 +3,86 @@
 > **Branch:** `feat/payment-hardening` (PR #455, stacked on
 > `feat/hono-effect-api` PR #454) **Scope:** 35 active unresolved review threads
 > across Greptile, Qodo, and CodeRabbit + `#454` carryovers, executed in 4
-> batches (grill first per batch, then implement, verify, and test).
+> batches (Batch 1 sub-batched into 1A, 1B, 1C; grill first per batch, then
+> implement, verify, and test).
 
 ## Batch 1: SQL, Migration & Supazod (11 findings + `#454` carryovers)
 
 **Files:** `supabase/migrations/20261204171652_payment_hardening.sql`,
-`scripts/db/supazod.ts`
+`scripts/db/supazod.ts`, `scripts/db/supazod.test.ts`,
+`supabase/migrations/20261204171652_payment_hardening.test.ts`
 
-1. **Snapshot compatibility (`carryFromMigrations`, `:225`, Greptile P1):**
-   Exclude or guard the one-time legacy `DO` block checking
-   `orders.payment_method` / `gateway_transaction_id` / `payment_metadata` when
-   those columns no longer exist in generated snapshots.
-2. **Backfill `raw_payload` object guard (`:249`, Qodo Medium):** Wrap
-   non-object, non-SQL-null `orders.payment_metadata` values (scalars, arrays,
-   JSON `null`) under an explicit legacy key (e.g.
-   `jsonb_build_object('legacy_payload', o.payment_metadata)`) before inserting
-   into `payment_attempts.raw_payload`.
-3. **Backfill PayPal `receipt_number` (`:246`, CodeRabbit Minor):** Extract the
-   PayPal capture ID from the stored capture response or
-   `PAYMENT.CAPTURE.COMPLETED` webhook payload for `receipt_number` while
-   retaining the PayPal order ID as `gateway_tx_id`; preserve M-Pesa mapping.
-4. **Live M-Pesa guard for concurrent M-Pesa retries (`:399`, CodeRabbit
-   Major):** Extend the `init_payment_attempt` live-attempt guard to also block
-   a second M-Pesa initiation while an `initiated`/`pending_gateway` M-Pesa
-   attempt is within its active protection window.
-5. **M-Pesa protection window timestamp (`:431`, CodeRabbit Minor):** Explicitly
-   set `updated_at = clock_timestamp()` on `payment_attempts` `INSERT` in
-   `init_payment_attempt` so order-lock wait time does not eat into the 2-minute
-   protection window.
-6. **Ordered offer locks in cancellation trigger (`:455`, CodeRabbit Major):**
+### Batch 1A: `supazod.ts` + Migration Backfill & Snapshot Safety
+
+1. **`scripts/db/supazod.ts` (`:119`, Greptile P1):** Match
+   `(?:pgNumber|z\.coerce\.number)\(` for `retry_after_seconds` in `coerceUuids`
+   so `.nullable()` survives `coerceNumerics -> coerceUuids`, plus regression &
+   idempotency tests in `scripts/db/supazod.test.ts`.
+2. **Snapshot compatibility (`:225`, Greptile P1):** Guard the pre-drop legacy
+   `DO` check with `information_schema.columns` (`EXECUTE` only when
+   `payment_method`, `gateway_transaction_id`, `payment_metadata` exist on
+   `public.orders`) so generated snapshots apply cleanly on an empty DB without
+   touching `carry.ts`.
+3. **Backfill `raw_payload` object guard (`:249`, Qodo Medium):** Wrap
+   non-object, non-SQL-null `orders.payment_metadata` values (including JSON
+   `'null'::jsonb`) under
+   `jsonb_build_object('legacy_payload', o.payment_metadata)`, keep SQL `NULL`
+   as `NULL`, and guard `jsonb_typeof = 'object'` before reading
+   `->>'checkout_request_id'`.
+4. **Backfill PayPal `receipt_number` (`:246`, CodeRabbit Minor):** Extract
+   PayPal `receipt_number` only from `{purchase_units,0,payments,captures,0,id}`
+   or `PAYMENT.CAPTURE.COMPLETED` `{resource,id}` (leaving `NULL` when absent
+   rather than falling back to `gateway_transaction_id`); preserve M-Pesa
+   mapping.
+
+### Batch 1B: Core Payment State Machine, Locks & `checkout_bag` Carryover
+
+5. **`checkout_bag` `#454` carryovers (`:268-356`):** Carry forward
+   `-- ponytail:` (`oi.quantity <= off.quantity` for `'standard'` offers +
+   active `products` / `product_variants` / `brands` checks) and custom
+   `USING ERRCODE`s (`P0404`, `P0409`, `P0400`) from
+   `20261203120000_checkout_bag_errcodes.sql`.
+6. **Live M-Pesa guard for concurrent M-Pesa retries (`:399`, CodeRabbit
+   Major):** Remove `p_method = 'paypal' AND` from `init_payment_attempt` so
+   concurrent M-Pesa requests are also blocked while an
+   `initiated`/`pending_gateway` M-Pesa attempt is within the 2-minute window
+   (keep `ERRCODE = '22023'` with a distinguishable message for Batch 2
+   `ConflictError` mapping).
+7. **M-Pesa protection window timestamp (`:431`, CodeRabbit Minor):** Explicitly
+   set `updated_at = clock_timestamp()` on `INSERT` in `init_payment_attempt`,
+   and switch `update_payment_attempts_updated_at` to a
+   `payment_attempts`-specific `clock_timestamp()` trigger function
+   (`set_payment_attempts_updated_at()`) so `complete_payment_attempt`
+   (`initiated -> pending_gateway`) starts a fresh 2-minute window without
+   affecting unrelated tables.
+8. **Ordered offer locks in cancellation trigger (`:455`, CodeRabbit Major):**
    Restore `ORDER BY offer_id` before `FOR UPDATE` in
-   `restore_stock_on_order_cancel` to match settlement lock order and prevent
-   deadlocks.
-7. **Discount reservation release & double-decrement guard (`:808`, Greptile P2;
-   `:813`, Qodo Medium):** Track discount restoration idempotently (e.g.,
-   `discount_restored_at timestamptz` on `orders`) so `settle_payment_attempt`
-   releases reserved discount uses when moving an unfulfilled order to
-   `paid_refund_required`, and `decrement_discount_uses_on_order_cancel` never
-   decrements `discounts.current_uses` twice on
-   `cancelled -> paid_refund_required -> refunded`.
-8. **Outbox lease retry cap (`:861`, Qodo Medium):** Enforce the max retry
-   budget inside `claim_payment_outbox` before reclaiming expired `processing`
-   leases, transitioning exhausted jobs to `failed` with a clear `last_error`.
-9. **Receipt send/resend claim coordination (`:1000`, Qodo Medium):** Coordinate
-   `reserve_receipt_resend` and automatic outbox `payment_confirmation` delivery
-   through a shared DB claim/state so a manual resend cannot race an active
-   outbox send with a different idempotency key.
-10. **`checkout_bag` `#454` carryovers (`:268-356`):** Carry forward
-    `-- ponytail:` (`oi.quantity <= off.quantity` for `'standard'` offers +
-    active parent `products`/`product_variants`/`brands` checks) and custom
-    `USING ERRCODE`s (`P0404`, `P0409`, `P0400`) from
-    `20261203120000_checkout_bag_errcodes.sql`.
-11. **`scripts/db/supazod.ts` (`:119`, Greptile P1):** Update `coerceUuids` to
-    match `pgNumber()` (emitted by `coerceNumerics`) instead of
-    `z.coerce.number()` so `retry_after_seconds` keeps `.nullable()`.
+   `restore_stock_on_order_cancel` to match settlement lock order while
+   preserving `order_items` row locks.
+9. **Discount reservation release & double-decrement guard (`:808`, Greptile P2;
+   `:813`, Qodo Medium):** Add `discount_restored_at timestamptz` to
+   `public.orders` (backfilled only for existing `cancelled`/`refunded` rows),
+   and update `decrement_discount_uses_on_order_cancel` to return early when
+   `OLD.discount_restored_at IS NOT NULL OR OLD.status IN ('cancelled', 'refunded', 'paid_refund_required')`
+   while decrementing once and stamping
+   `NEW.discount_restored_at := clock_timestamp()` on transition into
+   `('cancelled', 'refunded', 'paid_refund_required')`.
+
+### Batch 1C: Outbox Retry Cap & `notification_log` Shared Mutex
+
+10. **Outbox lease retry cap (`:861`, Qodo Medium):** Capture
+    `v_now := clock_timestamp()` once in
+    `claim_payment_outbox(p_limit integer DEFAULT 10, p_max_attempts integer DEFAULT 5)`,
+    first sweep
+    `status IN ('pending', 'processing') AND attempts >= p_max_attempts`
+    (`next_attempt_at <= v_now` for `processing`) with `FOR UPDATE SKIP LOCKED`
+    to `status = 'failed'`, then claim `due` rows (`attempts < p_max_attempts`).
+11. **Receipt resend vs outbox shared mutex (`:1000`, Qodo Medium):** Add
+    `send_lease_expires_at timestamptz` to `public.notification_log` as the
+    shared mutex between `reserve_receipt_resend` (`reason = 'in_progress'` when
+    `send_lease_expires_at > clock_timestamp()`, sets lease on reserve, clears
+    on `release_receipt_resend`) and automatic outbox delivery (conditional
+    claim in Batch 2 + `reservationToken`-keyed provider idempotency key).
 
 ## Batch 2: Payment Services, Routes & Email (12 findings + `#454` carryover)
 
@@ -78,14 +104,18 @@
 4. **Daraja declined/failed callback persistence (`payments.ts:1333, 1335`, Qodo
    Medium, CodeRabbit Minor):** Call `fail_payment_attempt` when a Daraja
    callback reports non-zero `ResultCode` failure/cancellation.
-5. **M-Pesa callback metadata validation (`routes/payments.ts:102`, CodeRabbit
-   Minor):** Tighten M-Pesa callback metadata guard beyond arbitrary non-null
-   objects, and verify `handleMpesaCallback` auth/amount checks (`#454`
-   carryover).
-6. **Email claim & attempt-5 `markSent` recovery (`email/send.ts:196`, Qodo
-   Medium; `notifications.ts:457`, CodeRabbit Minor):** Ensure
-   `sendProjectEmail` surfaces/handles 0-row token-scoped claims cleanly and
-   attempt-5 outbox delivery remains recoverable if `markSent` fails.
+5. **M-Pesa callback metadata & `initAttemptEffect` 409 mapping
+   (`routes/payments.ts:102`, `payments.ts`, CodeRabbit Minor + `#454`
+   carryover):** Tighten M-Pesa callback metadata guard beyond arbitrary
+   non-null objects, verify `handleMpesaCallback` auth/amount checks, and map
+   live-M-Pesa `init_payment_attempt` rejections to `ConflictError` (409).
+6. **Email shared `notification_log` claim, `reservationToken` idempotency key &
+   attempt-5 `markSent` recovery (`email/send.ts:196`, Qodo Medium;
+   `notifications.ts:457`, CodeRabbit Minor):** Wire `sendProjectEmail` to the
+   shared `notification_log` lease mutex, surface 0-row token-scoped claims
+   cleanly, key forced resends on `reservationToken`, fence `markSent` on
+   `status = 'processing'`, and ensure attempt-5 outbox delivery remains
+   recoverable if `markSent` fails.
 7. **Outbox drain route body limit/defaults (`routes/ops.ts:122`, CodeRabbit
    Minor):** Verify `required: true` vs omitted JSON body behavior with default
    `limit`.
@@ -130,12 +160,13 @@
    Minor x2):** Fix `capturePaypalOrderEffect` -> `capturePayPalApiEffect` and
    document `CheckoutRequestID` fallback before refund `receipt_number`.
 
-## Verification Protocol (Per Batch / Final)
+## Verification Protocol (Per Sub-Batch / Final)
 
 - `oxfmt --write` on touched files
 - `oxlint` (0 errors, 0 warnings on touched files)
 - `./node_modules/.bin/tsc --noEmit` (0 errors)
 - `bun scripts/guards.ts`
 - `bun test` (plus pgTAP / `eph` SQL tests before push)
+- `qodo review --base origin/feat/payment-hardening --full`
 - Apply updated migration to `eph` (`pckcmfvqsqwcgfybweos`),
   `gh stack rebase --no-trunk`, and `gh stack push` only upon approval.

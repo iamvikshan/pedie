@@ -221,9 +221,18 @@ CREATE OR REPLACE VIEW "public"."vw_order_seo_jsonld" WITH ("security_invoker"='
 -- Backfill payment_attempts from orders payment columns before dropping them.
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM public.orders WHERE payment_method IS NULL
-               AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL)) THEN
-        RAISE EXCEPTION 'Cannot migrate historical payments with unknown payment method';
+    IF (
+        SELECT count(*) = 3
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'orders'
+          AND column_name IN ('payment_method', 'gateway_transaction_id', 'payment_metadata')
+    ) THEN
+        EXECUTE 'SELECT 1 FROM public.orders WHERE payment_method IS NULL AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL) LIMIT 1';
+        IF FOUND THEN
+            RAISE LOG 'payment_hardening migration failed: reason=unknown_payment_method';
+            RAISE EXCEPTION 'Cannot migrate historical payments with unknown payment method';
+        END IF;
     END IF;
 END;
 $$;
@@ -241,12 +250,33 @@ WITH migrated AS (
                 THEN 'succeeded'
                 WHEN o.status = 'payment_due' THEN 'pending_gateway'
                 ELSE 'expired' END::public.payment_attempt_status,
-           COALESCE(CASE WHEN o.payment_method = 'mpesa' THEN o.payment_metadata->>'checkout_request_id' END,
-                    o.gateway_transaction_id),
-           CASE WHEN o.payment_metadata IS NOT NULL THEN o.gateway_transaction_id END,
+           COALESCE(
+               CASE
+                   WHEN o.payment_method = 'mpesa' AND jsonb_typeof(o.payment_metadata) = 'object'
+                       THEN o.payment_metadata->>'checkout_request_id'
+               END,
+               o.gateway_transaction_id
+           ),
+           CASE
+               WHEN o.payment_method = 'mpesa' AND o.payment_metadata IS NOT NULL
+                   THEN o.gateway_transaction_id
+               WHEN o.payment_method = 'paypal' AND jsonb_typeof(o.payment_metadata) = 'object'
+                   THEN COALESCE(
+                       o.payment_metadata #>> '{purchase_units,0,payments,captures,0,id}',
+                       CASE
+                           WHEN o.payment_metadata->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
+                               THEN o.payment_metadata #>> '{resource,id}'
+                       END
+                   )
+           END,
            CASE WHEN o.payment_method = 'mpesa' THEN o.amount_due_now ELSE COALESCE(o.gateway_amount,o.amount_due_now) END,
            CASE WHEN o.payment_method = 'mpesa' THEN o.currency::text ELSE COALESCE(o.gateway_currency,o.currency::text) END,
-           o.payment_metadata, o.updated_at
+           CASE
+               WHEN o.payment_metadata IS NULL THEN NULL
+               WHEN jsonb_typeof(o.payment_metadata) = 'object' THEN o.payment_metadata
+               ELSE jsonb_build_object('legacy_payload', o.payment_metadata)
+           END,
+           o.updated_at
     FROM public.orders o
     WHERE o.payment_method IS NOT NULL
     RETURNING id, order_id, status

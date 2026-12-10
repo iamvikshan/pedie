@@ -84,4 +84,14 @@ describe("payment hardening migration", () => {
       "AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status",
     )
   })
+
+  test("guards legacy payment_method check for normalized snapshots and wraps non-object backfill payloads", () => {
+    expect(migration).toContain("FROM information_schema.columns")
+    expect(migration).toContain(
+      "jsonb_build_object('legacy_payload', o.payment_metadata)",
+    )
+    expect(migration).toContain(
+      "o.payment_metadata #>> '{purchase_units,0,payments,captures,0,id}'",
+    )
+  })
 })

@@ -210,6 +210,34 @@ describe("coerceUuids", () => {
 })
 
 describe("publicReserveReceiptResendReturnsSchema", () => {
+  test("preserves nullable wrappers on publicReserveReceiptResendReturnsSchema after coerceNumerics -> coerceUuids", () => {
+    const raw = [
+      "export const publicReserveReceiptResendReturnsSchema = z.array(",
+      "  z.object({",
+      "    allowed: z.boolean(),",
+      "    reason: z.string(),",
+      "    reservation_token: z.string(),",
+      "    retry_after_seconds: z.number(),",
+      "  })",
+      ");",
+    ].join("\n")
+
+    const afterNumerics = coerceNumerics(raw)
+    expect(afterNumerics.src).toContain("retry_after_seconds: pgNumber(),")
+
+    const afterUuids = coerceUuids(afterNumerics.src)
+    expect(afterUuids.count).toBe(2)
+    expect(afterUuids.src).toContain(
+      "reservation_token: z.string().nullable(),",
+    )
+    expect(afterUuids.src).toContain(
+      "retry_after_seconds: pgNumber().nullable(),",
+    )
+
+    // Re-running coerceNumerics on its own output is a no-op
+    expect(coerceNumerics(afterUuids.src).count).toBe(0)
+  })
+
   test("accepts null reservation_token and retry_after_seconds on denied reservations", async () => {
     const { publicReserveReceiptResendReturnsSchema } =
       await import("../../src/schemas/supazod")
