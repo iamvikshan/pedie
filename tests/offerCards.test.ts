@@ -250,7 +250,9 @@ test.skipIf(!databaseUrl)(
           ),
         ]
         for (const migration of migrations) {
-          await tx.unsafe(await Bun.file(join(migrationsDir, migration)).text())
+          await tx.unsafe(
+            await Bun.file(`${migrationsDir}/${migration}`).text(),
+          )
         }
         for (const role of ["anon", "authenticated"]) {
           await assertRoleContracts(tx, role)

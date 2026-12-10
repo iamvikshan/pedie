@@ -5,7 +5,7 @@
 
 CREATE OR REPLACE FUNCTION "public"."checkout_bag"("p_order_id" "uuid", "p_session_id" "text" DEFAULT NULL::"text") RETURNS "uuid"
     LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO 'public'
+    SET "search_path" TO ''
     AS $$
 DECLARE
     v_status public.order_status;
@@ -40,9 +40,10 @@ BEGIN
             USING ERRCODE = 'P0400';
     END IF;
 
-    PERFORM id, quantity FROM public.offers
-    WHERE id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
-    FOR UPDATE;
+    PERFORM off.id FROM public.offers off
+    WHERE off.id IN (SELECT offer_id FROM public.order_items WHERE order_id = p_order_id)
+    ORDER BY off.id
+    FOR UPDATE OF off;
 
     IF EXISTS (
         SELECT 1 FROM public.order_items oi
@@ -54,7 +55,7 @@ BEGIN
     END IF;
 
     UPDATE public.order_items oi
-    SET unit_price = off.price, updated_at = now()
+    SET unit_price = off.sale_price, updated_at = now()
     FROM public.offers off
     WHERE oi.offer_id = off.id AND oi.order_id = p_order_id;
 
