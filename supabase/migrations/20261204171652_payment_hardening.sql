@@ -266,6 +266,7 @@ WITH paypal_candidates AS (
              AND o.payment_metadata ? 'purchase_units'
              AND o.payment_metadata #>> '{purchase_units,0,reference_id}' = o.id::text
              AND o.gateway_transaction_id = (o.payment_metadata #>> '{purchase_units,0,payments,captures,0,id}')
+             AND jsonb_typeof(o.payment_metadata->'id') = 'string'
              AND length(o.payment_metadata->>'id') BETWEEN 1 AND 128
              AND (o.payment_metadata->>'id') ~ '^[A-Za-z0-9_-]+$'
                 THEN o.payment_metadata->>'id'
@@ -283,7 +284,14 @@ unique_paypal_candidates AS (
                  SELECT 1
                  FROM public.orders o2
                  WHERE o2.id <> pc.order_id
-                   AND o2.gateway_transaction_id = pc.candidate_tx_id
+                   AND (
+                       o2.gateway_transaction_id = pc.candidate_tx_id
+                       OR (
+                           o2.payment_method = 'mpesa'
+                           AND jsonb_typeof(o2.payment_metadata) = 'object'
+                           AND o2.payment_metadata->>'checkout_request_id' = pc.candidate_tx_id
+                       )
+                   )
              )
             THEN pc.candidate_tx_id
         END AS safe_paypal_tx_id
@@ -1156,11 +1164,37 @@ BEGIN
     )
     UPDATE public.payment_outbox po
     SET status = 'processing'::public.outbox_status,
-        attempts = po.attempts + 1,
         next_attempt_at = v_now + v_lease
     FROM due
     WHERE po.id = due.id
     RETURNING po.*;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION "public"."start_payment_outbox_attempt"(
+    "p_outbox_id" "uuid",
+    "p_expected_lease_at" timestamp with time zone
+) RETURNS boolean
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+    v_now CONSTANT timestamptz := clock_timestamp();
+    v_lease CONSTANT interval := interval '5 minutes';
+BEGIN
+    IF p_outbox_id IS NULL OR p_expected_lease_at IS NULL THEN
+        RETURN false;
+    END IF;
+
+    UPDATE public.payment_outbox
+    SET attempts = attempts + 1,
+        next_attempt_at = v_now + v_lease
+    WHERE id = p_outbox_id
+      AND status = 'processing'::public.outbox_status
+      AND next_attempt_at = p_expected_lease_at
+      AND next_attempt_at > v_now;
+
+    RETURN FOUND;
 END;
 $$;
 
@@ -1348,6 +1382,9 @@ GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."pa
 
 REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer, integer) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer, integer) TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") TO "service_role";

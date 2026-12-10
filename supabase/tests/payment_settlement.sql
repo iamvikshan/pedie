@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(27);
+SELECT plan(35);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -12,7 +12,8 @@ SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-00
 -- An automatic claim advances dispatch time before the reserved resend fails.
 UPDATE notification_log SET status = 'pending', last_attempt_at = clock_timestamp() + interval '1 second'
 WHERE order_id = '00000000-0000-4000-8000-000000000001';
-UPDATE notification_log SET status = 'failed' WHERE order_id = '00000000-0000-4000-8000-000000000001';
+UPDATE notification_log SET status = 'failed'
+WHERE order_id = '00000000-0000-4000-8000-000000000001';
 SELECT release_receipt_resend('00000000-0000-4000-8000-000000000001', reservation_token) FROM reservation;
 SELECT ok(resend_count = 0 AND resend_reserved_at IS NULL AND last_attempt_at > reservation_token,
           'release consumes the reservation and preserves the automatic claim timestamp')
@@ -104,6 +105,62 @@ SELECT ok(claim_notification_send('payment_confirmation:00000000-0000-4000-8000-
           'automatic outbox claim acquires notification_log lease');
 SELECT is(reason, 'in_progress', 'reserve_receipt_resend returns in_progress while automatic send lease is active')
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000006', 'test@example.org', 60, 3);
+SELECT is(
+    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
+    false,
+    'duplicate automatic claim is refused while lease is live'
+);
+UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000006';
+SELECT ok(
+    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
+    'expired lease allows takeover claim'
+);
+
+CREATE TEMP TABLE reservation5 AS
+SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 60, 3);
+UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+SELECT claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120);
+CREATE TEMP TABLE claim5 AS
+SELECT last_attempt_at, send_lease_expires_at
+FROM notification_log
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+SELECT release_receipt_resend('00000000-0000-4000-8000-000000000005', reservation_token) FROM reservation5;
+SELECT ok(
+    nl.last_attempt_at = c.last_attempt_at AND nl.send_lease_expires_at = c.send_lease_expires_at,
+    'old reservation release preserves newer claim timestamp and lease'
+)
+FROM notification_log nl, claim5 c
+WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+
+INSERT INTO payment_outbox (id, order_id, event_type, status, attempts, next_attempt_at)
+VALUES ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-000000000005', 'test_dispatch', 'pending', 0, clock_timestamp() - interval '1 second');
+CREATE TEMP TABLE claimed_outbox AS
+SELECT id, status, attempts, next_attempt_at FROM claim_payment_outbox(10, 5)
+WHERE id = '00000000-0000-4000-8000-0000000000e3';
+SELECT ok(status = 'processing' AND attempts = 0, 'claim_payment_outbox claims without incrementing attempts')
+FROM claimed_outbox;
+SELECT is(
+    start_payment_outbox_attempt(id, next_attempt_at - interval '1 second'),
+    false,
+    'start_payment_outbox_attempt rejects mismatched lease'
+)
+FROM claimed_outbox;
+SELECT is(
+    start_payment_outbox_attempt(id, next_attempt_at),
+    true,
+    'start_payment_outbox_attempt accepts matching live lease'
+)
+FROM claimed_outbox;
+SELECT is(attempts, 1, 'start_payment_outbox_attempt increments attempts on dispatch start')
+FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e3';
+SELECT is(
+    start_payment_outbox_attempt(id, next_attempt_at),
+    false,
+    'start_payment_outbox_attempt rejects stale lease after renewal'
+)
+FROM claimed_outbox;
 
 -- Batch 1.5: superseded callback arriving before replacement settles + duplicate completion noop
 INSERT INTO orders (id, sid, status, amount_due_now)

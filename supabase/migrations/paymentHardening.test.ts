@@ -156,5 +156,14 @@ describe("payment hardening migration", () => {
       "length(o.payment_metadata->>'id') BETWEEN 1 AND 128",
     )
     expect(migration).toContain("unique_paypal_candidates")
+    expect(migration).toContain(
+      "jsonb_typeof(o.payment_metadata->'id') = 'string'",
+    )
+    expect(migration).toContain(
+      "o2.payment_metadata->>'checkout_request_id' = pc.candidate_tx_id",
+    )
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."start_payment_outbox_attempt"',
+    )
   })
 })

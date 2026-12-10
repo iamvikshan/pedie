@@ -521,6 +521,7 @@ export const publicNotificationLogRowSchema = z.object({
   recipient: z.string(),
   resend_count: pgNumber(),
   resend_reserved_at: z.string().nullable(),
+  send_lease_expires_at: z.string().nullable(),
   sent_at: z.string().nullable(),
   status: publicNotificationStatusSchema,
   updated_at: z.string(),
@@ -539,6 +540,7 @@ export const publicNotificationLogInsertSchema = z.object({
   recipient: z.string(),
   resend_count: pgNumber().optional(),
   resend_reserved_at: z.string().optional().nullable(),
+  send_lease_expires_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -557,6 +559,7 @@ export const publicNotificationLogUpdateSchema = z.object({
   recipient: z.string().optional(),
   resend_count: pgNumber().optional(),
   resend_reserved_at: z.string().optional().nullable(),
+  send_lease_expires_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -825,6 +828,7 @@ export const publicOrdersRowSchema = z.object({
   discount_amount: pgNonnegativeNumber(),
   discount_code: z.string().nullable(),
   discount_id: z.uuid().nullable(),
+  discount_restored_at: z.string().nullable(),
   expires_at: z.string().nullable(),
   gateway_amount: pgNonnegativeNumber().nullable(),
   gateway_currency: z.string().nullable(),
@@ -855,6 +859,7 @@ export const publicOrdersInsertSchema = z.object({
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.uuid().optional().nullable(),
+  discount_restored_at: z.string().optional().nullable(),
   expires_at: z.string().optional().nullable(),
   gateway_amount: z.never().optional(),
   gateway_currency: z.string().optional().nullable(),
@@ -885,6 +890,7 @@ export const publicOrdersUpdateSchema = z.object({
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.uuid().optional().nullable(),
+  discount_restored_at: z.string().optional().nullable(),
   expires_at: z.string().optional().nullable(),
   gateway_amount: z.never().optional(),
   gateway_currency: z.string().optional().nullable(),
@@ -2246,6 +2252,13 @@ export const publicAuthorizeArgsSchema = z.object({
 
 export const publicAuthorizeReturnsSchema = z.boolean();
 
+export const publicCancelPaymentDueOrderArgsSchema = z.object({
+  p_order_id: z.uuid(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicCancelPaymentDueOrderReturnsSchema = z.boolean();
+
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
@@ -2260,8 +2273,19 @@ export const publicClaimGuestOrdersArgsSchema = z.object({
 
 export const publicClaimGuestOrdersReturnsSchema = z.number();
 
+export const publicClaimNotificationSendArgsSchema = z.object({
+  p_dedupe_key: z.string(),
+  p_kind: publicNotificationKindSchema,
+  p_lease_seconds: pgNumber().optional(),
+  p_order_id: z.uuid(),
+  p_recipient: z.string(),
+});
+
+export const publicClaimNotificationSendReturnsSchema = z.boolean();
+
 export const publicClaimPaymentOutboxArgsSchema = z.object({
   p_limit: pgNumber().optional(),
+  p_max_attempts: pgNumber().optional(),
 });
 
 export const publicClaimPaymentOutboxReturnsSchema = z.array(
@@ -2566,6 +2590,17 @@ export const publicPostAuthLandingArgsSchema = z.object({});
 
 export const publicPostAuthLandingReturnsSchema = z.string();
 
+export const publicPublicOfferDestinationArgsSchema = z.object({
+  p_offer_id: z.uuid(),
+});
+
+export const publicPublicOfferDestinationReturnsSchema = z.array(
+  z.object({
+    source: z.string(),
+    source_url: z.string(),
+  }),
+);
+
 export const publicRecordUnmatchedMpesaCallbackArgsSchema = z.object({
   p_amount: pgNonnegativeNumber().optional(),
   p_checkout_request_id: z.string(),
@@ -2635,6 +2670,13 @@ export const publicSettlePaymentAttemptReturnsSchema = z.array(
     settled_order_id: z.uuid(),
   }),
 );
+
+export const publicStartPaymentOutboxAttemptArgsSchema = z.object({
+  p_expected_lease_at: z.string(),
+  p_outbox_id: z.uuid(),
+});
+
+export const publicStartPaymentOutboxAttemptReturnsSchema = z.boolean();
 
 export const publicUrlEncodeArgsSchema = z.object({
   p_input: z.string(),
@@ -3006,6 +3048,12 @@ export type PublicAuthorizeArgs = z.infer<typeof publicAuthorizeArgsSchema>;
 export type PublicAuthorizeReturns = z.infer<
   typeof publicAuthorizeReturnsSchema
 >;
+export type PublicCancelPaymentDueOrderArgs = z.infer<
+  typeof publicCancelPaymentDueOrderArgsSchema
+>;
+export type PublicCancelPaymentDueOrderReturns = z.infer<
+  typeof publicCancelPaymentDueOrderReturnsSchema
+>;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<
   typeof publicCheckoutBagReturnsSchema
@@ -3015,6 +3063,12 @@ export type PublicClaimGuestOrdersArgs = z.infer<
 >;
 export type PublicClaimGuestOrdersReturns = z.infer<
   typeof publicClaimGuestOrdersReturnsSchema
+>;
+export type PublicClaimNotificationSendArgs = z.infer<
+  typeof publicClaimNotificationSendArgsSchema
+>;
+export type PublicClaimNotificationSendReturns = z.infer<
+  typeof publicClaimNotificationSendReturnsSchema
 >;
 export type PublicClaimPaymentOutboxArgs = z.infer<
   typeof publicClaimPaymentOutboxArgsSchema
@@ -3170,6 +3224,12 @@ export type PublicPostAuthLandingArgs = z.infer<
 export type PublicPostAuthLandingReturns = z.infer<
   typeof publicPostAuthLandingReturnsSchema
 >;
+export type PublicPublicOfferDestinationArgs = z.infer<
+  typeof publicPublicOfferDestinationArgsSchema
+>;
+export type PublicPublicOfferDestinationReturns = z.infer<
+  typeof publicPublicOfferDestinationReturnsSchema
+>;
 export type PublicRecordUnmatchedMpesaCallbackArgs = z.infer<
   typeof publicRecordUnmatchedMpesaCallbackArgsSchema
 >;
@@ -3209,6 +3269,12 @@ export type PublicSettlePaymentAttemptArgs = z.infer<
 >;
 export type PublicSettlePaymentAttemptReturns = z.infer<
   typeof publicSettlePaymentAttemptReturnsSchema
+>;
+export type PublicStartPaymentOutboxAttemptArgs = z.infer<
+  typeof publicStartPaymentOutboxAttemptArgsSchema
+>;
+export type PublicStartPaymentOutboxAttemptReturns = z.infer<
+  typeof publicStartPaymentOutboxAttemptReturnsSchema
 >;
 export type PublicUrlEncodeArgs = z.infer<typeof publicUrlEncodeArgsSchema>;
 export type PublicUrlEncodeReturns = z.infer<

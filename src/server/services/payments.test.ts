@@ -53,6 +53,7 @@ function makeOrderRow(
     discount_amount: 0,
     discount_code: null,
     discount_id: null,
+    discount_restored_at: null,
     expires_at: null,
     stock_restored_at: null,
     gateway_amount: 35,
