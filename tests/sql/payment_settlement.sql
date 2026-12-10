@@ -16,6 +16,11 @@ BEGIN
         RAISE EXCEPTION 'Live initiated M-Pesa attempt should block PayPal';
     EXCEPTION WHEN invalid_parameter_value THEN NULL;
     END;
+    BEGIN
+        PERFORM public.init_payment_attempt(o, 'mpesa', 100, 'KES');
+        RAISE EXCEPTION 'Live initiated M-Pesa attempt should block concurrent M-Pesa';
+    EXCEPTION WHEN invalid_parameter_value THEN NULL;
+    END;
     ALTER TABLE public.payment_attempts DISABLE TRIGGER update_payment_attempts_updated_at;
     UPDATE public.payment_attempts SET updated_at = now() - interval '3 minutes' WHERE id = first_attempt;
     ALTER TABLE public.payment_attempts ENABLE TRIGGER update_payment_attempts_updated_at;

@@ -94,4 +94,25 @@ describe("payment hardening migration", () => {
       "o.payment_metadata #>> '{purchase_units,0,payments,captures,0,id}'",
     )
   })
+
+  test("batch 1B: clock_timestamp payment_attempts trigger, concurrent M-Pesa guard, ordered cancel lock, discount_restored_at, and checkout_bag carryovers", () => {
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."set_payment_attempts_updated_at"()',
+    )
+    expect(migration).toContain("NEW.updated_at := clock_timestamp();")
+    expect(migration).not.toContain(
+      "IF p_method = 'paypal'::public.payment_method\n       AND EXISTS",
+    )
+    expect(migration).toContain("ORDER BY offer_id\n            FOR UPDATE")
+    expect(migration).toContain(
+      'ADD COLUMN IF NOT EXISTS "discount_restored_at" timestamp with time zone',
+    )
+    expect(migration).toContain(
+      'CREATE OR REPLACE FUNCTION "public"."decrement_discount_uses_on_order_cancel"()',
+    )
+    expect(migration).toContain("USING ERRCODE = 'P0404'")
+    expect(migration).toContain("USING ERRCODE = 'P0409'")
+    expect(migration).toContain("USING ERRCODE = 'P0400'")
+    expect(migration).toContain("off.quantity >= oi.quantity")
+  })
 })

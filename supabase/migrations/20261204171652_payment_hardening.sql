@@ -45,9 +45,19 @@ CREATE UNIQUE INDEX "idx_payment_attempts_one_open_per_order"
 CREATE INDEX "idx_payment_attempts_order_created"
     ON "public"."payment_attempts" ("order_id", "created_at" DESC);
 
+CREATE OR REPLACE FUNCTION "public"."set_payment_attempts_updated_at"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+    NEW.updated_at := clock_timestamp();
+    RETURN NEW;
+END;
+$$;
+
 CREATE OR REPLACE TRIGGER "update_payment_attempts_updated_at"
     BEFORE UPDATE ON "public"."payment_attempts"
-    FOR EACH ROW EXECUTE FUNCTION "public"."set_current_timestamp_updated_at"();
+    FOR EACH ROW EXECUTE FUNCTION "public"."set_payment_attempts_updated_at"();
 
 ALTER TABLE "public"."payment_attempts" ENABLE ROW LEVEL SECURITY;
 
@@ -113,7 +123,8 @@ ALTER TABLE "public"."unmatched_mpesa_callbacks" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."orders"
     ADD COLUMN IF NOT EXISTS "settled_attempt_id" "uuid" REFERENCES "public"."payment_attempts"("id") ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone,
-    ADD COLUMN IF NOT EXISTS "stock_restored_at" timestamp with time zone;
+    ADD COLUMN IF NOT EXISTS "stock_restored_at" timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS "discount_restored_at" timestamp with time zone;
 
 REVOKE UPDATE ON "public"."orders" FROM PUBLIC, "anon", "authenticated";
 GRANT UPDATE ("contact_email", "contact_phone", "shipping_address", "status") ON "public"."orders" TO "anon", "authenticated";
@@ -238,7 +249,8 @@ END;
 $$;
 
 UPDATE public.orders
-SET stock_restored_at = COALESCE(stock_restored_at, updated_at, now())
+SET stock_restored_at = COALESCE(stock_restored_at, updated_at, now()),
+    discount_restored_at = COALESCE(discount_restored_at, updated_at, now())
 WHERE status IN ('cancelled'::public.order_status, 'refunded'::public.order_status);
 
 WITH migrated AS (
@@ -319,17 +331,20 @@ BEGIN
 
     IF NOT FOUND THEN
         RAISE LOG 'checkout_bag failed: order=%, reason=not_found_or_denied', p_order_id;
-        RAISE EXCEPTION 'Order not found or access denied';
+        RAISE EXCEPTION 'Order not found or access denied'
+            USING ERRCODE = 'P0404';
     END IF;
 
     IF v_status IS DISTINCT FROM 'bag'::public.order_status THEN
         RAISE LOG 'checkout_bag failed: order=%, status=%, reason=not_a_bag', p_order_id, v_status;
-        RAISE EXCEPTION 'Order is not a bag';
+        RAISE EXCEPTION 'Order is not a bag'
+            USING ERRCODE = 'P0409';
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM public.order_items WHERE order_id = p_order_id) THEN
         RAISE LOG 'checkout_bag failed: order=%, reason=empty_order', p_order_id;
-        RAISE EXCEPTION 'Cannot checkout an empty order';
+        RAISE EXCEPTION 'Cannot checkout an empty order'
+            USING ERRCODE = 'P0400';
     END IF;
 
     PERFORM off.id FROM public.offers off
@@ -339,11 +354,28 @@ BEGIN
 
     IF EXISTS (
         SELECT 1 FROM public.order_items oi
-        LEFT JOIN public.offers off ON oi.offer_id = off.id AND off.status = 'active'::public.offer_status AND (off.quantity > 0 OR off.offer_type <> 'standard'::public.offer_type)
+        LEFT JOIN public.offers off
+          ON oi.offer_id = off.id
+         AND off.status = 'active'::public.offer_status
+         AND (
+             (off.quantity >= oi.quantity AND off.quantity > 0)
+             OR off.offer_type <> 'standard'::public.offer_type
+         )
+         AND EXISTS (
+             SELECT 1
+             FROM public.product_variants pv
+             JOIN public.products p ON p.id = pv.product_id
+             LEFT JOIN public.brands b ON b.id = p.brand_id
+             WHERE pv.id = off.variant_id
+               AND pv.is_active = true
+               AND p.is_active = true
+               AND (p.brand_id IS NULL OR (b.id IS NOT NULL AND b.is_active = true))
+         )
         WHERE oi.order_id = p_order_id AND off.id IS NULL
     ) THEN
         RAISE LOG 'checkout_bag failed: order=%, reason=items_unavailable', p_order_id;
-        RAISE EXCEPTION 'One or more items in your cart are no longer available';
+        RAISE EXCEPTION 'One or more items in your cart are no longer available'
+            USING ERRCODE = 'P0409';
     END IF;
 
     UPDATE public.order_items oi
@@ -358,7 +390,8 @@ BEGIN
 
     IF v_sub = 0 THEN
         RAISE LOG 'checkout_bag failed: order=%, reason=zero_subtotal', p_order_id;
-        RAISE EXCEPTION 'Cannot checkout an empty order';
+        RAISE EXCEPTION 'Cannot checkout an empty order'
+            USING ERRCODE = 'P0400';
     END IF;
 
     SELECT order_number INTO v_order_number FROM public.orders WHERE id = p_order_id;
@@ -426,8 +459,7 @@ BEGIN
         RAISE EXCEPTION 'Invalid payment attempt amount' USING ERRCODE = '22023';
     END IF;
 
-    IF p_method = 'paypal'::public.payment_method
-       AND EXISTS (
+    IF EXISTS (
            SELECT 1
            FROM public.payment_attempts pa
            WHERE pa.order_id = p_order_id
@@ -450,13 +482,15 @@ BEGIN
         method,
         status,
         amount,
-        currency
+        currency,
+        updated_at
     ) VALUES (
         p_order_id,
         p_method,
         'initiated'::public.payment_attempt_status,
         p_amount,
-        p_currency
+        p_currency,
+        clock_timestamp()
     )
     RETURNING id INTO v_attempt_id;
 
@@ -482,6 +516,7 @@ BEGIN
             SELECT offer_id, quantity
             FROM public.order_items
             WHERE order_id = NEW.id
+            ORDER BY offer_id
             FOR UPDATE
         LOOP
             SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
@@ -492,6 +527,35 @@ BEGIN
             END IF;
         END LOOP;
         NEW.stock_restored_at := now();
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION "public"."decrement_discount_uses_on_order_cancel"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+    IF OLD.discount_restored_at IS NOT NULL
+       OR OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+        RETURN NEW;
+    END IF;
+
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND NEW.status IN (
+           'cancelled'::public.order_status,
+           'refunded'::public.order_status,
+           'paid_refund_required'::public.order_status
+       ) THEN
+        IF OLD.discount_id IS NOT NULL THEN
+            UPDATE public.discounts
+            SET current_uses = GREATEST(current_uses - 1, 0),
+                updated_at = now()
+            WHERE id = OLD.discount_id;
+        END IF;
+        NEW.discount_restored_at := clock_timestamp();
     END IF;
 
     RETURN NEW;
