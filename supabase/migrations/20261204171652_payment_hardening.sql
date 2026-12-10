@@ -269,6 +269,13 @@ WITH migrated AS (
                CASE
                    WHEN o.payment_method = 'mpesa' AND jsonb_typeof(o.payment_metadata) = 'object'
                        THEN o.payment_metadata->>'checkout_request_id'
+                   WHEN o.payment_method = 'paypal' AND jsonb_typeof(o.payment_metadata) = 'object'
+                       THEN CASE
+                           WHEN o.payment_metadata ? 'purchase_units'
+                               THEN NULLIF(o.payment_metadata->>'id', '')
+                           WHEN o.payment_metadata->>'event_type' = 'PAYMENT.CAPTURE.COMPLETED'
+                               THEN NULLIF(o.payment_metadata #>> '{resource,supplementary_data,related_ids,order_id}', '')
+                       END
                END,
                o.gateway_transaction_id
            ),
@@ -810,6 +817,7 @@ DECLARE
     v_items_available boolean;
     v_item record;
     v_offer_type public.offer_type;
+    v_has_replacement_attempt boolean := false;
 BEGIN
     IF p_gateway_tx_id IS NULL OR trim(p_gateway_tx_id) = '' THEN
         RAISE LOG 'settle_payment_attempt failed: order=%, reason=empty_gateway_tx_id', p_order_id;
@@ -946,7 +954,25 @@ BEGIN
             v_order.id, v_attempt.id, v_order.expires_at, v_items_available;
     END IF;
 
-    -- Late callback after expiry, cancellation, or refund: quarantine instead of dropping
+    IF v_attempt.status = 'superseded'::public.payment_attempt_status
+       AND v_order.settled_attempt_id IS NULL
+       AND v_order.status = 'payment_due'::public.order_status
+       AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp() THEN
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.payment_attempts pa
+            WHERE pa.order_id = v_order.id
+              AND pa.id <> v_attempt.id
+              AND pa.status IN (
+                  'initiated'::public.payment_attempt_status,
+                  'pending_gateway'::public.payment_attempt_status
+              )
+        ) INTO v_has_replacement_attempt;
+    END IF;
+
+    -- Late callback after expiry, cancellation, or refund: quarantine instead of dropping.
+    -- When quarantining a superseded attempt while an unexpired payment_due order still has
+    -- an active replacement attempt, keep the order payable and its stock/coupon intact.
     UPDATE public.payment_attempts
     SET status = 'succeeded'::public.payment_attempt_status,
         collected_amount = p_collected_amount,
@@ -957,34 +983,36 @@ BEGIN
         updated_at = now()
     WHERE id = v_attempt.id;
 
-    IF v_order.settled_attempt_id IS NULL
-       AND v_order.status = 'payment_due'::public.order_status
-       AND v_order.stock_restored_at IS NULL THEN
-        FOR v_item IN
-            SELECT offer_id, quantity
-            FROM public.order_items
-            WHERE order_id = v_order.id
-        LOOP
-            SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
-            IF v_offer_type = 'standard'::public.offer_type THEN
-                UPDATE public.offers
-                SET quantity = quantity + v_item.quantity, updated_at = now()
-                WHERE id = v_item.offer_id;
-            END IF;
-        END LOOP;
-    END IF;
+    IF NOT v_has_replacement_attempt THEN
+        IF v_order.settled_attempt_id IS NULL
+           AND v_order.status = 'payment_due'::public.order_status
+           AND v_order.stock_restored_at IS NULL THEN
+            FOR v_item IN
+                SELECT offer_id, quantity
+                FROM public.order_items
+                WHERE order_id = v_order.id
+            LOOP
+                SELECT offer_type INTO v_offer_type FROM public.offers WHERE id = v_item.offer_id;
+                IF v_offer_type = 'standard'::public.offer_type THEN
+                    UPDATE public.offers
+                    SET quantity = quantity + v_item.quantity, updated_at = now()
+                    WHERE id = v_item.offer_id;
+                END IF;
+            END LOOP;
+        END IF;
 
-    UPDATE public.orders
-    SET status = 'paid_refund_required'::public.order_status,
-        settled_attempt_id = COALESCE(v_order.settled_attempt_id, v_attempt.id),
-        stock_restored_at = CASE
-            WHEN v_order.status IN ('payment_due'::public.order_status, 'cancelled'::public.order_status)
-                THEN COALESCE(stock_restored_at, now())
-            ELSE stock_restored_at
-        END,
-        updated_at = now()
-    WHERE id = v_order.id AND v_order.settled_attempt_id IS NULL
-      AND v_order.status NOT IN ('processing','fulfilled','refunded');
+        UPDATE public.orders
+        SET status = 'paid_refund_required'::public.order_status,
+            settled_attempt_id = COALESCE(v_order.settled_attempt_id, v_attempt.id),
+            stock_restored_at = CASE
+                WHEN v_order.status IN ('payment_due'::public.order_status, 'cancelled'::public.order_status)
+                    THEN COALESCE(stock_restored_at, now())
+                ELSE stock_restored_at
+            END,
+            updated_at = now()
+        WHERE id = v_order.id AND v_order.settled_attempt_id IS NULL
+          AND v_order.status NOT IN ('processing','fulfilled','refunded');
+    END IF;
 
     INSERT INTO public.payment_outbox (
         order_id,
@@ -1382,24 +1410,54 @@ CREATE OR REPLACE FUNCTION "public"."expire_stale_payment_due_orders"("p_interva
     AS $$
 DECLARE
     v_count int;
+    v_stale_ids uuid[];
 BEGIN
     IF p_interval_minutes IS DISTINCT FROM 30 THEN
         RAISE LOG 'expire_stale_payment_due_orders rejected: interval=%, reason=nonstandard_deadline', p_interval_minutes;
         RAISE EXCEPTION 'Payment deadline is fixed at 30 minutes' USING ERRCODE = '22023';
     END IF;
-    WITH stale AS (
+
+    SELECT array_agg(s.id ORDER BY s.id)
+    INTO v_stale_ids
+    FROM (
         SELECT o.id
         FROM public.orders o
         WHERE o.status = 'payment_due'::public.order_status
           AND COALESCE(o.expires_at, o.created_at + interval '30 minutes') <= clock_timestamp()
         ORDER BY o.id
         FOR UPDATE OF o SKIP LOCKED
+    ) s;
+
+    IF v_stale_ids IS NULL OR array_length(v_stale_ids, 1) IS NULL THEN
+        RETURN 0;
+    END IF;
+
+    -- Acquire all batch discount locks before any offer locks to match checkout_bag and settle_payment_attempt.
+    PERFORM d.id
+    FROM public.discounts d
+    WHERE d.id IN (
+        SELECT DISTINCT o.discount_id
+        FROM public.orders o
+        WHERE o.id = ANY(v_stale_ids)
+          AND o.discount_id IS NOT NULL
     )
+    ORDER BY d.id
+    FOR UPDATE OF d;
+
+    PERFORM off.id
+    FROM public.offers off
+    WHERE off.id IN (
+        SELECT DISTINCT oi.offer_id
+        FROM public.order_items oi
+        WHERE oi.order_id = ANY(v_stale_ids)
+    )
+    ORDER BY off.id
+    FOR UPDATE OF off;
+
     UPDATE public.orders o
     SET status = 'cancelled'::public.order_status,
         updated_at = clock_timestamp()
-    FROM stale
-    WHERE o.id = stale.id;
+    WHERE o.id = ANY(v_stale_ids);
 
     GET DIAGNOSTICS v_count = ROW_COUNT;
     IF v_count > 0 THEN

@@ -141,4 +141,11 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("resend_reserved_at = NULL,")
     expect(migration).toContain("WITH already_sent AS (")
   })
+
+  test("batch 1.5: superseded quarantine preserves active replacement and expire_stale_payment_due_orders pre-locks discounts then offers", () => {
+    expect(migration).toContain("v_has_replacement_attempt boolean := false;")
+    expect(migration).toContain("IF NOT v_has_replacement_attempt THEN")
+    expect(migration).toContain("v_stale_ids uuid[];")
+    expect(migration).toContain("WHEN o.payment_metadata ? 'purchase_units'")
+  })
 })

@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(21);
+SELECT plan(25);
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
@@ -104,6 +104,48 @@ SELECT ok(claim_notification_send('payment_confirmation:00000000-0000-4000-8000-
           'automatic outbox claim acquires notification_log lease');
 SELECT is(reason, 'in_progress', 'reserve_receipt_resend returns in_progress while automatic send lease is active')
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000006', 'test@example.org', 60, 3);
+
+-- Batch 1.5: superseded callback arriving before replacement settles + duplicate completion noop
+INSERT INTO orders (id, sid, status, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000008', 'superseded-first', 'payment_due', 100);
+INSERT INTO attempts VALUES ('old8', init_payment_attempt('00000000-0000-4000-8000-000000000008','paypal',100,'USD'));
+INSERT INTO attempts VALUES ('new8', init_payment_attempt('00000000-0000-4000-8000-000000000008','paypal',100,'USD'));
+
+SELECT is(
+    (SELECT outcome FROM settle_payment_attempt(
+        'old8', 'paypal', 'receipt-old8',
+        jsonb_build_object('status','COMPLETED','id','old8','purchase_units',jsonb_build_array(
+            jsonb_build_object('reference_id','00000000-0000-4000-8000-000000000008','invoice_id',
+                (SELECT a.id FROM attempts a WHERE a.label = 'old8')))),
+        '00000000-0000-4000-8000-000000000008')),
+    'quarantined_refund_required',
+    'superseded callback arriving first is quarantined'
+);
+SELECT ok(status = 'payment_due' AND settled_attempt_id IS NULL,
+          'quarantining superseded attempt keeps unexpired order payable for replacement')
+FROM orders WHERE id = '00000000-0000-4000-8000-000000000008';
+
+SELECT is(
+    (SELECT outcome FROM settle_payment_attempt(
+        'new8', 'paypal', 'receipt-new8',
+        jsonb_build_object('status','COMPLETED','id','new8','purchase_units',jsonb_build_array(
+            jsonb_build_object('reference_id','00000000-0000-4000-8000-000000000008','invoice_id',
+                (SELECT a.id FROM attempts a WHERE a.label = 'new8')))),
+        '00000000-0000-4000-8000-000000000008')),
+    'settled',
+    'replacement attempt settles after superseded attempt was quarantined'
+);
+
+SELECT complete_payment_attempt(
+    (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007' AND status = 'initiated'),
+    'mpesa-gw-7'
+);
+SELECT complete_payment_attempt(
+    (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007' AND gateway_tx_id = 'mpesa-gw-7'),
+    'mpesa-gw-7'
+);
+SELECT is(gateway_tx_id, 'mpesa-gw-7', 'duplicate completion of pending attempt is a noop')
+FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007';
 
 SELECT * FROM finish();
 ROLLBACK;
