@@ -89,7 +89,7 @@ FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
 INSERT INTO payment_outbox (id, order_id, event_type, status, attempts, next_attempt_at)
 VALUES ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000005', 'test_cap', 'processing', 5, clock_timestamp() - interval '1 minute'),
        ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-000000000006', 'test_cap', 'pending', 5, clock_timestamp() - interval '1 minute');
-PERFORM claim_payment_outbox(10, 5);
+SELECT count(*) FROM claim_payment_outbox(10, 5);
 SELECT is(status::text, 'failed', 'expired processing outbox row at max attempts is swept to failed')
 FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e1';
 SELECT is(status::text, 'failed', 'pending outbox row at max attempts is swept to failed')

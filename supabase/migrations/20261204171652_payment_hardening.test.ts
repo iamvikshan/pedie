@@ -130,4 +130,14 @@ describe("payment hardening migration", () => {
       'CREATE OR REPLACE FUNCTION "public"."claim_notification_send"',
     )
   })
+
+  test("batch 1 qodo CLI fixes: EXECUTE INTO, bag/abandoned discount skip, discounts->offers lock order, claim_notification_send clears resend_reserved_at, and outbox sent reconciliation", () => {
+    expect(migration).toContain("INTO v_has_unknown;")
+    expect(migration).toContain("'bag'::public.order_status,")
+    expect(migration).toContain(
+      "PERFORM 1 FROM public.discounts WHERE id = v_order.discount_id FOR UPDATE;",
+    )
+    expect(migration).toContain("resend_reserved_at = NULL,")
+    expect(migration).toContain("WITH already_sent AS (")
+  })
 })

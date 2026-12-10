@@ -111,11 +111,13 @@
    live-M-Pesa `init_payment_attempt` rejections to `ConflictError` (409).
 6. **Email shared `notification_log` claim, `reservationToken` idempotency key &
    attempt-5 `markSent` recovery (`email/send.ts:196`, Qodo Medium;
-   `notifications.ts:457`, CodeRabbit Minor):** Wire `sendProjectEmail` to the
-   shared `notification_log` lease mutex, surface 0-row token-scoped claims
-   cleanly, key forced resends on `reservationToken`, fence `markSent` on
-   `status = 'processing'`, and ensure attempt-5 outbox delivery remains
-   recoverable if `markSent` fails.
+   `notifications.ts:457`, CodeRabbit Minor):** Wire `sendProjectEmail`
+   (`claimPendingSlot` via `claim_notification_send`) to the shared
+   `notification_log` lease mutex, clear `send_lease_expires_at = NULL` in
+   `recordOutcome` (so finished resends don't block subsequent resends after
+   cooldown), surface 0-row token-scoped claims cleanly, key forced resends on
+   `reservationToken`, fence `markSent` on `status = 'processing'`, and ensure
+   attempt-5 outbox delivery remains recoverable if `markSent` fails.
 7. **Outbox drain route body limit/defaults (`routes/ops.ts:122`, CodeRabbit
    Minor):** Verify `required: true` vs omitted JSON body behavior with default
    `limit`.

@@ -231,6 +231,8 @@ CREATE OR REPLACE VIEW "public"."vw_order_seo_jsonld" WITH ("security_invoker"='
 
 -- Backfill payment_attempts from orders payment columns before dropping them.
 DO $$
+DECLARE
+    v_has_unknown boolean := false;
 BEGIN
     IF (
         SELECT count(*) = 3
@@ -239,8 +241,9 @@ BEGIN
           AND table_name = 'orders'
           AND column_name IN ('payment_method', 'gateway_transaction_id', 'payment_metadata')
     ) THEN
-        EXECUTE 'SELECT 1 FROM public.orders WHERE payment_method IS NULL AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL) LIMIT 1';
-        IF FOUND THEN
+        EXECUTE 'SELECT EXISTS (SELECT 1 FROM public.orders WHERE payment_method IS NULL AND (gateway_transaction_id IS NOT NULL OR payment_metadata IS NOT NULL))'
+            INTO v_has_unknown;
+        IF v_has_unknown THEN
             RAISE LOG 'payment_hardening migration failed: reason=unknown_payment_method';
             RAISE EXCEPTION 'Cannot migrate historical payments with unknown payment method';
         END IF;
@@ -313,6 +316,7 @@ CREATE OR REPLACE FUNCTION "public"."checkout_bag"("p_order_id" "uuid", "p_sessi
     AS $$
 DECLARE
     v_status public.order_status;
+    v_discount_id uuid;
     v_sub numeric;
     v_disc numeric;
     v_ship numeric;
@@ -324,7 +328,7 @@ DECLARE
 BEGIN
     RAISE LOG 'checkout_bag: order=%, uid=%', p_order_id, auth.uid();
 
-    SELECT status INTO v_status
+    SELECT status, discount_id INTO v_status, v_discount_id
     FROM public.orders
     WHERE id = p_order_id AND (user_id = auth.uid() OR sid = p_session_id)
     FOR UPDATE;
@@ -345,6 +349,10 @@ BEGIN
         RAISE LOG 'checkout_bag failed: order=%, reason=empty_order', p_order_id;
         RAISE EXCEPTION 'Cannot checkout an empty order'
             USING ERRCODE = 'P0400';
+    END IF;
+
+    IF v_discount_id IS NOT NULL THEN
+        PERFORM 1 FROM public.discounts WHERE id = v_discount_id FOR UPDATE;
     END IF;
 
     PERFORM off.id FROM public.offers off
@@ -539,7 +547,12 @@ CREATE OR REPLACE FUNCTION "public"."decrement_discount_uses_on_order_cancel"() 
     AS $$
 BEGIN
     IF OLD.discount_restored_at IS NOT NULL
-       OR OLD.status IN ('cancelled'::public.order_status, 'refunded'::public.order_status) THEN
+       OR OLD.status IN (
+           'bag'::public.order_status,
+           'abandoned'::public.order_status,
+           'cancelled'::public.order_status,
+           'refunded'::public.order_status
+       ) THEN
         RETURN NEW;
     END IF;
 
@@ -806,6 +819,10 @@ BEGIN
         RETURN;
     END IF;
 
+    IF v_order.discount_id IS NOT NULL THEN
+        PERFORM 1 FROM public.discounts WHERE id = v_order.discount_id FOR UPDATE;
+    END IF;
+
     PERFORM off.id
     FROM public.offers off
     JOIN public.order_items oi ON oi.offer_id = off.id
@@ -950,11 +967,16 @@ DECLARE
     v_lease CONSTANT interval := interval '5 minutes';
     v_now CONSTANT timestamptz := clock_timestamp();
     v_max_attempts CONSTANT integer := GREATEST(1, COALESCE(p_max_attempts, 5));
+    v_swept record;
 BEGIN
-    WITH exhausted AS (
+    WITH already_sent AS (
         SELECT po.id
         FROM public.payment_outbox po
-        WHERE po.attempts >= v_max_attempts
+        JOIN public.notification_log nl
+          ON nl.dedupe_key = 'payment_confirmation:' || po.order_id::text
+         AND nl.status = 'sent'::public.notification_status
+        WHERE po.event_type = 'payment_receipt'
+          AND po.attempts >= v_max_attempts
           AND (
               po.status = 'pending'::public.outbox_status
               OR (
@@ -962,14 +984,39 @@ BEGIN
                   AND po.next_attempt_at <= v_now
               )
           )
-        FOR UPDATE SKIP LOCKED
+        FOR UPDATE OF po SKIP LOCKED
     )
     UPDATE public.payment_outbox po
-    SET status = 'failed'::public.outbox_status,
-        last_error = COALESCE(po.last_error, 'Outbox lease expired after max attempts (delivery status unknown)'),
+    SET status = 'sent'::public.outbox_status,
         processed_at = v_now
-    FROM exhausted
-    WHERE po.id = exhausted.id;
+    FROM already_sent
+    WHERE po.id = already_sent.id;
+
+    FOR v_swept IN
+        WITH exhausted AS (
+            SELECT po.id
+            FROM public.payment_outbox po
+            WHERE po.attempts >= v_max_attempts
+              AND (
+                  po.status = 'pending'::public.outbox_status
+                  OR (
+                      po.status = 'processing'::public.outbox_status
+                      AND po.next_attempt_at <= v_now
+                  )
+              )
+            FOR UPDATE SKIP LOCKED
+        )
+        UPDATE public.payment_outbox po
+        SET status = 'failed'::public.outbox_status,
+            last_error = COALESCE(po.last_error, 'Outbox lease expired after max attempts (delivery status unknown)'),
+            processed_at = v_now
+        FROM exhausted
+        WHERE po.id = exhausted.id
+        RETURNING po.id, po.order_id, po.event_type, po.attempts
+    LOOP
+        RAISE LOG 'claim_payment_outbox swept exhausted job: id=%, order=%, event=%, attempts=%',
+            v_swept.id, v_swept.order_id, v_swept.event_type, v_swept.attempts;
+    END LOOP;
 
     RETURN QUERY
     WITH due AS (
@@ -1243,6 +1290,7 @@ BEGIN
 
     UPDATE public.notification_log
     SET status = 'pending'::public.notification_status,
+        resend_reserved_at = NULL,
         send_lease_expires_at = v_now + make_interval(secs => GREATEST(10, COALESCE(p_lease_seconds, 120))),
         last_attempt_at = v_now,
         updated_at = v_now
