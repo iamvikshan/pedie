@@ -2,6 +2,9 @@ import { publicOrdersRowSchema, z } from "@schemas/supazod"
 
 export const paymentErrorResponseSchema = z.object({
   error: z.string().nullable().optional(),
+  code: z.string().nullable().optional(),
+  attemptId: z.string().nullable().optional(),
+  checkoutRequestId: z.string().nullable().optional(),
 })
 
 export const mpesaStkRequestSchema = z.object({

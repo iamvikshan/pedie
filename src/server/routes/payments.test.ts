@@ -76,6 +76,11 @@ describe("payment routes", () => {
       })),
       { Body: { stkCallback: null } },
       { Body: { stkCallback: { CheckoutRequestID: "ws_1" } } },
+      { Body: { stkCallback: { ResultCode: "0", CheckoutRequestID: "ws_1" } } },
+      { Body: { stkCallback: { ResultCode: 1.5, CheckoutRequestID: "ws_1" } } },
+      {
+        Body: { stkCallback: { ResultCode: null, CheckoutRequestID: "ws_1" } },
+      },
       {
         Body: {
           stkCallback: {

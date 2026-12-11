@@ -13,6 +13,7 @@ import type {
   PublicPaymentAttemptsRow,
 } from "@schemas/supazod"
 import {
+  assertMpesaRuntimeConfig,
   capturePayPalApiEffect,
   checkCaptureBinding,
   createPayPalCheckoutEffect,
@@ -1014,6 +1015,8 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
     Reflect.deleteProperty(process.env, "DARAJA_ENV")
     Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    const prevVercelEnv = process.env.VERCEL_ENV
+    process.env.VERCEL_ENV = "preview"
 
     try {
       const result = await handleMpesaCallback(new Headers(), successBody, {
@@ -1029,6 +1032,9 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       if (prevCallbackSecret === undefined)
         Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
       else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
     }
   })
 
@@ -1037,6 +1043,8 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
     Reflect.deleteProperty(process.env, "DARAJA_ENV")
     Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    const prevVercelEnv = process.env.VERCEL_ENV
+    process.env.VERCEL_ENV = "preview"
 
     let attempts = 0
     const settled: Array<{
@@ -1093,6 +1101,9 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       } else {
         process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
       }
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
     }
   })
 
@@ -1101,6 +1112,8 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
     Reflect.deleteProperty(process.env, "DARAJA_ENV")
     Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    const prevVercelEnv = process.env.VERCEL_ENV
+    process.env.VERCEL_ENV = "preview"
 
     try {
       const stringAmountBody: STKCallback = {
@@ -1167,6 +1180,9 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       } else {
         process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
       }
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
     }
   })
 
@@ -1258,13 +1274,29 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     ])
   })
 
-  test("initAttemptEffect maps PM001/PM002/PM003 to ConflictError, 22023 to BadRequestError, and P0002 to NotFoundError", async () => {
+  test("initAttemptEffect maps PM001/PM002/PM003 to ConflictError with distinct messages, 22023 to BadRequestError, and P0002 to NotFoundError", async () => {
     const cases = [
-      { code: "PM001", expectedTag: "ConflictError" },
-      { code: "PM002", expectedTag: "ConflictError" },
-      { code: "PM003", expectedTag: "ConflictError" },
-      { code: "22023", expectedTag: "BadRequestError" },
-      { code: "P0002", expectedTag: "NotFoundError" },
+      {
+        code: "PM001",
+        expectedTag: "ConflictError",
+        expectedMsg: "already in progress",
+      },
+      {
+        code: "PM002",
+        expectedTag: "ConflictError",
+        expectedMsg: "checkout session has expired",
+      },
+      {
+        code: "PM003",
+        expectedTag: "ConflictError",
+        expectedMsg: "already been paid or closed",
+      },
+      {
+        code: "22023",
+        expectedTag: "BadRequestError",
+        expectedMsg: "db error",
+      },
+      { code: "P0002", expectedTag: "NotFoundError", expectedMsg: undefined },
     ] as const
 
     for (const c of cases) {
@@ -1285,10 +1317,14 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
                 data: null,
                 error: { code: c.code, message: "db error" },
               }),
+            initiateSTKPush: () => Promise.reject(new Error("unused")),
           }),
         ),
       )
       expect(err._tag).toBe(c.expectedTag)
+      if (c.expectedMsg && "message" in err) {
+        expect(err.message).toContain(c.expectedMsg)
+      }
     }
   })
 
@@ -1326,6 +1362,8 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
     Reflect.deleteProperty(process.env, "DARAJA_ENV")
     Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    const prevVercelEnv = process.env.VERCEL_ENV
+    process.env.VERCEL_ENV = "preview"
 
     const failBody: STKCallback = {
       Body: {
@@ -1368,6 +1406,9 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       if (prevCallbackSecret === undefined)
         Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
       else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
     }
   })
 
@@ -1535,6 +1576,520 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
       if (prevVercelEnv === undefined)
         Reflect.deleteProperty(process.env, "VERCEL_ENV")
       else process.env.VERCEL_ENV = prevVercelEnv
+    }
+  })
+})
+
+describe("Batch 3C M-Pesa reconciliation, config validation, and callback hardening", () => {
+  test("CuDvh: initiateMpesaStkEffect fails with PAYMENT_RECONCILIATION_REQUIRED when all 3 completePaymentAttempt writes fail, and recovers on retry", async () => {
+    // 1) Pre-commit / all 3 writes fail -> SupabaseQueryError with PAYMENT_RECONCILIATION_REQUIRED
+    let attempts = 0
+    const err = await Effect.runPromise(
+      Effect.flip(
+        initiateMpesaStkEffect("0712345678", ORDER_ID, {
+          mpesaEnabled: true,
+          rateLimiter: allowRateLimit,
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: null }),
+          fetchOrderRow: () =>
+            Promise.resolve({
+              data: makeOrderRow({ user_id: USER_ID }),
+              error: null,
+            }),
+          initPaymentAttempt: () =>
+            Promise.resolve({ data: ATTEMPT_ID, error: null }),
+          initiateSTKPush: () =>
+            Promise.resolve({
+              MerchantRequestID: "MR-REC-1",
+              CheckoutRequestID: "ws_CO_REC_1",
+              ResponseCode: "0",
+              ResponseDescription: "Success",
+              CustomerMessage: "Success",
+            }),
+          completePaymentAttempt: () => {
+            attempts += 1
+            return Promise.resolve({
+              error: { code: "40001", message: "db write lost" },
+            })
+          },
+        }),
+      ),
+    )
+
+    expect(attempts).toBe(3)
+    expect(err._tag).toBe("SupabaseQueryError")
+    if (err._tag === "SupabaseQueryError") {
+      expect(err.code).toBe("PAYMENT_RECONCILIATION_REQUIRED")
+      expect(err.context?.attemptId).toBe(ATTEMPT_ID)
+      expect(err.context?.checkoutRequestId).toBe("ws_CO_REC_1")
+    }
+
+    // 2) Committed-but-lost-response -> 2nd idempotent retry succeeds
+    let retryCount = 0
+    const ok = await Effect.runPromise(
+      initiateMpesaStkEffect("0712345678", ORDER_ID, {
+        mpesaEnabled: true,
+        rateLimiter: allowRateLimit,
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: null }),
+        fetchOrderRow: () =>
+          Promise.resolve({
+            data: makeOrderRow({ user_id: USER_ID }),
+            error: null,
+          }),
+        initPaymentAttempt: () =>
+          Promise.resolve({ data: ATTEMPT_ID, error: null }),
+        initiateSTKPush: () =>
+          Promise.resolve({
+            MerchantRequestID: "MR-REC-2",
+            CheckoutRequestID: "ws_CO_REC_2",
+            ResponseCode: "0",
+            ResponseDescription: "Success",
+            CustomerMessage: "Success",
+          }),
+        completePaymentAttempt: () => {
+          retryCount += 1
+          if (retryCount === 1) {
+            return Promise.resolve({
+              error: { code: "57P01", message: "connection dropped" },
+            })
+          }
+          return Promise.resolve({ error: null })
+        },
+      }),
+    )
+
+    expect(retryCount).toBe(2)
+    expect(ok.CheckoutRequestID).toBe("ws_CO_REC_2")
+  })
+
+  test("CuDvm: assertMpesaRuntimeConfig validates credentials, shortcode, API URL, HTTPS callback URL, and prod callback ingress before initAttempt", async () => {
+    const keys = [
+      "VERCEL_ENV",
+      "DARAJA_ENV",
+      "MPESA_CONSUMER_KEY",
+      "MPESA_CONSUMER_SECRET",
+      "MPESA_SHORTCODE",
+      "MPESA_PASSKEY",
+      "MPESA_API_URL",
+      "MPESA_CALLBACK_URL",
+      "MPESA_CALLBACK_SECRET",
+    ] as const
+    const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]))
+
+    const restore = () => {
+      for (const k of keys) {
+        const v = saved[k]
+        if (v === undefined) Reflect.deleteProperty(process.env, k)
+        else process.env[k] = v
+      }
+    }
+
+    try {
+      // Valid production config
+      process.env.VERCEL_ENV = "production"
+      process.env.DARAJA_ENV = "production"
+      process.env.MPESA_CONSUMER_KEY = "key"
+      process.env.MPESA_CONSUMER_SECRET = "secret"
+      process.env.MPESA_SHORTCODE = "600999"
+      process.env.MPESA_PASSKEY = "passkey"
+      process.env.MPESA_API_URL = "https://api.safaricom.co.ke"
+      process.env.MPESA_CALLBACK_URL =
+        "https://pedie.tech/api/payments/mpesa/callback"
+      Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      expect(assertMpesaRuntimeConfig()).toEqual({ ok: true })
+
+      // Rejects sandbox shortcode 174379 in prod
+      process.env.MPESA_SHORTCODE = "174379"
+      expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      process.env.MPESA_SHORTCODE = "600999"
+
+      // Rejects sandbox API URL in prod
+      process.env.MPESA_API_URL = "https://sandbox.safaricom.co.ke"
+      expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      process.env.MPESA_API_URL = "https://api.safaricom.co.ke"
+
+      // Rejects non-HTTPS or private callback URL
+      process.env.MPESA_CALLBACK_URL =
+        "http://pedie.tech/api/payments/mpesa/callback"
+      expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      process.env.MPESA_CALLBACK_URL =
+        "https://127.0.0.1/api/payments/mpesa/callback"
+      expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      process.env.MPESA_CALLBACK_URL =
+        "https://pedie.tech/api/payments/mpesa/callback"
+
+      // Rejects prod without DARAJA_ENV=production or MPESA_CALLBACK_SECRET
+      Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      process.env.MPESA_CALLBACK_SECRET = "cb-secret"
+      expect(assertMpesaRuntimeConfig()).toEqual({ ok: true })
+
+      // initiateMpesaStkEffect fails with ServiceUnavailableError before initAttemptEffect
+      Reflect.deleteProperty(process.env, "MPESA_PASSKEY")
+      let initCalled = false
+      const err = await Effect.runPromise(
+        Effect.flip(
+          initiateMpesaStkEffect("0712345678", ORDER_ID, {
+            mpesaEnabled: true,
+            validateMpesaConfig: true,
+            rateLimiter: allowRateLimit,
+            resolveOrderCaller: () =>
+              Promise.resolve({ userId: USER_ID, sessionId: null }),
+            fetchOrderRow: () =>
+              Promise.resolve({
+                data: makeOrderRow({ user_id: USER_ID }),
+                error: null,
+              }),
+            initPaymentAttempt: () => {
+              initCalled = true
+              return Promise.resolve({ data: ATTEMPT_ID, error: null })
+            },
+          }),
+        ),
+      )
+      expect(err._tag).toBe("ServiceUnavailableError")
+      expect(initCalled).toBe(false)
+    } finally {
+      restore()
+    }
+  })
+
+  test("CuDvE & BL5xZ: parseCallback rejects hex/negative/non-integer Amount and quarantines ResultCode 0 without failing", async () => {
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    const prevVercelEnv = process.env.VERCEL_ENV
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    process.env.VERCEL_ENV = "preview"
+
+    try {
+      for (const badAmount of [
+        "0x1194",
+        -4500,
+        4500.5,
+        Number.MAX_SAFE_INTEGER + 1,
+      ]) {
+        const body: STKCallback = {
+          Body: {
+            stkCallback: {
+              MerchantRequestID: "mr-bad-amt",
+              CheckoutRequestID: "ws_CO_BAD_AMT",
+              ResultCode: 0,
+              ResultDesc: "Success",
+              CallbackMetadata: {
+                Item: [{ Name: "Amount", Value: badAmount }],
+              },
+            },
+          },
+        }
+        expect(parseCallback(body).amount).toBeUndefined()
+        expect(
+          parseCallback({
+            Body: {
+              stkCallback: {
+                MerchantRequestID: "mr-dec",
+                CheckoutRequestID: "ws_CO_DEC",
+                ResultCode: 0,
+                ResultDesc: "Success",
+                CallbackMetadata: {
+                  Item: [{ Name: "Amount", Value: "4500.00" }],
+                },
+              },
+            },
+          }).amount,
+        ).toBe(4500)
+
+        const settled: Array<{
+          collectedAmount: number | undefined
+          forceQuarantine: boolean | undefined
+        }> = []
+        const ack = await handleMpesaCallback(new Headers(), body, {
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({ id: ORDER_ID, amount_due_now: 4500 }),
+            ),
+          settlePaymentAttempt: input => {
+            settled.push({
+              collectedAmount: input.collectedAmount,
+              forceQuarantine: input.forceQuarantine,
+            })
+            return Promise.resolve(null)
+          },
+        })
+        expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+        expect(settled).toEqual([
+          { collectedAmount: undefined, forceQuarantine: true },
+        ])
+      }
+    } finally {
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined)
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
+    }
+  })
+
+  test("BL5xZ: handleMpesaCallback covers parameterized failure codes (1032, 1037, 2001, 1), unmatched decline, terminal short-circuit, missing attempt, and exhausted retries", async () => {
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    const prevVercelEnv = process.env.VERCEL_ENV
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    process.env.VERCEL_ENV = "preview"
+
+    try {
+      // 1) Parameterized failure codes call failPaymentAttempt
+      for (const code of [1032, 1037, 2001, 1]) {
+        const failedIds: string[] = []
+        const ack = await handleMpesaCallback(
+          new Headers(),
+          {
+            Body: {
+              stkCallback: {
+                MerchantRequestID: `mr-${code}`,
+                CheckoutRequestID: `ws_CO_${code}`,
+                ResultCode: code,
+                ResultDesc: `Daraja code ${code}`,
+              },
+            },
+          },
+          {
+            getOrderByPaymentRef: () =>
+              Promise.resolve(
+                makeOrderRow({ id: ORDER_ID, status: "payment_due" }),
+              ),
+            findOpenMpesaAttempt: () => Promise.resolve(ATTEMPT_ID),
+            failPaymentAttempt: id => {
+              failedIds.push(id)
+              return Promise.resolve({ error: null })
+            },
+            sleep: () => Promise.resolve(),
+          },
+        )
+        expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+        expect(failedIds).toEqual([ATTEMPT_ID])
+      }
+
+      // 2) Unmatched failed callback does not record unmatched or fail
+      let unmatchedRecorded = false
+      const unmatchedAck = await handleMpesaCallback(
+        new Headers(),
+        {
+          Body: {
+            stkCallback: {
+              MerchantRequestID: "mr-unmatched-fail",
+              CheckoutRequestID: "ws_CO_UNMATCHED_FAIL",
+              ResultCode: 1032,
+              ResultDesc: "Cancelled",
+            },
+          },
+        },
+        {
+          getOrderByPaymentRef: () => Promise.resolve(null),
+          sleep: () => Promise.resolve(),
+          recordUnmatchedCallback: () => {
+            unmatchedRecorded = true
+            return Promise.resolve()
+          },
+        },
+      )
+      expect(unmatchedAck).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+      expect(unmatchedRecorded).toBe(false)
+
+      // 3) Terminal states short-circuit without touching attempts
+      for (const status of [
+        "processing",
+        "paid_refund_required",
+        "cancelled",
+        "refunded",
+      ] as const) {
+        let lookedUpAttempt = false
+        const ack = await handleMpesaCallback(
+          new Headers(),
+          {
+            Body: {
+              stkCallback: {
+                MerchantRequestID: "mr-term",
+                CheckoutRequestID: "ws_CO_TERM",
+                ResultCode: 1032,
+                ResultDesc: "Cancelled",
+              },
+            },
+          },
+          {
+            getOrderByPaymentRef: () =>
+              Promise.resolve(makeOrderRow({ id: ORDER_ID, status })),
+            findOpenMpesaAttempt: () => {
+              lookedUpAttempt = true
+              return Promise.resolve(ATTEMPT_ID)
+            },
+          },
+        )
+        expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+        expect(lookedUpAttempt).toBe(false)
+      }
+
+      // 4) No open attempt found -> acknowledges without calling failPaymentAttempt
+      let failCalled = false
+      const noOpenAck = await handleMpesaCallback(
+        new Headers(),
+        {
+          Body: {
+            stkCallback: {
+              MerchantRequestID: "mr-dup",
+              CheckoutRequestID: "ws_CO_DUP",
+              ResultCode: 1032,
+              ResultDesc: "Cancelled",
+            },
+          },
+        },
+        {
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({ id: ORDER_ID, status: "payment_due" }),
+            ),
+          findOpenMpesaAttempt: () => Promise.resolve(null),
+          failPaymentAttempt: () => {
+            failCalled = true
+            return Promise.resolve({ error: null })
+          },
+        },
+      )
+      expect(noOpenAck).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+      expect(failCalled).toBe(false)
+
+      // 5) Exhausted failPaymentAttempt retries -> throws error with [150, 300] backoff
+      const delays: number[] = []
+      let errCalls = 0
+      const err = await handleMpesaCallback(
+        new Headers(),
+        {
+          Body: {
+            stkCallback: {
+              MerchantRequestID: "mr-err",
+              CheckoutRequestID: "ws_CO_ERR",
+              ResultCode: 1037,
+              ResultDesc: "Timeout",
+            },
+          },
+        },
+        {
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({ id: ORDER_ID, status: "payment_due" }),
+            ),
+          findOpenMpesaAttempt: () => Promise.resolve(ATTEMPT_ID),
+          failPaymentAttempt: () => {
+            errCalls += 1
+            return Promise.resolve({
+              error: { code: "40001", message: "fail attempt exhausted" },
+            })
+          },
+          sleep: ms => {
+            delays.push(ms)
+            return Promise.resolve()
+          },
+        },
+      ).catch((e: unknown) => e)
+      expect(errCalls).toBe(3)
+      expect(delays).toEqual([150, 300])
+      expect(err).toEqual(new Error("fail attempt exhausted"))
+    } finally {
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined)
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
+    }
+  })
+
+  test("BL5xZ: default failMpesaAttemptForCallback filters payment_attempts by order_id, gateway_tx_id, and open statuses", async () => {
+    const prevDarajaEnv = process.env.DARAJA_ENV
+    const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
+    const prevVercelEnv = process.env.VERCEL_ENV
+    const prevSecretKey = process.env.SUPABASE_SECRET_KEY
+    Reflect.deleteProperty(process.env, "DARAJA_ENV")
+    Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+    process.env.VERCEL_ENV = "preview"
+    process.env.SUPABASE_SECRET_KEY ??= "test-key"
+
+    const seenUrls: string[] = []
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        (input: string | URL | Request) => {
+          const url =
+            typeof input === "string"
+              ? input
+              : input instanceof URL
+                ? input.href
+                : input.url
+          seenUrls.push(url)
+          if (url.includes("/rest/v1/payment_attempts")) {
+            return Promise.resolve(Response.json([{ id: ATTEMPT_ID }]))
+          }
+          if (url.includes("/rest/v1/rpc/fail_payment_attempt")) {
+            return Promise.resolve(Response.json(null))
+          }
+          return Promise.resolve(Response.json(null))
+        },
+        { preconnect: () => {} },
+      ),
+    )
+
+    try {
+      const ack = await handleMpesaCallback(
+        new Headers(),
+        {
+          Body: {
+            stkCallback: {
+              MerchantRequestID: "mr-default-q",
+              CheckoutRequestID: "ws_CO_DEFAULT_Q",
+              ResultCode: 1032,
+              ResultDesc: "Cancelled",
+            },
+          },
+        },
+        {
+          getOrderByPaymentRef: () =>
+            Promise.resolve(
+              makeOrderRow({ id: ORDER_ID, status: "payment_due" }),
+            ),
+        },
+      )
+      expect(ack).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+      const attemptQueryUrl = seenUrls.find(u =>
+        u.includes("/rest/v1/payment_attempts"),
+      )
+      expect(attemptQueryUrl).toBeDefined()
+      expect(attemptQueryUrl).toContain(`order_id=eq.${ORDER_ID}`)
+      expect(attemptQueryUrl).toContain("gateway_tx_id=eq.ws_CO_DEFAULT_Q")
+      expect(attemptQueryUrl).toContain("status=in.")
+      expect(attemptQueryUrl).toContain("initiated")
+      expect(attemptQueryUrl).toContain("pending_gateway")
+    } finally {
+      fetchSpy.mockRestore()
+      if (prevDarajaEnv === undefined)
+        Reflect.deleteProperty(process.env, "DARAJA_ENV")
+      else process.env.DARAJA_ENV = prevDarajaEnv
+      if (prevCallbackSecret === undefined)
+        Reflect.deleteProperty(process.env, "MPESA_CALLBACK_SECRET")
+      else process.env.MPESA_CALLBACK_SECRET = prevCallbackSecret
+      if (prevVercelEnv === undefined)
+        Reflect.deleteProperty(process.env, "VERCEL_ENV")
+      else process.env.VERCEL_ENV = prevVercelEnv
+      if (prevSecretKey === undefined)
+        Reflect.deleteProperty(process.env, "SUPABASE_SECRET_KEY")
+      else process.env.SUPABASE_SECRET_KEY = prevSecretKey
     }
   })
 })

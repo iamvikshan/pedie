@@ -99,8 +99,12 @@ function errorToHttp(err: AppError) {
     case "ServiceUnavailableError":
       return { status: 503 as const, message: err.message }
     // ValidationError is strictly for DB/RPC output schema parsing; client input is handled by validationDefaultHook.
-    case "ValidationError":
     case "SupabaseQueryError":
+      if (err.code === "PAYMENT_RECONCILIATION_REQUIRED") {
+        return { status: 500 as const, message: err.message }
+      }
+      return { status: 500 as const, message: "Internal server error" }
+    case "ValidationError":
     case "SupabaseRPCError":
       return { status: 500 as const, message: "Internal server error" }
   }
@@ -140,6 +144,18 @@ export async function runEffectOrThrow<T>(
     if (err._tag === "RateLimitError" && err.retryAfterSeconds !== undefined) {
       payload.retryAfterSeconds = err.retryAfterSeconds
       headers["Retry-After"] = String(err.retryAfterSeconds)
+    }
+    if (
+      err._tag === "SupabaseQueryError" &&
+      err.code === "PAYMENT_RECONCILIATION_REQUIRED"
+    ) {
+      payload.code = err.code
+      if (typeof err.context?.attemptId === "string") {
+        payload.attemptId = err.context.attemptId
+      }
+      if (typeof err.context?.checkoutRequestId === "string") {
+        payload.checkoutRequestId = err.context.checkoutRequestId
+      }
     }
     throw new HTTPException(mapped.status, {
       res: Response.json(payload, { status: mapped.status, headers }),

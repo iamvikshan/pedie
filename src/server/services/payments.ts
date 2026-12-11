@@ -1,4 +1,9 @@
-import { MPESA_ENABLED, PAYPAL_API_URL, PAYPAL_ENABLED } from "@/config"
+import {
+  MPESA_API_URL,
+  MPESA_ENABLED,
+  PAYPAL_API_URL,
+  PAYPAL_ENABLED,
+} from "@/config"
 import { resolveServerEnvironment } from "@/config/environment"
 import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
 import type { Database, Json } from "@app-types/supabase"
@@ -135,6 +140,7 @@ export type PaymentServiceDeps = {
   }) => Promise<void>
   rateLimiter?: { limit: (key: string) => Promise<{ success: boolean }> }
   mpesaEnabled?: boolean
+  validateMpesaConfig?: boolean
   paypalEnabled?: boolean
 }
 
@@ -618,15 +624,15 @@ function initAttemptEffect(
           if (code === "PM002") {
             return Effect.fail(
               new ConflictError({
-                message: "This order has already been paid or closed.",
+                message:
+                  "This checkout session has expired. Please start a new checkout.",
               }),
             )
           }
           if (code === "PM003") {
             return Effect.fail(
               new ConflictError({
-                message:
-                  "This checkout session has expired. Please start a new checkout.",
+                message: "This order has already been paid or closed.",
               }),
             )
           }
@@ -1012,6 +1018,116 @@ export function capturePayPalApiEffect(
   })
 }
 
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "")
+  if (
+    lower === "localhost" ||
+    lower === "127.0.0.1" ||
+    lower === "::1" ||
+    lower === "0.0.0.0" ||
+    lower.endsWith(".local")
+  ) {
+    return true
+  }
+  if (lower.startsWith("10.") || lower.startsWith("192.168.")) return true
+  const m = /^172\.(\d+)\./.exec(lower)
+  if (m) {
+    const second = Number(m[1])
+    if (second >= 16 && second <= 31) return true
+  }
+  return false
+}
+
+function validateMpesaApiUrl(isProd: boolean): string | null {
+  const envUrl = process.env.MPESA_API_URL?.trim()
+  const rawApiUrl = envUrl && envUrl.length > 0 ? envUrl : MPESA_API_URL
+  try {
+    const parsed = new URL(rawApiUrl)
+    if (parsed.protocol !== "https:") {
+      return "MPESA_API_URL must use HTTPS"
+    }
+    const host = parsed.hostname.toLowerCase()
+    if (isProd && host === "sandbox.safaricom.co.ke") {
+      return "MPESA_API_URL cannot point to sandbox in production"
+    }
+    if (!isProd && host === "api.safaricom.co.ke") {
+      return "MPESA_API_URL cannot point to production outside production"
+    }
+    return null
+  } catch (error) {
+    // INTENTIONAL: malformed URL string is surfaced as a config validation failure
+    console.warn("Invalid MPESA_API_URL", { error })
+    return "MPESA_API_URL is not a valid URL"
+  }
+}
+
+function validateMpesaCallbackUrl(): string | null {
+  const rawCallbackUrl = process.env.MPESA_CALLBACK_URL?.trim()
+  if (!rawCallbackUrl) return "MPESA_CALLBACK_URL is missing"
+  try {
+    const parsed = new URL(rawCallbackUrl)
+    if (parsed.protocol !== "https:") {
+      return "MPESA_CALLBACK_URL must use HTTPS"
+    }
+    if (isPrivateOrLocalHostname(parsed.hostname)) {
+      return "MPESA_CALLBACK_URL must be a public hostname"
+    }
+    return null
+  } catch (error) {
+    // INTENTIONAL: malformed URL string is surfaced as a config validation failure
+    console.warn("Invalid MPESA_CALLBACK_URL", { error })
+    return "MPESA_CALLBACK_URL is not a valid URL"
+  }
+}
+
+function validateMpesaCredentials(isProd: boolean): string | null {
+  const key = process.env.MPESA_CONSUMER_KEY?.trim()
+  const secret = process.env.MPESA_CONSUMER_SECRET?.trim()
+  const shortcode = process.env.MPESA_SHORTCODE?.trim()
+  const passkey = process.env.MPESA_PASSKEY?.trim()
+
+  if (!key || !secret || !passkey || !shortcode) {
+    return "M-Pesa credentials/shortcode/passkey must be nonblank"
+  }
+  if (isProd && shortcode === "174379") {
+    return "Sandbox shortcode 174379 cannot be used in production"
+  }
+  return null
+}
+
+export function assertMpesaRuntimeConfig():
+  | { ok: true }
+  | { ok: false; reason: string } {
+  const appEnv = resolveServerEnvironment(
+    process.env.VERCEL_ENV,
+    process.env.NODE_ENV,
+  )
+  const isProd =
+    appEnv === "production" || process.env.DARAJA_ENV === "production"
+  const credError = validateMpesaCredentials(isProd)
+  if (credError) return { ok: false, reason: credError }
+
+  const apiUrlError = validateMpesaApiUrl(isProd)
+  if (apiUrlError) return { ok: false, reason: apiUrlError }
+
+  const callbackUrlError = validateMpesaCallbackUrl()
+  if (callbackUrlError) return { ok: false, reason: callbackUrlError }
+
+  if (
+    appEnv === "production" &&
+    process.env.DARAJA_ENV !== "production" &&
+    !process.env.MPESA_CALLBACK_SECRET?.trim()
+  ) {
+    return {
+      ok: false,
+      reason:
+        "Production callbacks require DARAJA_ENV=production or MPESA_CALLBACK_SECRET",
+    }
+  }
+
+  return { ok: true }
+}
+
 export function initiateMpesaStkEffect(
   phone: string,
   orderId: string,
@@ -1093,6 +1209,22 @@ export function initiateMpesaStkEffect(
       )
     }
 
+    if (!deps.initiateSTKPush || deps.validateMpesaConfig) {
+      const configCheck = assertMpesaRuntimeConfig()
+      if (!configCheck.ok) {
+        console.error("[CONFIG] M-Pesa runtime configuration invalid", {
+          reason: configCheck.reason,
+          orderId,
+        })
+        return yield* Effect.fail(
+          new ServiceUnavailableError({
+            message:
+              "M-Pesa payments are temporarily unavailable. Please use PayPal.",
+          }),
+        )
+      }
+    }
+
     const attemptId = yield* initAttemptEffect(deps, {
       p_order_id: orderId,
       p_method: "mpesa",
@@ -1139,10 +1271,19 @@ export function initiateMpesaStkEffect(
           error: persistError,
         },
       )
-      return {
-        ...result,
-        _warning: "Payment initiated but order state persistence failed",
-      }
+      return yield* Effect.fail(
+        new SupabaseQueryError({
+          table: "payment_attempts",
+          code: "PAYMENT_RECONCILIATION_REQUIRED",
+          message:
+            "Payment prompt sent, but saving the transaction reference failed. Do not retry payment; check status or contact support.",
+          context: {
+            attemptId,
+            checkoutRequestId: result.CheckoutRequestID,
+            underlyingError: persistError,
+          },
+        }),
+      )
     }
 
     return result

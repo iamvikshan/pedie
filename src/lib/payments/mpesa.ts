@@ -1,4 +1,5 @@
 import { config } from "@/config"
+import { resolveServerEnvironment } from "@/config/environment"
 
 /** Format phone for Daraja (254XXXXXXXXX) */
 export function formatPhoneForDaraja(phone: string): string {
@@ -69,16 +70,36 @@ export type STKPushResponse = {
   CustomerMessage: string
 }
 
+function resolveMpesaShortcodeAndPasskey(): {
+  shortcode: string
+  passkey: string
+} {
+  const isProd =
+    resolveServerEnvironment(process.env.VERCEL_ENV, process.env.NODE_ENV) ===
+      "production" || process.env.DARAJA_ENV === "production"
+  const rawShortcode = process.env.MPESA_SHORTCODE?.trim() ?? ""
+  const rawPasskey = process.env.MPESA_PASSKEY?.trim() ?? ""
+  if (isProd) {
+    if (!rawShortcode || rawShortcode === "174379") {
+      throw new Error("MPESA_SHORTCODE must be configured for production")
+    }
+    if (!rawPasskey) {
+      throw new Error("MPESA_PASSKEY must be configured for production")
+    }
+    return { shortcode: rawShortcode, passkey: rawPasskey }
+  }
+  return {
+    shortcode: rawShortcode || "174379",
+    passkey: rawPasskey,
+  }
+}
+
 /** Initiate STK Push */
 export async function initiateSTKPush(
   req: STKPushRequest,
 ): Promise<STKPushResponse> {
   const token = await getOAuthToken()
-  let shortcode = "174379"
-  if (process.env.MPESA_SHORTCODE) {
-    shortcode = process.env.MPESA_SHORTCODE
-  }
-  const passkey = process.env.MPESA_PASSKEY ?? ""
+  const { shortcode, passkey } = resolveMpesaShortcodeAndPasskey()
   const callbackUrl = process.env.MPESA_CALLBACK_URL
   if (!callbackUrl) {
     throw new Error("MPESA_CALLBACK_URL is required")
@@ -146,6 +167,23 @@ export type ParsedSTKCallback = {
   phoneNumber: string | undefined
 }
 
+function parseMpesaCallbackAmount(
+  rawAmount: string | number | undefined,
+): number | undefined {
+  if (typeof rawAmount === "number") {
+    return Number.isSafeInteger(rawAmount) && rawAmount >= 0
+      ? rawAmount
+      : undefined
+  }
+  if (typeof rawAmount === "string") {
+    const trimmed = rawAmount.trim()
+    if (!/^\d+(?:\.0+)?$/.test(trimmed)) return undefined
+    const parsed = Number(trimmed)
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : undefined
+  }
+  return undefined
+}
+
 /** Parse callback from Safaricom */
 export function parseCallback(body: STKCallback): ParsedSTKCallback {
   const cb = body.Body.stkCallback
@@ -160,13 +198,7 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
     }
   }
 
-  const rawAmount = metadata.Amount
-  const parsedAmount =
-    typeof rawAmount === "number"
-      ? rawAmount
-      : typeof rawAmount === "string" && rawAmount.trim() !== ""
-        ? Number(rawAmount)
-        : undefined
+  const parsedAmount = parseMpesaCallbackAmount(metadata.Amount)
 
   return {
     success,
@@ -174,10 +206,7 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
     checkoutRequestId: cb.CheckoutRequestID,
     resultCode: cb.ResultCode,
     resultDesc: cb.ResultDesc,
-    amount:
-      parsedAmount !== undefined && Number.isFinite(parsedAmount)
-        ? parsedAmount
-        : undefined,
+    amount: parsedAmount,
     mpesaReceiptNumber:
       metadata.MpesaReceiptNumber != null &&
       String(metadata.MpesaReceiptNumber).trim() !== ""
@@ -206,11 +235,7 @@ export async function querySTKStatus(
   checkoutRequestId: string,
 ): Promise<STKQueryResponse> {
   const token = await getOAuthToken()
-  let shortcode = "174379"
-  if (process.env.MPESA_SHORTCODE) {
-    shortcode = process.env.MPESA_SHORTCODE
-  }
-  const passkey = process.env.MPESA_PASSKEY ?? ""
+  const { shortcode, passkey } = resolveMpesaShortcodeAndPasskey()
   const timestamp = getTimestamp()
   const password = generatePassword(shortcode, passkey, timestamp)
 

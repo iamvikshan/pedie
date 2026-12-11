@@ -120,7 +120,13 @@ function isValidMpesaCallbackPayload(rawBody: unknown): rawBody is STKCallback {
     return false
   }
   const { stkCallback: stk } = body
-  if (!stk || typeof stk !== "object" || !("ResultCode" in stk)) {
+  if (
+    !stk ||
+    typeof stk !== "object" ||
+    !("ResultCode" in stk) ||
+    typeof stk.ResultCode !== "number" ||
+    !Number.isInteger(stk.ResultCode)
+  ) {
     return false
   }
   return (
