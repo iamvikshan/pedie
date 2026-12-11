@@ -128,7 +128,7 @@ export type STKCallback = {
       ResultCode: number
       ResultDesc: string
       CallbackMetadata?: {
-        Item: { Name: string; Value: string | number }[]
+        Item: { Name: string; Value?: string | number | null | undefined }[]
       }
     }
   }
@@ -154,7 +154,9 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
 
   if (cb.CallbackMetadata?.Item) {
     for (const item of cb.CallbackMetadata.Item) {
-      metadata[item.Name] = item.Value
+      if (item.Value !== undefined && item.Value !== null) {
+        metadata[item.Name] = item.Value
+      }
     }
   }
 

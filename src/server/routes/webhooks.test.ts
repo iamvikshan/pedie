@@ -215,4 +215,47 @@ describe("webhook routes", () => {
     expect(capturedRpcBodies[0]?.p_gateway_tx_id).toBe("PP-ORDER-VALID-1")
     expect(capturedRpcBodies[0]?.p_raw_payload).toEqual(webhookBody)
   })
+
+  test("POST /api/webhooks/paypal returns 502 when PayPal verification fails with non-2xx or invalid status", async () => {
+    process.env.PAYPAL_WEBHOOK_ID = "WH-ID-1"
+    process.env.PAYPAL_CLIENT_SECRET = "secret-123"
+    globalThis.fetch = Object.assign(
+      (input: string | URL | Request) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url
+        if (url.endsWith("/v1/oauth2/token")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ access_token: "tok-abc" }), {
+              status: 200,
+            }),
+          )
+        }
+        return Promise.resolve(new Response("rate limited", { status: 429 }))
+      },
+      { preconnect: originalFetch.preconnect },
+    )
+
+    const app = createApp()
+    const res = await app.request("/api/webhooks/paypal", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "paypal-transmission-sig": "sig-123",
+        "paypal-transmission-id": "tx-123",
+        "paypal-transmission-time": "2026-12-04T00:00:00Z",
+        "paypal-cert-url": "https://api.sandbox.paypal.com/v1/certs/CERT-1",
+        "paypal-auth-algo": "SHA256withRSA",
+      },
+      body: JSON.stringify({
+        id: "WH-123",
+        event_type: "PAYMENT.CAPTURE.COMPLETED",
+        resource: {},
+      }),
+    })
+    expect(res.status).toBe(502)
+  })
 })

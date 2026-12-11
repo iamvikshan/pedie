@@ -215,6 +215,7 @@ describe("publicReserveReceiptResendReturnsSchema", () => {
       "export const publicReserveReceiptResendReturnsSchema = z.array(",
       "  z.object({",
       "    allowed: z.boolean(),",
+      "    lease_token: z.string(),",
       "    reason: z.string(),",
       "    reservation_token: z.string(),",
       "    retry_after_seconds: z.number(),",
@@ -226,7 +227,8 @@ describe("publicReserveReceiptResendReturnsSchema", () => {
     expect(afterNumerics.src).toContain("retry_after_seconds: pgNumber(),")
 
     const afterUuids = coerceUuids(afterNumerics.src)
-    expect(afterUuids.count).toBe(2)
+    expect(afterUuids.count).toBe(3)
+    expect(afterUuids.src).toContain("lease_token: z.string().nullish(),")
     expect(afterUuids.src).toContain(
       "reservation_token: z.string().nullable(),",
     )
@@ -234,17 +236,41 @@ describe("publicReserveReceiptResendReturnsSchema", () => {
       "retry_after_seconds: pgNumber().nullable(),",
     )
 
-    // Re-running coerceNumerics on its own output is a no-op
+    // Re-running coerceNumerics / coerceUuids on its own output is a no-op
     expect(coerceNumerics(afterUuids.src).count).toBe(0)
+    expect(coerceUuids(afterUuids.src).count).toBe(0)
   })
 
-  test("accepts null reservation_token and retry_after_seconds on denied reservations", async () => {
+  test("still coerces reservation_token and retry_after_seconds when lease_token is absent", () => {
+    const legacy = [
+      "export const publicReserveReceiptResendReturnsSchema = z.array(",
+      "  z.object({",
+      "    allowed: z.boolean(),",
+      "    reason: z.string(),",
+      "    reservation_token: z.string(),",
+      "    retry_after_seconds: pgNumber(),",
+      "  })",
+      ");",
+    ].join("\n")
+
+    const afterUuids = coerceUuids(legacy)
+    expect(afterUuids.count).toBe(2)
+    expect(afterUuids.src).toContain(
+      "reservation_token: z.string().nullable(),",
+    )
+    expect(afterUuids.src).toContain(
+      "retry_after_seconds: pgNumber().nullable(),",
+    )
+  })
+
+  test("accepts null lease_token, reservation_token, and retry_after_seconds on denied reservations", async () => {
     const { publicReserveReceiptResendReturnsSchema } =
       await import("../../src/schemas/supazod")
     expect(
       publicReserveReceiptResendReturnsSchema.parse([
         {
           allowed: false,
+          lease_token: null,
           reason: "max_resends",
           reservation_token: null,
           retry_after_seconds: null,
@@ -253,10 +279,43 @@ describe("publicReserveReceiptResendReturnsSchema", () => {
     ).toEqual([
       {
         allowed: false,
+        lease_token: null,
         reason: "max_resends",
         reservation_token: null,
         retry_after_seconds: null,
       },
     ])
+  })
+})
+
+describe("nullable RPC return schemas", () => {
+  test("accepts null lease_expires_at when start_payment_outbox_attempt cannot start", async () => {
+    const { publicStartPaymentOutboxAttemptReturnsSchema } =
+      await import("../../src/schemas/supazod")
+    expect(
+      publicStartPaymentOutboxAttemptReturnsSchema.parse([
+        { started: false, attempts: 0, lease_expires_at: null },
+      ]),
+    ).toEqual([{ started: false, attempts: 0, lease_expires_at: null }])
+  })
+
+  test("accepts null lease_token when claim_notification_send refuses claim", async () => {
+    const { publicClaimNotificationSendReturnsSchema } =
+      await import("../../src/schemas/supazod")
+    expect(
+      publicClaimNotificationSendReturnsSchema.parse([
+        { claimed: false, lease_token: null },
+      ]),
+    ).toEqual([{ claimed: false, lease_token: null }])
+  })
+
+  test("accepts null source and source_url for public_offer_destination", async () => {
+    const { publicPublicOfferDestinationReturnsSchema } =
+      await import("../../src/schemas/supazod")
+    expect(
+      publicPublicOfferDestinationReturnsSchema.parse([
+        { source: null, source_url: null },
+      ]),
+    ).toEqual([{ source: null, source_url: null }])
   })
 })

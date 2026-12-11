@@ -28,13 +28,13 @@ describe("payment hardening migration", () => {
       "IF COALESCE(v_resend_count, 0) >= p_max_resends THEN",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;",
+      "RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz, NULL::uuid;",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;",
+      "RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz, NULL::uuid;",
     )
     expect(migration).toContain(
-      "RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at;",
+      "RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at, v_lease_token;",
     )
   })
 
@@ -166,6 +166,21 @@ describe("payment hardening migration", () => {
     )
     expect(migration).toContain(
       'CREATE OR REPLACE FUNCTION "public"."start_payment_outbox_attempt"',
+    )
+  })
+
+  test("batch 2 prerequisites: init_payment_attempt distinct SQLSTATEs, lease_token send coordination, and nullable unmatched receipt", () => {
+    expect(migration).toContain("USING ERRCODE = 'PM003'")
+    expect(migration).toContain("USING ERRCODE = 'PM002'")
+    expect(migration).toContain("USING ERRCODE = 'PM001'")
+    expect(migration).toContain("ADD COLUMN IF NOT EXISTS lease_token uuid")
+    expect(migration).toContain(
+      'RETURNS TABLE(\n    "claimed" boolean,\n    "lease_token" "uuid"\n)',
+    )
+    expect(migration).toContain("RETURN QUERY SELECT true, v_lease_token;")
+    expect(migration).toContain("RETURN QUERY SELECT false, NULL::uuid;")
+    expect(migration).not.toContain(
+      "COALESCE(p_receipt_number, p_checkout_request_id)",
     )
   })
 })

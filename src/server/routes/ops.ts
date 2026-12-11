@@ -1,7 +1,6 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
 import { revalidatePath, revalidateTag } from "next/cache"
 import {
-  BadRequestError,
   Effect,
   RateLimitError,
   ServiceUnavailableError,
@@ -143,9 +142,19 @@ const outboxDrainRoute = createRoute({
 })
 
 export function createOpsRoutes() {
-  return new OpenAPIHono({
+  const router = new OpenAPIHono({
     defaultHook: validationDefaultHook,
   })
+  router.use("/ops/outbox/drain", async (c, next) => {
+    if (c.req.method === "POST") {
+      const rawText = await c.req.text()
+      if (!rawText.trim()) {
+        c.req.bodyCache.json = {}
+      }
+    }
+    await next()
+  })
+  return router
     .openapi(newsletterRoute, async c => {
       const { email } = c.req.valid("json")
       const ip = extractClientIp(name => c.req.header(name))
@@ -217,34 +226,9 @@ export function createOpsRoutes() {
         ? authHeader.slice(7).trim()
         : undefined
       const provided = c.req.header("x-outbox-secret") ?? bearer
-      const rawText = await c.req.text()
+      const { limit = 10 } = c.req.valid("json")
 
       const program = Effect.gen(function* () {
-        let limit = 10
-        if (rawText.trim()) {
-          let parsedJson: unknown
-          try {
-            parsedJson = JSON.parse(rawText)
-          } catch (error) {
-            console.error({
-              error,
-              context: {
-                function: "outboxDrainRoute",
-                condition: "invalid JSON body",
-              },
-            })
-            return yield* Effect.fail(
-              new BadRequestError({ message: "Invalid request payload." }),
-            )
-          }
-          const validated = outboxDrainRequestSchema.safeParse(parsedJson)
-          if (!validated.success) {
-            return yield* Effect.fail(
-              new BadRequestError({ message: "Invalid request payload." }),
-            )
-          }
-          limit = validated.data.limit ?? 10
-        }
         if (!expected) {
           return yield* Effect.fail(
             new ServiceUnavailableError({

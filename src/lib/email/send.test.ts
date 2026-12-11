@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   claimPendingSlot,
+  EmailSendUncertainError,
   recordOutcome,
   type NotificationLogAdminClient,
 } from "./send"
@@ -13,7 +14,7 @@ function makeFakeAdmin(
     last_attempt_at: string | null
   } | null,
   claimedRows: { id: string }[] = [{ id: "log-1" }],
-  claimError: unknown = null,
+  claimError: { code: string; message: string } | null = null,
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
@@ -38,7 +39,7 @@ function makeFakeAdmin(
       }),
       upsert: values => {
         upserts.push(values)
-        return Promise.resolve({ error: null })
+        return Promise.resolve({ data: null, error: null })
       },
       update: values => {
         updates.push(values)
@@ -98,32 +99,65 @@ describe("send.ts resendReserved handling", () => {
     expect(upserts[0]).toHaveProperty("last_attempt_at")
   })
 
-  test("claimPendingSlot updates existing pending last_attempt_at when resendReserved is false", async () => {
-    const { admin, upserts } = makeFakeAdmin({
+  test("claimPendingSlot automatic path uses claim_notification_send and distinguishes sent vs declined lease", async () => {
+    const { admin } = makeFakeAdmin({
       id: "log-1",
       status: "pending",
-      resend_count: 1,
-      last_attempt_at: "2026-12-05T11:59:00.000Z",
+      resend_count: 0,
+      last_attempt_at: null,
     })
 
-    await claimPendingSlot(admin, {
+    const claimed = await claimPendingSlot(admin, {
       dedupeKey: "payment_confirmation:ord-1",
       kind: "payment_confirmation",
-      orderId: "ord-1",
+      orderId: "11111111-1111-4111-8111-111111111111",
       to: "buyer@example.com",
       force: false,
       resendReserved: false,
+      claimNotificationSend: () =>
+        Promise.resolve({ claimed: true, lease_token: "lease-abc" }),
     })
+    expect(claimed.claimed).toBe(true)
+    expect(claimed.leaseToken).toBe("lease-abc")
 
-    expect(upserts).toHaveLength(1)
-    expect(upserts[0]).toHaveProperty("last_attempt_at")
-    expect(upserts[0]).not.toMatchObject({
+    const { admin: sentAdmin } = makeFakeAdmin({
+      id: "log-1",
+      status: "sent",
+      resend_count: 0,
       last_attempt_at: "2026-12-05T11:59:00.000Z",
     })
+    const alreadySent = await claimPendingSlot(sentAdmin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "11111111-1111-4111-8111-111111111111",
+      to: "buyer@example.com",
+      force: false,
+      resendReserved: false,
+      claimNotificationSend: () =>
+        Promise.resolve({ claimed: false, lease_token: null }),
+    })
+    expect(alreadySent.claimed).toBe(false)
+    expect(alreadySent.leaseToken).toBeNull()
+
+    const declinedErr = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "11111111-1111-4111-8111-111111111111",
+      to: "buyer@example.com",
+      force: false,
+      resendReserved: false,
+      claimNotificationSend: () =>
+        Promise.resolve({ claimed: false, lease_token: null }),
+    }).catch((err: unknown) => err)
+    expect(declinedErr).toEqual(
+      new Error(
+        "Notification send lease declined for payment_confirmation:ord-1",
+      ),
+    )
   })
 
   test.each([true, false])(
-    "recordOutcome completes only a successful reserved resend (succeeded=%s)",
+    "recordOutcome completes only a successful reserved resend and clears lease (succeeded=%s)",
     async succeeded => {
       const { admin, updates, filters } = makeFakeAdmin(null)
 
@@ -143,29 +177,84 @@ describe("send.ts resendReserved handling", () => {
         },
         force: true,
         reservationToken: token,
+        leaseToken: "lease-1",
       })
 
       expect(updates).toHaveLength(1)
       expect(updates[0]).not.toHaveProperty("resend_count")
-      expect(filters[0]).toEqual(["dedupe_key", "payment_confirmation:ord-1"])
+      expect(updates[0]).not.toHaveProperty("last_attempt_at")
+      expect(filters).toEqual([
+        ["dedupe_key", "payment_confirmation:ord-1"],
+        ["resend_reserved_at", token],
+        ["lease_token", "lease-1"],
+      ])
       if (succeeded) {
-        expect(filters).toHaveLength(2)
-        expect(filters[1]).toEqual(["resend_reserved_at", token])
         expect(updates[0]).toMatchObject({
           status: "sent",
           resend_reserved_at: null,
+          send_lease_expires_at: null,
+          lease_token: null,
         })
       } else {
-        expect(filters).toHaveLength(2)
-        expect(filters[1]).toEqual(["resend_reserved_at", token])
         expect(updates[0]).not.toHaveProperty("resend_reserved_at")
         expect(updates[0]).toMatchObject({
           status: "failed",
           last_error: "Resend down",
+          send_lease_expires_at: null,
+          lease_token: null,
         })
       }
     },
   )
+
+  test("recordOutcome throws lease_lost when 0 rows match a leased update", async () => {
+    const { admin } = makeFakeAdmin(null, [])
+
+    const err = await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      succeeded: true,
+      finishedAt: "2026-12-05T12:00:00.000Z",
+      messageId: "msg-1",
+      lastError: null,
+      attemptsUsed: 1,
+      existing: null,
+      force: false,
+      reservationToken: null,
+      leaseToken: "lease-expired",
+      sleep: () => Promise.resolve(),
+    }).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(EmailSendUncertainError)
+    if (err instanceof EmailSendUncertainError) {
+      expect(err.code).toBe("lease_lost")
+    }
+  })
+
+  test("recordOutcome retries DB write error and throws record_outcome_failed", async () => {
+    const { admin } = makeFakeAdmin(null, [], {
+      code: "40001",
+      message: "db write failed",
+    })
+
+    const err = await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      succeeded: true,
+      finishedAt: "2026-12-05T12:00:00.000Z",
+      messageId: "msg-1",
+      lastError: null,
+      attemptsUsed: 1,
+      existing: null,
+      force: false,
+      reservationToken: null,
+      leaseToken: "lease-1",
+      sleep: () => Promise.resolve(),
+    }).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(EmailSendUncertainError)
+    if (err instanceof EmailSendUncertainError) {
+      expect(err.code).toBe("record_outcome_failed")
+    }
+  })
 
   test("recordOutcome increments resend_count when force is true and resendReserved is false", async () => {
     const { admin, updates } = makeFakeAdmin(null)
@@ -194,7 +283,7 @@ describe("send.ts resendReserved handling", () => {
     })
   })
 
-  test("claimPendingSlot scopes update by resend_reserved_at when reservationToken is provided", async () => {
+  test("claimPendingSlot scopes update by resend_reserved_at and lease_token when provided", async () => {
     const { admin, upserts, updates, filters } = makeFakeAdmin({
       id: "log-1",
       status: "pending",
@@ -211,6 +300,7 @@ describe("send.ts resendReserved handling", () => {
       force: true,
       resendReserved: true,
       reservationToken: token,
+      leaseToken: "lease-1",
     })
 
     expect(upserts).toHaveLength(0)
@@ -218,6 +308,7 @@ describe("send.ts resendReserved handling", () => {
     expect(filters).toEqual([
       ["dedupe_key", "payment_confirmation:ord-1"],
       ["resend_reserved_at", token],
+      ["lease_token", "lease-1"],
     ])
   })
 
@@ -255,7 +346,7 @@ describe("send.ts resendReserved handling", () => {
         last_attempt_at: "2026-12-05T11:59:00.000Z",
       },
       [],
-      { message: "connection lost" },
+      { code: "08006", message: "connection lost" },
     )
 
     const err = await claimPendingSlot(admin, {

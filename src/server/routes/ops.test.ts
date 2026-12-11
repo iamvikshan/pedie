@@ -124,4 +124,21 @@ describe("ops routes", () => {
       else process.env.OUTBOX_DRAIN_SECRET = prev
     }
   })
+
+  test("POST /api/ops/outbox/drain accepts an empty request body", async () => {
+    const prev = process.env.OUTBOX_DRAIN_SECRET
+    process.env.OUTBOX_DRAIN_SECRET = "expected-outbox-secret"
+    try {
+      const app = createApp()
+      const res = await app.request("/api/ops/outbox/drain", {
+        method: "POST",
+        headers: { "x-outbox-secret": "wrong-secret" },
+      })
+      expect(res.status).toBe(401)
+    } finally {
+      if (prev === undefined)
+        Reflect.deleteProperty(process.env, "OUTBOX_DRAIN_SECRET")
+      else process.env.OUTBOX_DRAIN_SECRET = prev
+    }
+  })
 })

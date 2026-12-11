@@ -81,6 +81,7 @@ type OrderByPaymentRef = Pick<
   OrderPaymentSummary & {
     settled_gateway_tx_id: string | null
     settled_receipt_number?: string | null
+    attempt_refund_required_at?: string | null
   }
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
@@ -445,7 +446,7 @@ export async function getOrderByPaymentRef(
       supabase
         .from("payment_attempts")
         .select(
-          "method, gateway_tx_id, order:orders!payment_attempts_order_id_fkey(*,settled:payment_attempts!orders_settled_attempt_id_fkey(gateway_tx_id, receipt_number))",
+          "method, gateway_tx_id, refund_required_at, order:orders!payment_attempts_order_id_fkey(*,settled:payment_attempts!orders_settled_attempt_id_fkey(gateway_tx_id, receipt_number))",
         )
         .eq("gateway_tx_id", paymentRef)
         .maybeSingle(),
@@ -454,7 +455,11 @@ export async function getOrderByPaymentRef(
         Effect.try({
           try: (): OrderByPaymentRef => {
             const row = publicPaymentAttemptsRowSchema
-              .pick({ method: true, gateway_tx_id: true })
+              .pick({
+                method: true,
+                gateway_tx_id: true,
+                refund_required_at: true,
+              })
               .extend({
                 order: publicOrdersRowSchema.extend({
                   settled: publicPaymentAttemptsRowSchema
@@ -483,6 +488,7 @@ export async function getOrderByPaymentRef(
               gateway_transaction_id: row.gateway_tx_id,
               settled_gateway_tx_id: o.settled?.gateway_tx_id ?? null,
               settled_receipt_number: o.settled?.receipt_number ?? null,
+              attempt_refund_required_at: row.refund_required_at,
               gateway_amount: o.gateway_amount,
               gateway_currency: o.gateway_currency,
             }

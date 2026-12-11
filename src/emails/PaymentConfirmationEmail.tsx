@@ -23,7 +23,7 @@ type PaymentConfirmationProps = {
   balanceDue?: number | undefined
   isPreorder?: boolean | undefined
   paymentMethod: string
-  receiptNumber: string
+  receiptNumber?: string | null | undefined
   accountAction?: PaymentAccountAction | undefined
 }
 
@@ -114,12 +114,14 @@ export const PaymentConfirmationEmail: React.FC<PaymentConfirmationProps> = ({
           emphasis='strong'
           divider
         />
-        <InfoRow
-          label='Reference'
-          value={receiptNumber}
-          emphasis='muted'
-          divider
-        />
+        {receiptNumber ? (
+          <InfoRow
+            label='Reference'
+            value={receiptNumber}
+            emphasis='muted'
+            divider
+          />
+        ) : null}
       </InfoCard>
 
       {accountAction ? (

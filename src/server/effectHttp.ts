@@ -7,6 +7,7 @@ import {
   Layer,
   RateLimitError,
   RateLimiterService,
+  ServiceUnavailableError,
   SupabaseAdmin,
   type AppError,
   type RateLimitWindow,
@@ -41,8 +42,8 @@ export const RateLimiterServiceLive = Layer.succeed(RateLimiterService, {
           error: err,
           context: { function: "RateLimiterServiceLive.limit", prefix },
         })
-        return new RateLimitError({
-          message: err instanceof Error ? err.message : "Rate limit error",
+        return new ServiceUnavailableError({
+          message: "Rate limiting temporarily unavailable",
         })
       },
     }).pipe(

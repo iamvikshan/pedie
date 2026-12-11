@@ -1,17 +1,21 @@
 import { describe, expect, test } from "bun:test"
-import { Effect, RateLimitError } from "@lib/effect"
+import { ConflictError, Effect, RateLimitError } from "@lib/effect"
+import { EmailSendUncertainError } from "@lib/email/send"
 import type { PublicPaymentOutboxRow } from "@schemas/supazod"
 import {
   drainPaymentOutboxEffect,
   resendPaymentReceiptEffect,
 } from "./notifications"
 
+const ORDER_ID = "11111111-1111-4111-8111-111111111111"
+const NEW_LEASE_AT = "2026-12-04T00:05:00.000Z"
+
 function makeOutboxRow(
   overrides: Partial<PublicPaymentOutboxRow> = {},
 ): PublicPaymentOutboxRow {
   return {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    order_id: "11111111-1111-4111-8111-111111111111",
+    order_id: ORDER_ID,
     attempt_id: "22222222-2222-4222-8222-222222222222",
     event_type: "payment_receipt",
     payload: {
@@ -29,34 +33,41 @@ function makeOutboxRow(
   }
 }
 
+function makeOrderForReceipt(
+  id: string,
+  status: "processing" | "paid_refund_required",
+) {
+  return {
+    order: {
+      id,
+      user_id: "user-1",
+      sid: null,
+      status,
+      contact_email: "buyer@example.com",
+      amount_due_now: 4500,
+      settled_attempt_id: "22222222-2222-4222-8222-222222222222",
+    },
+    attempt: {
+      method: "mpesa" as const,
+      receipt_number: "MPESA-123",
+      gateway_tx_id: "ws_CO_123",
+    },
+  }
+}
+
 describe("notifications service", () => {
   test("rejects paid_refund_required orders before reserving a resend slot", async () => {
     let reserved = false
     const err = await Effect.runPromise(
       Effect.flip(
-        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+        resendPaymentReceiptEffect(ORDER_ID, {
           resolveCaller: () =>
             Promise.resolve({ userId: "user-1", sessionId: null }),
           fetchOrderForReceipt: id =>
-            Effect.succeed({
-              order: {
-                id,
-                user_id: "user-1",
-                sid: null,
-                status: "paid_refund_required" as const,
-                contact_email: "buyer@example.com",
-                amount_due_now: 4500,
-                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
-              },
-              attempt: {
-                method: "mpesa" as const,
-                receipt_number: "MPESA-123",
-                gateway_tx_id: "ws_CO_123",
-              },
-            }),
+            Effect.succeed(makeOrderForReceipt(id, "paid_refund_required")),
           reserveResendSlot: () => {
             reserved = true
-            return Effect.succeed(null)
+            return Effect.succeed({ reservationToken: null, leaseToken: null })
           },
         }),
       ),
@@ -68,65 +79,53 @@ describe("notifications service", () => {
 
   test("releases resend reservation when email dispatch fails and surfaces cooldown", async () => {
     const released: string[] = []
+    const receivedOpts: Array<{
+      force?: boolean
+      reservationToken?: string | null
+      leaseToken?: string | null
+    }> = []
+
     const sendErr = await Effect.runPromise(
       Effect.flip(
-        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+        resendPaymentReceiptEffect(ORDER_ID, {
           resolveCaller: () =>
             Promise.resolve({ userId: "user-1", sessionId: null }),
           fetchOrderForReceipt: id =>
+            Effect.succeed(makeOrderForReceipt(id, "processing")),
+          reserveResendSlot: () =>
             Effect.succeed({
-              order: {
-                id,
-                user_id: "user-1",
-                sid: null,
-                status: "processing" as const,
-                contact_email: "buyer@example.com",
-                amount_due_now: 4500,
-                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
-              },
-              attempt: {
-                method: "mpesa" as const,
-                receipt_number: "MPESA-123",
-                gateway_tx_id: "ws_CO_123",
-              },
+              reservationToken: "2026-12-05T08:00:00.000Z",
+              leaseToken: "lease-token-1",
             }),
-          reserveResendSlot: () => Effect.succeed("2026-12-05T08:00:00.000Z"),
           releaseResendSlot: (id, token) => {
             released.push(`${id}:${token}`)
             return Promise.resolve()
           },
-          sendConfirmation: () => Promise.reject(new Error("Resend down")),
+          sendConfirmation: (_order, _details, opts) => {
+            if (opts) receivedOpts.push(opts)
+            return Promise.reject(new Error("Resend down"))
+          },
         }),
       ),
     )
 
     expect(sendErr._tag).toBe("GatewayError")
-    expect(released).toEqual([
-      "11111111-1111-4111-8111-111111111111:2026-12-05T08:00:00.000Z",
+    expect(receivedOpts).toEqual([
+      {
+        force: true,
+        reservationToken: "2026-12-05T08:00:00.000Z",
+        leaseToken: "lease-token-1",
+      },
     ])
+    expect(released).toEqual([`${ORDER_ID}:2026-12-05T08:00:00.000Z`])
 
     const cooldownErr = await Effect.runPromise(
       Effect.flip(
-        resendPaymentReceiptEffect("11111111-1111-4111-8111-111111111111", {
+        resendPaymentReceiptEffect(ORDER_ID, {
           resolveCaller: () =>
             Promise.resolve({ userId: "user-1", sessionId: null }),
           fetchOrderForReceipt: id =>
-            Effect.succeed({
-              order: {
-                id,
-                user_id: "user-1",
-                sid: null,
-                status: "processing" as const,
-                contact_email: "buyer@example.com",
-                amount_due_now: 4500,
-                settled_attempt_id: "22222222-2222-4222-8222-222222222222",
-              },
-              attempt: {
-                method: "mpesa" as const,
-                receipt_number: "MPESA-123",
-                gateway_tx_id: "ws_CO_123",
-              },
-            }),
+            Effect.succeed(makeOrderForReceipt(id, "processing")),
           reserveResendSlot: () =>
             Effect.fail(
               new RateLimitError({
@@ -143,20 +142,95 @@ describe("notifications service", () => {
       expect(cooldownErr.retryAfterSeconds).toBe(42)
     }
   })
+
+  test("returns ConflictError without releasing slot when reservation is lost", async () => {
+    const released: string[] = []
+    const err = await Effect.runPromise(
+      Effect.flip(
+        resendPaymentReceiptEffect(ORDER_ID, {
+          resolveCaller: () =>
+            Promise.resolve({ userId: "user-1", sessionId: null }),
+          fetchOrderForReceipt: id =>
+            Effect.succeed(makeOrderForReceipt(id, "processing")),
+          reserveResendSlot: () =>
+            Effect.succeed({
+              reservationToken: "2026-12-05T08:00:00.000Z",
+              leaseToken: "lease-token-1",
+            }),
+          releaseResendSlot: (id, token) => {
+            released.push(`${id}:${token}`)
+            return Promise.resolve()
+          },
+          sendConfirmation: () =>
+            Promise.reject(
+              new ConflictError({
+                message: "Receipt resend reservation is no longer active.",
+              }),
+            ),
+        }),
+      ),
+    )
+
+    expect(err._tag).toBe("ConflictError")
+    expect(released).toEqual([])
+  })
+
+  test("does not release resend slot on uncertain send timeout or recordOutcome failure", async () => {
+    for (const code of [
+      "send_timeout",
+      "record_outcome_failed",
+      "lease_lost",
+    ] as const) {
+      const released: string[] = []
+      const err = await Effect.runPromise(
+        Effect.flip(
+          resendPaymentReceiptEffect(ORDER_ID, {
+            resolveCaller: () =>
+              Promise.resolve({ userId: "user-1", sessionId: null }),
+            fetchOrderForReceipt: id =>
+              Effect.succeed(makeOrderForReceipt(id, "processing")),
+            reserveResendSlot: () =>
+              Effect.succeed({
+                reservationToken: "2026-12-05T08:00:00.000Z",
+                leaseToken: "lease-token-1",
+              }),
+            releaseResendSlot: (id, token) => {
+              released.push(`${id}:${token}`)
+              return Promise.resolve()
+            },
+            sendConfirmation: () =>
+              Promise.reject(
+                new EmailSendUncertainError(code, `Uncertain: ${code}`),
+              ),
+          }),
+        ),
+      )
+
+      expect(err._tag).toBe("GatewayError")
+      expect(released).toEqual([])
+    }
+  })
 })
 
 describe("drainPaymentOutboxEffect", () => {
-  test("dispatches payment_receipt confirmation and marks row sent", async () => {
-    const sentIds: string[] = []
+  test("starts attempt lease, dispatches payment_receipt confirmation, and marks row sent with lease fence", async () => {
+    const sentFences: Array<{ id: string; attempts: number; leaseAt: string }> =
+      []
     const confirmed: Array<{
       orderId: string
       method: string
-      receiptNumber: string
+      receiptNumber: string | null | undefined
     }> = []
 
     const res = await Effect.runPromise(
       drainPaymentOutboxEffect(10, {
         claimOutbox: () => Promise.resolve([makeOutboxRow()]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 2,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
         fetchOrder: id =>
           Promise.resolve({
             id,
@@ -172,8 +246,8 @@ describe("drainPaymentOutboxEffect", () => {
           })
           return Promise.resolve()
         },
-        markSent: id => {
-          sentIds.push(id)
+        markSent: (id, attempts, leaseAt) => {
+          sentFences.push({ id, attempts, leaseAt })
           return Promise.resolve(true)
         },
       }),
@@ -182,12 +256,59 @@ describe("drainPaymentOutboxEffect", () => {
     expect(res).toEqual({ claimed: 1, sent: 1, failed: 0 })
     expect(confirmed).toEqual([
       {
-        orderId: "11111111-1111-4111-8111-111111111111",
+        orderId: ORDER_ID,
         method: "mpesa",
         receiptNumber: "MPESA-123",
       },
     ])
-    expect(sentIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
+    expect(sentFences).toEqual([
+      {
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        attempts: 2,
+        leaseAt: NEW_LEASE_AT,
+      },
+    ])
+  })
+
+  test("skips dispatch when start_payment_outbox_attempt refuses start or returns null lease", async () => {
+    let dispatched = false
+    let marked = false
+
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([
+            makeOutboxRow({ id: "row-not-started" }),
+            makeOutboxRow({ id: "row-null-lease" }),
+          ]),
+        startAttempt: id =>
+          Promise.resolve(
+            id === "row-not-started"
+              ? {
+                  started: false,
+                  attempts: 5,
+                  lease_expires_at: NEW_LEASE_AT,
+                }
+              : {
+                  started: true,
+                  attempts: 1,
+                  lease_expires_at: null,
+                },
+          ),
+        sendConfirmation: () => {
+          dispatched = true
+          return Promise.resolve()
+        },
+        markSent: () => {
+          marked = true
+          return Promise.resolve(true)
+        },
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 2, sent: 0, failed: 0 })
+    expect(dispatched).toBe(false)
+    expect(marked).toBe(false)
   })
 
   test("marks late_payment_refund_required as sent without sending customer receipt", async () => {
@@ -200,6 +321,12 @@ describe("drainPaymentOutboxEffect", () => {
           Promise.resolve([
             makeOutboxRow({ event_type: "late_payment_refund_required" }),
           ]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
         sendConfirmation: () => {
           emailCalled = true
           return Promise.resolve()
@@ -226,6 +353,8 @@ describe("drainPaymentOutboxEffect", () => {
       status: "pending" | "failed"
       nextAttemptAt: string
       lastError: string
+      claimAttempts: number
+      expectedLeaseAt: string
     }> = []
 
     try {
@@ -233,9 +362,15 @@ describe("drainPaymentOutboxEffect", () => {
         drainPaymentOutboxEffect(10, {
           claimOutbox: () =>
             Promise.resolve([
-              makeOutboxRow({ id: "row-retry", attempts: 2 }),
-              makeOutboxRow({ id: "row-dead", attempts: 5 }),
+              makeOutboxRow({ id: "row-retry", attempts: 1 }),
+              makeOutboxRow({ id: "row-dead", attempts: 4 }),
             ]),
+          startAttempt: id =>
+            Promise.resolve({
+              started: true,
+              attempts: id === "row-retry" ? 2 : 5,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
           fetchOrder: id =>
             Promise.resolve({
               id,
@@ -244,8 +379,22 @@ describe("drainPaymentOutboxEffect", () => {
               amount_due_now: 4500,
             }),
           sendConfirmation: () => Promise.reject(new Error("Resend timeout")),
-          markRetryOrFailed: (id, status, nextAttemptAt, lastError) => {
-            retries.push({ id, status, nextAttemptAt, lastError })
+          markRetryOrFailed: (
+            id,
+            status,
+            nextAttemptAt,
+            lastError,
+            claimAttempts,
+            expectedLeaseAt,
+          ) => {
+            retries.push({
+              id,
+              status,
+              nextAttemptAt,
+              lastError,
+              claimAttempts,
+              expectedLeaseAt,
+            })
             return Promise.resolve()
           },
         }),
@@ -258,12 +407,16 @@ describe("drainPaymentOutboxEffect", () => {
           status: "pending",
           nextAttemptAt: new Date(fixedNow + 60_000).toISOString(),
           lastError: "Resend timeout",
+          claimAttempts: 2,
+          expectedLeaseAt: NEW_LEASE_AT,
         },
         {
           id: "row-dead",
           status: "failed",
           nextAttemptAt: new Date(fixedNow + 480_000).toISOString(),
           lastError: "Resend timeout",
+          claimAttempts: 5,
+          expectedLeaseAt: NEW_LEASE_AT,
         },
       ])
     } finally {
@@ -279,9 +432,15 @@ describe("drainPaymentOutboxEffect", () => {
         drainPaymentOutboxEffect(10, {
           claimOutbox: () =>
             Promise.resolve([
-              makeOutboxRow({ id: "row-fail-mark", attempts: 1 }),
-              makeOutboxRow({ id: "row-ok-after", attempts: 1 }),
+              makeOutboxRow({ id: "row-fail-mark", attempts: 0 }),
+              makeOutboxRow({ id: "row-ok-after", attempts: 0 }),
             ]),
+          startAttempt: () =>
+            Promise.resolve({
+              started: true,
+              attempts: 1,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
           fetchOrder: id =>
             Promise.resolve({
               id,
@@ -314,10 +473,50 @@ describe("drainPaymentOutboxEffect", () => {
     expect(sentIds).toEqual(["row-ok-after"])
   })
 
+  test("surfaces markSent persistence error separately without calling markRetryOrFailed", async () => {
+    let retryCalled = false
+    const error = await Effect.runPromise(
+      Effect.flip(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () => Promise.resolve([makeOutboxRow()]),
+          startAttempt: () =>
+            Promise.resolve({
+              started: true,
+              attempts: 1,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
+          fetchOrder: id =>
+            Promise.resolve({
+              id,
+              user_id: null,
+              contact_email: "buyer@example.com",
+              amount_due_now: 4500,
+            }),
+          sendConfirmation: () => Promise.resolve(),
+          markSent: () => Promise.reject(new Error("markSent DB failure")),
+          markRetryOrFailed: () => {
+            retryCalled = true
+            return Promise.resolve()
+          },
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("SupabaseQueryError")
+    expect(error.message).toContain("markSent DB failure")
+    expect(retryCalled).toBe(false)
+  })
+
   test("does not count outbox row as sent when lease claim was lost", async () => {
     const res = await Effect.runPromise(
       drainPaymentOutboxEffect(10, {
         claimOutbox: () => Promise.resolve([makeOutboxRow()]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
         fetchOrder: id =>
           Promise.resolve({
             id,

@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   Effect,
   GatewayError,
   NotFoundError,
@@ -11,6 +12,7 @@ import {
   validatedRpcEffect,
 } from "@lib/effect"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
+import { EmailSendUncertainError } from "@lib/email/send"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
   publicClaimPaymentOutboxReturnsSchema,
@@ -18,6 +20,7 @@ import {
   publicPaymentAttemptsRowSchema,
   publicPaymentMethodSchema,
   publicReserveReceiptResendReturnsSchema,
+  publicStartPaymentOutboxAttemptReturnsSchema,
   type PublicOrdersRow,
   type PublicPaymentOutboxRow,
 } from "@schemas/supazod"
@@ -32,72 +35,85 @@ type OutboxOrderSummary = Pick<
   "id" | "user_id" | "contact_email" | "amount_due_now"
 >
 
+export type StartOutboxAttemptResult = {
+  started: boolean
+  attempts: number
+  lease_expires_at: string | null
+}
+
 export type DrainOutboxDeps = {
   claimOutbox?: (limit: number) => Promise<PublicPaymentOutboxRow[]>
+  startAttempt?: (
+    id: string,
+    expectedLeaseAt: string,
+  ) => Promise<StartOutboxAttemptResult>
   fetchOrder?: (orderId: string) => Promise<OutboxOrderSummary | null>
   sendConfirmation?: typeof sendOrderPaymentConfirmation
-  markSent?: (id: string, claim: number) => Promise<boolean>
+  markSent?: (
+    id: string,
+    claimAttempts: number,
+    expectedLeaseAt: string,
+  ) => Promise<boolean>
   markRetryOrFailed?: (
     id: string,
     status: "pending" | "failed",
     nextAttemptAt: string,
     lastError: string,
-    claim: number,
+    claimAttempts: number,
+    expectedLeaseAt: string,
   ) => Promise<void>
 }
 
+const receiptOrderSchema = publicOrdersRowSchema.pick({
+  id: true,
+  user_id: true,
+  sid: true,
+  status: true,
+  contact_email: true,
+  amount_due_now: true,
+  settled_attempt_id: true,
+})
+
+const receiptAttemptSchema = publicPaymentAttemptsRowSchema.pick({
+  method: true,
+  receipt_number: true,
+  gateway_tx_id: true,
+})
+
 function fetchOrderForReceipt(orderId: string) {
   const admin = createAdminClient()
-  return Effect.tryPromise({
-    try: async () => {
-      const { data: rawOrder, error } = await admin
+  return Effect.gen(function* () {
+    const rawOrders = yield* queryEffect(
+      "orders",
+      admin
         .from("orders")
         .select(
           "id, user_id, sid, status, contact_email, amount_due_now, settled_attempt_id",
         )
         .eq("id", orderId)
-        .maybeSingle()
+        .limit(1),
+    )
 
-      if (error || !rawOrder) return null
+    const rawOrder = rawOrders[0]
+    if (!rawOrder) return null
+    const order = receiptOrderSchema.parse(rawOrder)
 
-      const order = publicOrdersRowSchema
-        .pick({
-          id: true,
-          user_id: true,
-          sid: true,
-          status: true,
-          contact_email: true,
-          amount_due_now: true,
-          settled_attempt_id: true,
-        })
-        .parse(rawOrder)
-
-      const attemptSchema = publicPaymentAttemptsRowSchema.pick({
-        method: true,
-        receipt_number: true,
-        gateway_tx_id: true,
-      })
-      let attempt: ReturnType<typeof attemptSchema.parse> | null = null
-      if (order.settled_attempt_id) {
-        const attemptRes = await admin
+    let attempt: ReturnType<typeof receiptAttemptSchema.parse> | null = null
+    if (order.settled_attempt_id) {
+      const rawAttempts = yield* queryEffect(
+        "payment_attempts",
+        admin
           .from("payment_attempts")
           .select("method, receipt_number, gateway_tx_id")
           .eq("id", order.settled_attempt_id)
-          .maybeSingle()
-        if (attemptRes.error) {
-          throw attemptRes.error
-        }
-        attempt = attemptRes.data ? attemptSchema.parse(attemptRes.data) : null
-      }
+          .limit(1),
+      )
 
-      return { order, attempt }
-    },
-    catch: err =>
-      new SupabaseQueryError({
-        table: "orders",
-        code: "UNKNOWN",
-        message: String(err),
-      }),
+      const rawAttempt = rawAttempts[0]
+      attempt = rawAttempt ? receiptAttemptSchema.parse(rawAttempt) : null
+    }
+
+    return { order, attempt }
   })
 }
 
@@ -180,10 +196,18 @@ function loadValidResendOrderEffect(
   })
 }
 
+export type ResendReservation = {
+  reservationToken: string | null
+  leaseToken: string | null
+}
+
 export type ResendReceiptDeps = {
   resolveCaller?: typeof resolveOrderCaller
   fetchOrderForReceipt?: typeof fetchOrderForReceipt
-  reserveResendSlot?: typeof reserveResendSlotEffect
+  reserveResendSlot?: (
+    orderId: string,
+    recipient: string,
+  ) => Effect.Effect<ResendReservation, RateLimitError | SupabaseQueryError>
   releaseResendSlot?: typeof releaseResendSlot
   sendConfirmation?: typeof sendOrderPaymentConfirmation
 }
@@ -191,7 +215,7 @@ export type ResendReceiptDeps = {
 function reserveResendSlotEffect(
   orderId: string,
   recipient: string,
-): Effect.Effect<string | null, RateLimitError | SupabaseQueryError> {
+): Effect.Effect<ResendReservation, RateLimitError | SupabaseQueryError> {
   const admin = createAdminClient()
   return validatedRpcEffect(
     async () => {
@@ -219,7 +243,10 @@ function reserveResendSlotEffect(
     Effect.flatMap(
       (
         rows,
-      ): Effect.Effect<string | null, RateLimitError | SupabaseQueryError> => {
+      ): Effect.Effect<
+        ResendReservation,
+        RateLimitError | SupabaseQueryError
+      > => {
         const reservation = rows[0]
         if (!reservation) {
           return Effect.fail(
@@ -231,7 +258,10 @@ function reserveResendSlotEffect(
           )
         }
         if (reservation.allowed) {
-          return Effect.succeed(reservation.reservation_token ?? null)
+          return Effect.succeed({
+            reservationToken: reservation.reservation_token ?? null,
+            leaseToken: reservation.lease_token ?? null,
+          })
         }
         if (reservation.reason === "max_resends") {
           return Effect.fail(
@@ -262,6 +292,7 @@ export function resendPaymentReceiptEffect(
 ): Effect.Effect<
   { success: true },
   | BadRequestError
+  | ConflictError
   | GatewayError
   | NotFoundError
   | RateLimitError
@@ -279,11 +310,12 @@ export function resendPaymentReceiptEffect(
     const { order, paymentMethod, receiptNumber } =
       yield* loadValidResendOrderEffect(orderId, resolveCaller, loadOrder)
 
-    const reservationToken = yield* reserveSlot(
+    const { reservationToken, leaseToken } = yield* reserveSlot(
       order.id,
       order.contact_email ?? "",
     )
 
+    let shouldRelease = true
     yield* Effect.tryPromise({
       try: () =>
         dispatchReceipt(
@@ -297,19 +329,29 @@ export function resendPaymentReceiptEffect(
             method: paymentMethod,
             receiptNumber,
           },
-          { force: true, reservationToken },
+          { force: true, reservationToken, leaseToken },
         ),
-      catch: err =>
-        new GatewayError({
+      catch: (err): ConflictError | GatewayError => {
+        if (err instanceof ConflictError) {
+          shouldRelease = false
+          return err
+        }
+        if (err instanceof EmailSendUncertainError) {
+          shouldRelease = false
+        }
+        return new GatewayError({
           gateway: "resend",
           message:
             err instanceof Error ? err.message : "Failed to resend receipt",
-        }),
+        })
+      },
     }).pipe(
       Effect.tapError(() =>
-        Effect.promise(() => releaseSlot(order.id, reservationToken)).pipe(
-          Effect.ignore,
-        ),
+        shouldRelease
+          ? Effect.promise(() => releaseSlot(order.id, reservationToken)).pipe(
+              Effect.ignore,
+            )
+          : Effect.void,
       ),
     )
 
@@ -333,6 +375,36 @@ async function claimOutboxRows(
       "claim_payment_outbox",
       publicClaimPaymentOutboxReturnsSchema,
       "claim_payment_outbox",
+    ),
+  )
+}
+
+async function startOutboxAttempt(
+  id: string,
+  expectedLeaseAt: string,
+): Promise<StartOutboxAttemptResult> {
+  return Effect.runPromise(
+    validatedRpcEffect(
+      async () => {
+        const { data, error } = await createAdminClient().rpc(
+          "start_payment_outbox_attempt",
+          {
+            p_outbox_id: id,
+            p_expected_lease_at: expectedLeaseAt,
+            p_max_attempts: MAX_OUTBOX_ATTEMPTS,
+          },
+        )
+        if (error) throw error
+        return data
+      },
+      "start_payment_outbox_attempt",
+      publicStartPaymentOutboxAttemptReturnsSchema,
+      "start_payment_outbox_attempt",
+    ).pipe(
+      Effect.map(
+        rows =>
+          rows[0] ?? { started: false, attempts: 0, lease_expires_at: null },
+      ),
     ),
   )
 }
@@ -362,19 +434,28 @@ async function fetchOutboxOrder(
   )
 }
 
-async function markOutboxSent(id: string, claim: number): Promise<boolean> {
-  const { data, error } = await createAdminClient()
-    .from("payment_outbox")
-    .update({
-      status: "sent",
-      processed_at: new Date().toISOString(),
-      last_error: null,
-    })
-    .eq("id", id)
-    .eq("status", "processing")
-    .eq("attempts", claim)
-    .select("id")
-  if (error) throw error
+async function markOutboxSent(
+  id: string,
+  claimAttempts: number,
+  expectedLeaseAt: string,
+): Promise<boolean> {
+  const data = await Effect.runPromise(
+    queryEffect(
+      "payment_outbox",
+      createAdminClient()
+        .from("payment_outbox")
+        .update({
+          status: "sent",
+          processed_at: new Date().toISOString(),
+          last_error: null,
+        })
+        .eq("id", id)
+        .eq("status", "processing")
+        .eq("attempts", claimAttempts)
+        .eq("next_attempt_at", expectedLeaseAt)
+        .select("id"),
+    ),
+  )
   return data.length > 0
 }
 
@@ -383,19 +464,26 @@ async function markOutboxRetryOrFailed(
   status: "pending" | "failed",
   nextAttemptAt: string,
   lastError: string,
-  claim: number,
+  claimAttempts: number,
+  expectedLeaseAt: string,
 ): Promise<void> {
-  const { error } = await createAdminClient()
-    .from("payment_outbox")
-    .update({
-      status,
-      next_attempt_at: nextAttemptAt,
-      last_error: lastError,
-    })
-    .eq("id", id)
-    .eq("status", "processing")
-    .eq("attempts", claim)
-  if (error) throw error
+  await Effect.runPromise(
+    queryEffect(
+      "payment_outbox",
+      createAdminClient()
+        .from("payment_outbox")
+        .update({
+          status,
+          next_attempt_at: nextAttemptAt,
+          last_error: lastError,
+        })
+        .eq("id", id)
+        .eq("status", "processing")
+        .eq("attempts", claimAttempts)
+        .eq("next_attempt_at", expectedLeaseAt)
+        .select("id"),
+    ),
+  )
 }
 
 function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
@@ -406,11 +494,44 @@ function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
   const parsedMethod = publicPaymentMethodSchema.safeParse(record.method)
   const receiptRaw = record.receipt_number ?? record.gateway_tx_id
   const receiptNumber =
-    typeof receiptRaw === "string" && receiptRaw.length > 0 ? receiptRaw : "N/A"
+    typeof receiptRaw === "string" && receiptRaw.length > 0 ? receiptRaw : null
   return {
     method: parsedMethod.success ? parsedMethod.data : ("mpesa" as const),
     receiptNumber,
   }
+}
+
+async function dispatchOutboxEvent(
+  row: PublicPaymentOutboxRow,
+  deps: Required<Pick<DrainOutboxDeps, "fetchOrder" | "sendConfirmation">>,
+): Promise<void> {
+  if (row.event_type === "payment_receipt") {
+    const order = await deps.fetchOrder(row.order_id)
+    if (!order) {
+      throw new Error(`Order ${row.order_id} not found for outbox receipt`)
+    }
+    const { method, receiptNumber } = readReceiptPayload(row.payload)
+    await deps.sendConfirmation(order, { method, receiptNumber })
+    return
+  }
+
+  if (row.event_type === "late_payment_refund_required") {
+    console.error("[SECURITY][OUTBOX] Late payment quarantined for refund", {
+      outboxId: row.id,
+      orderId: row.order_id,
+      attemptId: row.attempt_id,
+      gatewayTxId:
+        row.payload &&
+        typeof row.payload === "object" &&
+        !Array.isArray(row.payload)
+          ? row.payload.gateway_tx_id
+          : null,
+      eventType: row.event_type,
+    })
+    return
+  }
+
+  throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
 }
 
 async function processOutboxRow(
@@ -418,46 +539,40 @@ async function processOutboxRow(
   deps: Required<
     Pick<
       DrainOutboxDeps,
-      "fetchOrder" | "sendConfirmation" | "markSent" | "markRetryOrFailed"
+      | "startAttempt"
+      | "fetchOrder"
+      | "sendConfirmation"
+      | "markSent"
+      | "markRetryOrFailed"
     >
   >,
-): Promise<{ ok: boolean; marked?: boolean; persistenceError?: string }> {
+): Promise<{
+  ok: boolean
+  skipped?: boolean
+  marked?: boolean
+  persistenceError?: string
+}> {
+  const attemptState = await deps.startAttempt(row.id, row.next_attempt_at)
+  if (!attemptState.started || attemptState.lease_expires_at === null) {
+    console.warn("[OUTBOX] Skipping outbox row; attempt lease not started", {
+      outboxId: row.id,
+      orderId: row.order_id,
+      attempts: attemptState.attempts,
+    })
+    return { ok: true, skipped: true }
+  }
+
+  const claimAttempts = attemptState.attempts
+  const leaseExpiresAt = attemptState.lease_expires_at
+
   try {
-    if (row.event_type === "payment_receipt") {
-      const order = await deps.fetchOrder(row.order_id)
-      if (!order) {
-        throw new Error(`Order ${row.order_id} not found for outbox receipt`)
-      }
-      const { method, receiptNumber } = readReceiptPayload(row.payload)
-      await deps.sendConfirmation(order, { method, receiptNumber })
-      const marked = await deps.markSent(row.id, row.attempts)
-      return { ok: true, marked }
-    }
-
-    if (row.event_type === "late_payment_refund_required") {
-      console.error("[SECURITY][OUTBOX] Late payment quarantined for refund", {
-        outboxId: row.id,
-        orderId: row.order_id,
-        attemptId: row.attempt_id,
-        gatewayTxId:
-          row.payload &&
-          typeof row.payload === "object" &&
-          !Array.isArray(row.payload)
-            ? row.payload.gateway_tx_id
-            : null,
-        eventType: row.event_type,
-      })
-      const marked = await deps.markSent(row.id, row.attempts)
-      return { ok: true, marked }
-    }
-
-    throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
+    await dispatchOutboxEvent(row, deps)
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    const status = row.attempts >= MAX_OUTBOX_ATTEMPTS ? "failed" : "pending"
+    const status = claimAttempts >= MAX_OUTBOX_ATTEMPTS ? "failed" : "pending"
     const backoffSeconds = Math.min(
       3600,
-      30 * 2 ** Math.max(0, row.attempts - 1),
+      30 * 2 ** Math.max(0, claimAttempts - 1),
     )
     const nextAttemptAt = new Date(
       Date.now() + backoffSeconds * 1000,
@@ -469,7 +584,8 @@ async function processOutboxRow(
         status,
         nextAttemptAt,
         message,
-        row.attempts,
+        claimAttempts,
+        leaseExpiresAt,
       )
     } catch (markErr) {
       persistenceError =
@@ -487,11 +603,28 @@ async function processOutboxRow(
     console.error("[OUTBOX] Failed to process payment_outbox job", {
       outboxId: row.id,
       orderId: row.order_id,
-      attempts: row.attempts,
+      attempts: claimAttempts,
       nextStatus: status,
       error: message,
     })
     return persistenceError ? { ok: false, persistenceError } : { ok: false }
+  }
+
+  try {
+    const marked = await deps.markSent(row.id, claimAttempts, leaseExpiresAt)
+    return { ok: true, marked }
+  } catch (markSentErr) {
+    const persistenceError =
+      markSentErr instanceof Error ? markSentErr.message : String(markSentErr)
+    console.error("[OUTBOX] Failed to mark outbox row sent", {
+      error: markSentErr,
+      context: {
+        function: "processOutboxRow",
+        outboxId: row.id,
+        orderId: row.order_id,
+      },
+    })
+    return { ok: true, marked: false, persistenceError }
   }
 }
 
@@ -504,6 +637,7 @@ export function drainPaymentOutboxEffect(
 > {
   const claim = deps.claimOutbox ?? claimOutboxRows
   const resolvedDeps = {
+    startAttempt: deps.startAttempt ?? startOutboxAttempt,
     fetchOrder: deps.fetchOrder ?? fetchOutboxOrder,
     sendConfirmation: deps.sendConfirmation ?? sendOrderPaymentConfirmation,
     markSent: deps.markSent ?? markOutboxSent,
@@ -518,9 +652,10 @@ export function drainPaymentOutboxEffect(
       const persistenceErrors: string[] = []
       for (const row of rows) {
         const result = await processOutboxRow(row, resolvedDeps)
+        if (result.skipped) continue
         if (result.ok) {
           if (result.marked) sent += 1
-          else
+          else if (!result.persistenceError)
             console.warn(
               "[OUTBOX] markSent matched no row; outbox claim lost",
               {
@@ -537,7 +672,7 @@ export function drainPaymentOutboxEffect(
       }
       if (persistenceErrors.length > 0) {
         throw new Error(
-          `Outbox retry/failure persistence failed: ${persistenceErrors.join("; ")}`,
+          `Outbox persistence failed: ${persistenceErrors.join("; ")}`,
         )
       }
       return { claimed: rows.length, sent, failed }

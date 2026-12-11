@@ -112,11 +112,70 @@ export function coerceUuids(input: string): { src: string; count: number } {
     },
   )
 
+  const appendModifier = (
+    block: string,
+    pattern: RegExp,
+    modifier: ".nullable()" | ".nullish()",
+  ): string =>
+    block.replace(pattern, (_m, field: string) => {
+      count += 1
+      return `${field}${modifier}`
+    })
+
   src = src.replace(
-    /(export const publicReserveReceiptResendReturnsSchema = z\.array\([\s\S]*?reservation_token: z\.string\()\)(,[\s\S]*?retry_after_seconds: (?:pgNumber|z\.coerce\.number)\()\)(,[\s\S]*?\);)/,
-    (_m, a: string, b: string, c: string) => {
-      count += 2
-      return `${a}).nullable()${b}).nullable()${c}`
+    /export const publicReserveReceiptResendReturnsSchema = z\.array\([\s\S]*?\);/,
+    block => {
+      let updated = appendModifier(
+        block,
+        /(lease_token: z\.string\(\))(?!\.(?:nullable|nullish)\(\))/,
+        ".nullish()",
+      )
+      updated = appendModifier(
+        updated,
+        /(reservation_token: z\.string\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      )
+      return appendModifier(
+        updated,
+        /(retry_after_seconds: (?:pgNumber|z\.coerce\.number)\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      )
+    },
+  )
+
+  src = src.replace(
+    /export const publicClaimNotificationSendReturnsSchema = z\.array\([\s\S]*?\);/,
+    block =>
+      appendModifier(
+        block,
+        /(lease_token: z\.string\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      ),
+  )
+
+  src = src.replace(
+    /export const publicStartPaymentOutboxAttemptReturnsSchema = z\.array\([\s\S]*?\);/,
+    block =>
+      appendModifier(
+        block,
+        /(lease_expires_at: z\.string\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      ),
+  )
+
+  src = src.replace(
+    /export const publicPublicOfferDestinationReturnsSchema = z\.array\([\s\S]*?\);/,
+    block => {
+      const updated = appendModifier(
+        block,
+        /(source: z\.string\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      )
+      return appendModifier(
+        updated,
+        /(source_url: z\.string\(\))(?!\.nullable\(\))/,
+        ".nullable()",
+      )
     },
   )
 

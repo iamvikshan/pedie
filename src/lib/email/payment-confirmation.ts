@@ -18,7 +18,7 @@ type PaymentEmailOrder = Pick<
 
 type PaymentDetails = {
   method: "mpesa" | "paypal"
-  receiptNumber: string
+  receiptNumber?: string | null | undefined
 }
 
 async function getGuestAccountAction(
@@ -92,7 +92,7 @@ export async function sendOrderPaymentConfirmation(
     balanceDue: receipt.balance_due ?? 0,
     isPreorder: receipt.bag_type === "preorder",
     paymentMethod: details.method,
-    receiptNumber: details.receiptNumber,
+    receiptNumber: details.receiptNumber ?? null,
   } satisfies Omit<PaymentConfirmationData, "userName" | "accountAction">
 
   if (order.user_id) {

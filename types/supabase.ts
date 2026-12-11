@@ -407,6 +407,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["notification_kind"]
           last_attempt_at: string | null
           last_error: string | null
+          lease_token: string | null
           order_id: string | null
           provider_message_id: string | null
           recipient: string
@@ -426,6 +427,7 @@ export type Database = {
           kind: Database["public"]["Enums"]["notification_kind"]
           last_attempt_at?: string | null
           last_error?: string | null
+          lease_token?: string | null
           order_id?: string | null
           provider_message_id?: string | null
           recipient: string
@@ -444,6 +446,7 @@ export type Database = {
           kind?: Database["public"]["Enums"]["notification_kind"]
           last_attempt_at?: string | null
           last_error?: string | null
+          lease_token?: string | null
           order_id?: string | null
           provider_message_id?: string | null
           recipient?: string
@@ -2165,6 +2168,10 @@ export type Database = {
       asset_url: { Args: { p_key: string }; Returns: string }
       asset_urls: { Args: { p_keys: string[] }; Returns: string[] }
       authorize: { Args: { p_permission: string }; Returns: boolean }
+      cancel_payment_due_order: {
+        Args: { p_order_id: string; p_session_id?: string }
+        Returns: boolean
+      }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string
@@ -2181,7 +2188,10 @@ export type Database = {
           p_order_id: string
           p_recipient: string
         }
-        Returns: boolean
+        Returns: {
+          claimed: boolean
+          lease_token: string
+        }[]
       }
       claim_payment_outbox: {
         Args: { p_limit?: number; p_max_attempts?: number }
@@ -2476,6 +2486,7 @@ export type Database = {
         }
         Returns: {
           allowed: boolean
+          lease_token: string
           reason: string
           reservation_token: string
           retry_after_seconds: number

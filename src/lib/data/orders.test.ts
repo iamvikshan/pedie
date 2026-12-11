@@ -312,6 +312,7 @@ describe("getOrderByPaymentRef", () => {
               {
                 method: "mpesa",
                 gateway_tx_id: "ws_CO_123",
+                refund_required_at: "2026-12-04T01:00:00Z",
                 order: {
                   id: orderId,
                   user_id: null,
@@ -356,8 +357,10 @@ describe("getOrderByPaymentRef", () => {
     try {
       const res = await getOrderByPaymentRef("ws_CO_123")
       expect(queriedSelect).toContain("receipt_number")
+      expect(queriedSelect).toContain("refund_required_at")
       expect(res?.settled_gateway_tx_id).toBe("ws_CO_123")
       expect(res?.settled_receipt_number).toBe("UBK123456")
+      expect(res?.attempt_refund_required_at).toBe("2026-12-04T01:00:00Z")
     } finally {
       fetchSpy.mockRestore()
     }

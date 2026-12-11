@@ -94,6 +94,24 @@ describe("payment routes", () => {
           },
         },
       },
+      {
+        Body: {
+          stkCallback: {
+            ResultCode: 0,
+            CheckoutRequestID: "ws_1",
+            CallbackMetadata: { Item: [{ Name: 123, Value: "x" }] },
+          },
+        },
+      },
+      {
+        Body: {
+          stkCallback: {
+            ResultCode: 0,
+            CheckoutRequestID: "ws_1",
+            CallbackMetadata: { Item: [{ Name: "Amount", Value: { bad: 1 } }] },
+          },
+        },
+      },
     ]) {
       const res = await app.request("/api/payments/mpesa/callback", {
         method: "POST",

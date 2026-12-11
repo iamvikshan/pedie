@@ -86,59 +86,162 @@
 
 ### Batch 1.5: Post-Push SQL & Contract Wrap-Up (Completed Locally, Pending Push)
 
-> **Deployment coupling (must land together before production deploy):** `claim_payment_outbox` no longer increments `attempts` at claim time; Batch 2B (`src/server/services/notifications.ts`) **must** call `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)` before dispatching each claimed row so failed jobs increment `attempts` and respect `p_max_attempts`.
+> **Deployment coupling (must land together before production deploy):**
+> `claim_payment_outbox` no longer increments `attempts` at claim time; Batch 2B
+> (`src/server/services/notifications.ts`) **must** call
+> `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)` before
+> dispatching each claimed row so failed jobs increment `attempts` and respect
+> `p_max_attempts`.
 
-12. **Superseded quarantine on payable orders (`:962`, Qodo High / CodeRabbit Major):** *(Done locally in `6c3dcfc5`)* Preserve `payment_due`, stock, and discount when quarantining a superseded attempt if an unexpired order still has an active replacement attempt.
-13. **Expiry batch lock order (`:1402`, Qodo High / CodeRabbit Major):** *(Done locally in `6c3dcfc5` + `73af800a`)* Pre-lock all batch `discounts` then `offers` via `v_stale_ids` before updating `orders`.
-14. **PayPal backfill collisions & JSON type guard (`:269, :285`, Qodo CLI):** *(Done locally in `73af800a`)* Require `jsonb_typeof(o.payment_metadata->'id') = 'string'` and exclude M-Pesa `o2.payment_metadata->>'checkout_request_id'` collisions in `unique_paypal_candidates`.
-15. **Generated contracts for `claim_payment_outbox` (`:1020`, CodeRabbit Minor):** *(Done locally in `73af800a`)* Regenerated `types/supabase.ts` and `src/schemas/supazod.ts` from `eph` so `p_max_attempts` and `start_payment_outbox_attempt` are exposed.
-16. **Outbox batch starvation (`:1103`, CodeRabbit Major):** *(Done locally in `73af800a`; TS caller wired in Batch 2B)* `claim_payment_outbox` claims without incrementing `attempts`; added `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)` (`SECURITY DEFINER`, `service_role` only).
-17. **Migration test filename & pgTAP lease test (`paymentHardening.test.ts`, `payment_settlement.sql`, CodeRabbit Minor/Trivial):** *(Done locally in `73af800a`)* Renamed `20261204171652_payment_hardening.test.ts` -> `paymentHardening.test.ts` and updated `payment_settlement.sql` (`36/36` pgTAP assertions on `eph`) to assert `claim_notification_send` refusal while live, takeover after expiry, old-token release preservation, `claim_payment_outbox` + `start_payment_outbox_attempt`, and `LT14` `WHERE` formatting.
+12. **Superseded quarantine on payable orders (`:962`, Qodo High / CodeRabbit
+    Major):** _(Done locally in `6c3dcfc5`)_ Preserve `payment_due`, stock, and
+    discount when quarantining a superseded attempt if an unexpired order still
+    has an active replacement attempt.
+13. **Expiry batch lock order (`:1402`, Qodo High / CodeRabbit Major):** _(Done
+    locally in `6c3dcfc5` + `73af800a`)_ Pre-lock all batch `discounts` then
+    `offers` via `v_stale_ids` before updating `orders`.
+14. **PayPal backfill collisions & JSON type guard (`:269, :285`, Qodo CLI):**
+    _(Done locally in `73af800a`)_ Require
+    `jsonb_typeof(o.payment_metadata->'id') = 'string'` and exclude M-Pesa
+    `o2.payment_metadata->>'checkout_request_id'` collisions in
+    `unique_paypal_candidates`.
+15. **Generated contracts for `claim_payment_outbox` (`:1020`, CodeRabbit
+    Minor):** _(Done locally in `73af800a`)_ Regenerated `types/supabase.ts` and
+    `src/schemas/supazod.ts` from `eph` so `p_max_attempts` and
+    `start_payment_outbox_attempt` are exposed.
+16. **Outbox batch starvation (`:1103`, CodeRabbit Major):** _(Done locally in
+    `73af800a`; TS caller wired in Batch 2B)_ `claim_payment_outbox` claims
+    without incrementing `attempts`; added
+    `start_payment_outbox_attempt(p_outbox_id, p_expected_lease_at)`
+    (`SECURITY DEFINER`, `service_role` only).
+17. **Migration test filename & pgTAP lease test (`paymentHardening.test.ts`,
+    `payment_settlement.sql`, CodeRabbit Minor/Trivial):** _(Done locally in
+    `73af800a`)_ Renamed `20261204171652_payment_hardening.test.ts` ->
+    `paymentHardening.test.ts` and updated `payment_settlement.sql` (`36/36`
+    pgTAP assertions on `eph`) to assert `claim_notification_send` refusal while
+    live, takeover after expiry, old-token release preservation,
+    `claim_payment_outbox` + `start_payment_outbox_attempt`, and `LT14` `WHERE`
+    formatting.
 
-## Batch 2: Payment Services, Routes & Email (12 findings + `#454` carryover)
+## Batch 2: Payment Services, Routes & Email (factored with bot replies)
 
 **Files:** `src/server/services/payments.ts`, `src/lib/payments/paypal.ts`,
 `src/server/routes/payments.ts`, `src/server/routes/ops.ts`,
-`src/lib/email/send.ts`, `src/server/services/notifications.ts`
+`src/server/effectHttp.ts`, `src/lib/email/send.ts`,
+`src/lib/email/payment-confirmation.ts`, `src/server/services/notifications.ts`,
+`scripts/guards.baseline.json`, `openwiki/operations/runbooks.md`
 
-1. **PayPal capture currency/amount validation & quarantine
-   (`payments.ts:343, 392, 395`, Qodo High, CodeRabbit Major x2):** Validate
-   currency and numeric amount before direct capture; treat unparseable or
-   mismatched completed captures via `paid_refund_required` quarantine instead
-   of rejecting/dropping.
-2. **PayPal webhook verification 5xx handling (`paypal.ts:220`, CodeRabbit
-   Minor):** Throw `GatewayError` on PayPal verification 5xx/outages instead of
-   returning `false` (`401`).
-3. **Daraja `ResultCode: "0"` without receipt while `payment_due`
-   (`payments.ts:1111`, CodeRabbit Major):** Avoid treating `ResultCode: "0"` as
-   paid settlement when `order_status` is still `payment_due` without a receipt.
-4. **Daraja declined/failed callback persistence (`payments.ts:1333, 1335`, Qodo
-   Medium, CodeRabbit Minor):** Call `fail_payment_attempt` when a Daraja
-   callback reports non-zero `ResultCode` failure/cancellation.
-5. **M-Pesa callback metadata & `initAttemptEffect` 409 mapping
-   (`routes/payments.ts:102`, `payments.ts`, CodeRabbit Minor + `#454`
-   carryover):** Tighten M-Pesa callback metadata guard beyond arbitrary
-   non-null objects, verify `handleMpesaCallback` auth/amount checks, and map
-   live-M-Pesa `init_payment_attempt` rejections to `ConflictError` (409).
-6. **Email shared `notification_log` claim, `reservationToken` idempotency key &
-   attempt-5 `markSent` recovery (`email/send.ts:196`, Qodo Medium / Qodo
-   `4868144114`; `notifications.ts:457`, CodeRabbit Minor; `sql:1248`, CodeRabbit
-   Minor; `payment_settlement.sql:15`, CodeRabbit):** Wire both automatic and
-   manual paths in `sendProjectEmail` (`claimPendingSlot` via
-   `claim_notification_send`) to the shared `notification_log` lease mutex,
-   clear `send_lease_expires_at = NULL` in `recordOutcome` on matching resend
-   success (`4868439794`, so post-cooldown resends aren't blocked by
-   `in_progress`), surface 0-row token-scoped claims cleanly, key forced resends
-   on `reservationToken` instead of `Date.now()`, bound email send timeouts
-   well inside the 2-minute lease (and guard against lease loss before
-   recording success), fence `markSent` on `status = 'processing'`, ensure
-   attempt-5 outbox delivery remains recoverable if `markSent` fails, and add
-   interleaving, lease-timeout, and drain-to-sender tests.
-7. **Outbox drain route body limit/defaults (`routes/ops.ts:122`, CodeRabbit
-   Minor):** Verify `required: true` vs omitted JSON body behavior with default
-   `limit`.
-8. **Remove unused `requireSingle` (`payments.ts`, `#454` carryover):** Verify
-   `requireSingle` is removed from `PaymentServiceDeps`.
+### Batch 2A: Payments, PayPal, Routes & Rate Limiter
+
+1. **PayPal capture currency/amount validation, quarantine & null receipt
+   (`payments.ts:343, 392, 395`, Qodo High/Medium, CodeRabbit Major x2):**
+   - `extractCaptureDetails`: extract `currency_code` and return
+     `captureValue: string | undefined` (stop substituting `"0"` when missing).
+   - Validate `captureValue` with `parseFiniteCaptureAmount` (reject
+     `NaN`/non-positive) and compare `currency_code` against
+     `order.gateway_currency ?? "USD"`.
+   - On `COMPLETED` capture with missing/unparseable/mismatched amount or
+     mismatched currency: call `settlePaypalCaptureAttempt` with
+     `forceQuarantine: true` (omitting `collectedAmount` when unparseable so SQL
+     stores `NULL`, not `0`) and return `refund_required`; handle
+     `already_settled` explicitly when validation failed so it never reports
+     normal success.
+   - Pass `null` (omit) for `receiptNumber` when `captureId` /
+     `mpesaReceiptNumber` is absent instead of falling back to `gatewayTxId` /
+     `checkoutRequestId`; update receipt email template
+     (`payment-confirmation.ts`) and `openwiki/operations/runbooks.md` to omit
+     receipt line and label `gateway_tx_id` as transaction reference.
+2. **PayPal webhook verification non-2xx & timeout handling (`paypal.ts:220`,
+   Qodo Medium, CodeRabbit Minor):** Add `AbortSignal.timeout` to both OAuth and
+   signature-verification `fetch` calls; throw `GatewayError` (`502`) on any
+   non-2xx response (400, 401/403, 408, 429, 5xx), network/timeout errors, or
+   missing/invalid `verification_status`; return `false` (`401`) only on missing
+   signature headers or 200 with `verification_status === "FAILURE"`. Test 502
+   and 401 paths through the webhook route.
+3. **M-Pesa initiation, polling & failed callback
+   (`payments.ts:558, 1027, 1111, 1333, 1335`, Qodo High/Medium x2, CodeRabbit
+   Major/Minor):**
+   - `initAttemptEffect`: map SQLSTATEs `PM001`/`PM002`/`PM003` ->
+     `ConflictError` (`409` with distinct wait/restart messages), `22023` ->
+     `BadRequestError` (`400`), `P0002` -> `NotFoundError` (`404`).
+   - `initiateMpesaStkEffect`: retry idempotent `completeAttemptEffect` (2–3
+     bounded retries with backoff); if persistence still fails after Daraja
+     dispatched STK, log structured reconciliation context without returning a
+     500 that triggers a duplicate STK push.
+   - `getMpesaStatusEffect` & `getOrderByPaymentRef` (`src/lib/data/orders.ts`):
+     project `refund_required_at` on the matched `payment_attempts` row in
+     `getOrderByPaymentRef` so `getMpesaStatusEffect` detects quarantined
+     superseded attempts (`attempt.refund_required_at !== null`) even when
+     `orders.status` remains `payment_due`; keep raw `ResultCode`, add explicit
+     server-derived `settlement_status` (`settled` when
+     `order.status === "processing" || order.status === "fulfilled"` and settled
+     attempt matches `checkoutRequestId`, plus separate
+     `refund_required`/terminal states), and drop the `checkoutRequestId`
+     fallback in `MpesaReceiptNumber`.
+   - `handleMpesaCallback`: on `!result.success` for a payable order, look up
+     matching `payment_attempts` (`gateway_tx_id` + `order_id`,
+     `status IN ('initiated','pending_gateway')`) and call
+     `fail_payment_attempt` with bounded retries (persisting/propagating if
+     retries fail rather than swallowing; also handle unmatched failure before
+     `gateway_tx_id` binds).
+4. **M-Pesa callback metadata, RateLimiterServiceLive & outbox drain route
+   (`routes/payments.ts:102`, `effectHttp.ts:46`, `routes/ops.ts:133`, Qodo
+   Medium, CodeRabbit Minor x2):**
+   - `isValidCallbackMetadata`: require `typeof item.Name === "string"` and,
+     when `"Value" in item && item.Value !== undefined && item.Value !== null`,
+     require `typeof item.Value === "string" || typeof item.Value === "number"`;
+     update callback types for nullable/omitted `Value`.
+   - `RateLimiterServiceLive`: change only the `catch` branch to
+     `ServiceUnavailableError` (`503`), keeping `success === false` on
+     `RateLimitError` (`429`).
+   - `/api/ops/outbox/drain`: add a small pre-validation middleware to default
+     an empty request body to `{}` before `openapi()` runs `zValidator`, keeping
+     OpenAPI body schema intact and preserving the default limit (`10` unless
+     tests/spec expect `25`).
+
+### Batch 2B: Email, Outbox & Guards Baseline Cleanup
+
+5. **Shared `notification_log` `lease_token` mutex, lost reservation & outbox
+   drain (`email/send.ts:196, 337`, `notifications.ts:457`, Qodo Medium x3,
+   CodeRabbit Major/Minor x3):**
+   - Wire `claim_notification_send` (with `lease_token`) on the automatic path
+     in `send.ts` and `lease_token` on manual resends too.
+   - Bound provider sends (`retrySend` / Resend HTTP call) with a strict
+     timeout/abort deadline well under the 120s `send_lease_expires_at` lease
+     (e.g. `<= 30s` total) so a hung request cannot overlap a worker takeover.
+     On a send timeout/abort (unknown provider delivery outcome) or a post-send
+     `recordOutcome` failure, `resendPaymentReceiptEffect` must not call
+     `release_receipt_resend`—only release on a definite pre-send failure or
+     provider rejection before acceptance.
+   - When `reservationToken !== null && !claimed`, throw `ConflictError` (`409`)
+     and add `ConflictError` to `resendPaymentReceiptEffect`'s error union
+     (verifying `effectHttp.ts` maps `ConflictError -> 409`).
+   - Distinguish a declined automatic `claim_notification_send` lease (throws so
+     outbox stays retryable) from `already_sent` (`status === "sent"`, returns
+     cleanly).
+   - In `recordOutcome`: clear `send_lease_expires_at: null` and
+     `lease_token: null` scoped by `lease_token`, check the matched row count
+     (e.g. `.select("id")`), and fail with `lease_lost` when 0 rows match so a
+     taken-over lease never silently looks successful; preserve
+     `last_attempt_at` on success and retry/throw on DB write failure so
+     `already_sent` reconciliation isn't misled.
+   - In `notifications.ts`: wire
+     `start_payment_outbox_attempt(row.id, row.next_attempt_at)` (reading the
+     lease from `row.next_attempt_at` returned by `claim_payment_outbox`) before
+     dispatch, require `started === true && lease_expires_at !== null` before
+     dispatching or using the returned lease (since `started === false` still
+     returns the active worker's `lease_expires_at`), fence `markOutboxSent` /
+     `markOutboxRetryOrFailed` on `status = 'processing'` +
+     `next_attempt_at === started.lease_expires_at`, and surface `markSent`
+     persistence errors separately from dispatch errors.
+   - Add drain-to-sender lease-enforcement, attempt-cap, and lease-takeover
+     interleaving tests in `notifications.test.ts` / `send.test.ts`.
+6. **Guards baseline strictly decreasing (`scripts/guards.baseline.json:153`,
+   CodeRabbit Minor):**
+   - Convert `notifications.ts` lines 83, 367, 389 and `send.ts` line 269 (plus
+     line 234 adapter) to `queryEffect` / `rpcEffect`, remove the 3
+     `notifications.ts` keys from `scripts/guards.baseline.json` (`effect`
+     baseline `18 -> <= 15`) with zero new suppressions.
 
 ## Batch 3: Checkout UI & Data Layer (6 findings)
 

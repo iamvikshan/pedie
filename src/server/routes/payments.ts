@@ -91,6 +91,15 @@ const mpesaStatusRoute = createRoute({
   },
 })
 
+function isValidCallbackItem(item: unknown): boolean {
+  if (!item || typeof item !== "object") return false
+  if (!("Name" in item) || typeof item.Name !== "string") return false
+  if ("Value" in item && item.Value !== undefined && item.Value !== null) {
+    return typeof item.Value === "string" || typeof item.Value === "number"
+  }
+  return true
+}
+
 function isValidCallbackMetadata(stk: object): boolean {
   if (!("CallbackMetadata" in stk)) return true
   const { CallbackMetadata: metadata } = stk
@@ -98,8 +107,7 @@ function isValidCallbackMetadata(stk: object): boolean {
   if (typeof metadata !== "object") return false
   if (!("Item" in metadata) || metadata.Item === undefined) return true
   return (
-    Array.isArray(metadata.Item) &&
-    metadata.Item.every(item => Boolean(item) && typeof item === "object")
+    Array.isArray(metadata.Item) && metadata.Item.every(isValidCallbackItem)
   )
 }
 

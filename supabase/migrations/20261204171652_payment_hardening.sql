@@ -502,12 +502,12 @@ BEGIN
 
     IF v_order_status IS DISTINCT FROM 'payment_due'::public.order_status THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, status=%, reason=not_payment_due', p_order_id, v_order_status;
-        RAISE EXCEPTION 'Order % is not in payment_due state', p_order_id USING ERRCODE = '22023';
+        RAISE EXCEPTION 'Order % is not in payment_due state', p_order_id USING ERRCODE = 'PM003';
     END IF;
 
     IF v_expires_at <= clock_timestamp() THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, expires_at=%, reason=order_expired', p_order_id, v_expires_at;
-        RAISE EXCEPTION 'Order % payment window has expired', p_order_id USING ERRCODE = '22023';
+        RAISE EXCEPTION 'Order % payment window has expired', p_order_id USING ERRCODE = 'PM002';
     END IF;
 
     IF p_amount IS NULL OR p_amount < 0 THEN
@@ -524,7 +524,7 @@ BEGIN
              AND pa.updated_at > clock_timestamp() - interval '2 minutes'
        ) THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, method=%, reason=pending_mpesa_attempt', p_order_id, p_method;
-        RAISE EXCEPTION 'An M-Pesa payment is already in progress for order %', p_order_id USING ERRCODE = '22023';
+        RAISE EXCEPTION 'An M-Pesa payment is already in progress for order %', p_order_id USING ERRCODE = 'PM001';
     END IF;
 
     UPDATE public.payment_attempts
@@ -1348,7 +1348,7 @@ BEGIN
         PERFORM public.settle_payment_attempt(
             p_checkout_request_id,
             'mpesa'::public.payment_method,
-            COALESCE(p_receipt_number, p_checkout_request_id),
+            p_receipt_number,
             COALESCE(p_raw_payload, jsonb_build_object('checkout_request_id', p_checkout_request_id)),
             v_order_id,
             false,
@@ -1375,8 +1375,10 @@ $$;
 
 ALTER TABLE public.notification_log
     ADD COLUMN IF NOT EXISTS resend_reserved_at timestamptz,
-    ADD COLUMN IF NOT EXISTS send_lease_expires_at timestamptz;
+    ADD COLUMN IF NOT EXISTS send_lease_expires_at timestamptz,
+    ADD COLUMN IF NOT EXISTS lease_token uuid;
 
+DROP FUNCTION IF EXISTS "public"."reserve_receipt_resend"("uuid", "text", integer, integer);
 CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
     "p_order_id" "uuid",
     "p_recipient" "text",
@@ -1386,7 +1388,8 @@ CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
     "allowed" boolean,
     "retry_after_seconds" integer,
     "reason" "text",
-    "reservation_token" timestamp with time zone
+    "reservation_token" timestamp with time zone,
+    "lease_token" "uuid"
 )
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -1399,6 +1402,7 @@ DECLARE
     v_send_lease_expires_at timestamptz;
     v_remaining integer;
     v_reserved_at timestamptz;
+    v_lease_token uuid;
 BEGIN
     INSERT INTO public.notification_log (
         dedupe_key,
@@ -1431,12 +1435,12 @@ BEGIN
             1,
             ceil(extract(epoch from (v_send_lease_expires_at - clock_timestamp())))::integer
         );
-        RETURN QUERY SELECT false, v_remaining, 'in_progress'::text, NULL::timestamptz;
+        RETURN QUERY SELECT false, v_remaining, 'in_progress'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;
 
     IF COALESCE(v_resend_count, 0) >= p_max_resends THEN
-        RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz;
+        RETURN QUERY SELECT false, NULL::integer, 'max_resends'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;
 
@@ -1446,7 +1450,7 @@ BEGIN
             1,
             ceil(extract(epoch from (v_resend_reserved_at + make_interval(secs => p_cooldown_seconds) - clock_timestamp())))::integer
         );
-        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;
+        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;
 
@@ -1456,20 +1460,22 @@ BEGIN
             1,
             ceil(extract(epoch from (v_last_attempt_at + make_interval(secs => p_cooldown_seconds) - clock_timestamp())))::integer
         );
-        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz;
+        RETURN QUERY SELECT false, v_remaining, 'cooldown'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;
 
     v_reserved_at := clock_timestamp();
+    v_lease_token := gen_random_uuid();
     UPDATE public.notification_log
     SET resend_count = COALESCE(resend_count, 0) + 1,
         resend_reserved_at = v_reserved_at,
         send_lease_expires_at = v_reserved_at + interval '2 minutes',
+        lease_token = v_lease_token,
         last_attempt_at = v_reserved_at,
         updated_at = v_reserved_at
     WHERE dedupe_key = v_dedupe_key;
 
-    RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at;
+    RETURN QUERY SELECT true, 0, 'reserved'::text, v_reserved_at, v_lease_token;
 END;
 $$;
 
@@ -1507,6 +1513,10 @@ BEGIN
             WHEN send_lease_expires_at = p_reservation_token + interval '2 minutes' THEN NULL
             ELSE send_lease_expires_at
         END,
+        lease_token = CASE
+            WHEN send_lease_expires_at = p_reservation_token + interval '2 minutes' THEN NULL
+            ELSE lease_token
+        END,
         last_attempt_at = NULLIF(last_attempt_at, p_reservation_token),
         updated_at = now()
     WHERE dedupe_key = 'payment_confirmation:' || p_order_id::text
@@ -1517,18 +1527,23 @@ $$;
 REVOKE ALL ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."release_receipt_resend"("uuid", timestamp with time zone) TO "service_role";
 
+DROP FUNCTION IF EXISTS "public"."claim_notification_send"("text", "public"."notification_kind", "uuid", "text", integer);
 CREATE OR REPLACE FUNCTION "public"."claim_notification_send"(
     "p_dedupe_key" "text",
     "p_kind" "public"."notification_kind",
     "p_order_id" "uuid",
     "p_recipient" "text",
     "p_lease_seconds" integer DEFAULT 120
-) RETURNS boolean
+) RETURNS TABLE(
+    "claimed" boolean,
+    "lease_token" "uuid"
+)
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 DECLARE
     v_now CONSTANT timestamptz := clock_timestamp();
+    v_lease_token uuid := gen_random_uuid();
 BEGIN
     INSERT INTO public.notification_log (
         dedupe_key,
@@ -1552,13 +1567,18 @@ BEGIN
     UPDATE public.notification_log
     SET status = 'pending'::public.notification_status,
         send_lease_expires_at = v_now + make_interval(secs => GREATEST(10, COALESCE(p_lease_seconds, 120))),
+        lease_token = v_lease_token,
         last_attempt_at = v_now,
         updated_at = v_now
     WHERE dedupe_key = p_dedupe_key
       AND status <> 'sent'::public.notification_status
       AND (send_lease_expires_at IS NULL OR send_lease_expires_at <= v_now);
 
-    RETURN FOUND;
+    IF FOUND THEN
+        RETURN QUERY SELECT true, v_lease_token;
+    ELSE
+        RETURN QUERY SELECT false, NULL::uuid;
+    END IF;
 END;
 $$;
 

@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(49);
+SELECT plan(56);
 
 INSERT INTO brands (id, name, slug)
 VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
@@ -63,7 +63,7 @@ INSERT INTO orders (id, sid, status, created_at, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000003','expired','payment_due',now() - interval '31 minutes',100),
        ('00000000-0000-4000-8000-000000000004','sweep','payment_due',now() - interval '31 minutes',100);
 SELECT throws_ok($q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000003','mpesa',100,'KES')$q$,
-                 '22023',NULL,'legacy initiation rejects the expired order');
+                 'PM002',NULL,'legacy initiation rejects the expired order');
 INSERT INTO payment_attempts (order_id,method,amount,currency,gateway_tx_id)
 VALUES ('00000000-0000-4000-8000-000000000003','mpesa',100,'KES','expired-ref');
 SELECT is(outcome,'quarantined_refund_required','legacy settlement uses the same deadline')
@@ -80,7 +80,7 @@ VALUES ('00000000-0000-4000-8000-000000000007', 'mpesa-live-guard', 'payment_due
 SELECT ok(init_payment_attempt('00000000-0000-4000-8000-000000000007','mpesa',100,'KES') IS NOT NULL,
           'first M-Pesa attempt succeeds');
 SELECT throws_ok($q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000007','mpesa',100,'KES')$q$,
-                 '22023', 'An M-Pesa payment is already in progress for order 00000000-0000-4000-8000-000000000007',
+                 'PM001', 'An M-Pesa payment is already in progress for order 00000000-0000-4000-8000-000000000007',
                  'live M-Pesa guard blocks concurrent M-Pesa');
 
 INSERT INTO discounts (id, name, discount_code, discount_type, discount_value, current_uses, max_uses)
@@ -116,43 +116,55 @@ FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e1';
 SELECT is(status::text, 'failed', 'pending outbox row at max attempts is swept to failed')
 FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e2';
 
-SELECT ok(claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
-          'automatic outbox claim acquires notification_log lease');
+SELECT ok(
+    (SELECT claimed AND lease_token IS NOT NULL
+     FROM claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120)),
+    'automatic outbox claim acquires notification_log lease and token'
+);
 SELECT is(reason, 'in_progress', 'reserve_receipt_resend returns in_progress while automatic send lease is active')
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000006', 'test@example.org', 60, 3);
-SELECT is(
-    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
-    false,
-    'duplicate automatic claim is refused while lease is live'
+SELECT ok(
+    (SELECT NOT claimed AND lease_token IS NULL
+     FROM claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120)),
+    'duplicate automatic claim is refused without token while lease is live'
 );
 UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000006';
 SELECT ok(
-    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120),
-    'expired lease allows takeover claim'
+    (SELECT claimed AND lease_token IS NOT NULL
+     FROM claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000006', 'payment_confirmation', '00000000-0000-4000-8000-000000000006', 'test@example.org', 120)),
+    'expired lease allows takeover claim with new token'
 );
 
 CREATE TEMP TABLE reservation5 AS
-SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 60, 3);
-SELECT is(
-    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120),
-    false,
+SELECT reservation_token, lease_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 60, 3);
+SELECT ok(lease_token IS NOT NULL, 'reserve_receipt_resend returns lease_token on allowed reservation')
+FROM reservation5;
+SELECT ok(
+    (SELECT NOT claimed AND lease_token IS NULL
+     FROM claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120)),
     'claim_notification_send refuses claim while manual resend lease is live'
 );
 UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 SELECT ok(
-    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120),
+    (SELECT claimed AND lease_token IS NOT NULL
+     FROM claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120)),
     'expired manual reservation allows automatic takeover claim'
 );
 CREATE TEMP TABLE claim5 AS
-SELECT last_attempt_at, send_lease_expires_at
+SELECT last_attempt_at, send_lease_expires_at, lease_token
 FROM notification_log
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+SELECT ok(nl.lease_token <> r.lease_token, 'takeover claim rotates lease_token')
+FROM notification_log nl, reservation5 r
+WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 SELECT release_receipt_resend('00000000-0000-4000-8000-000000000005', reservation_token) FROM reservation5;
 SELECT ok(
-    nl.last_attempt_at = c.last_attempt_at AND nl.send_lease_expires_at = c.send_lease_expires_at,
-    'old reservation release preserves newer claim timestamp and lease'
+    nl.last_attempt_at = c.last_attempt_at
+    AND nl.send_lease_expires_at = c.send_lease_expires_at
+    AND nl.lease_token = c.lease_token,
+    'old reservation release preserves newer claim timestamp, lease, and lease_token'
 )
 FROM notification_log nl, claim5 c
 WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
@@ -240,12 +252,14 @@ SELECT complete_payment_attempt(
     (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007' AND status = 'initiated'),
     'mpesa-gw-7'
 );
+CREATE TEMP TABLE comp7 AS
+SELECT updated_at FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007' AND gateway_tx_id = 'mpesa-gw-7';
 SELECT complete_payment_attempt(
     (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007' AND gateway_tx_id = 'mpesa-gw-7'),
     'mpesa-gw-7'
 );
-SELECT is(gateway_tx_id, 'mpesa-gw-7', 'duplicate completion of pending attempt is a noop')
-FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000007';
+SELECT ok(pa.gateway_tx_id = 'mpesa-gw-7' AND pa.updated_at = c.updated_at, 'duplicate completion of pending attempt is a noop preserving updated_at')
+FROM payment_attempts pa, comp7 c WHERE pa.order_id = '00000000-0000-4000-8000-000000000007';
 
 INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now, discount_id)
 VALUES ('00000000-0000-4000-8000-000000000009', 'expire-discount', 'payment_due', now() - interval '35 minutes', clock_timestamp() - interval '5 minutes', 100, '00000000-0000-4000-8000-0000000000d1');
@@ -327,6 +341,35 @@ SELECT throws_ok(
 );
 
 RESET ROLE;
+
+-- Batch 2 prereq: distinct init_payment_attempt SQLSTATEs
+SELECT throws_ok(
+    $q$SELECT init_payment_attempt('00000000-0000-4000-8000-999999999999', 'mpesa', 100, 'KES')$q$,
+    'P0002', NULL,
+    'init_payment_attempt raises P0002 for missing order'
+);
+SELECT throws_ok(
+    $q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000002', 'mpesa', 100, 'KES')$q$,
+    'PM003', NULL,
+    'init_payment_attempt raises PM003 when order is not payment_due'
+);
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000014', 'expired-init', 'payment_due', now() - interval '40 minutes', clock_timestamp() - interval '5 minutes', 100);
+SELECT throws_ok(
+    $q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000014', 'mpesa', 100, 'KES')$q$,
+    'PM002', NULL,
+    'init_payment_attempt raises PM002 when order payment window expired'
+);
+SELECT throws_ok(
+    $q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000007', 'mpesa', -1, 'KES')$q$,
+    '22023', NULL,
+    'init_payment_attempt raises 22023 for negative amount'
+);
+SELECT throws_ok(
+    $q$SELECT init_payment_attempt('00000000-0000-4000-8000-000000000007', 'paypal', 100, 'USD')$q$,
+    'PM001', NULL,
+    'init_payment_attempt raises PM001 when recent M-Pesa attempt is pending'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -516,6 +516,7 @@ export const publicNotificationLogRowSchema = z.object({
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().nullable(),
   last_error: z.string().nullable(),
+  lease_token: z.string().nullable(),
   order_id: z.uuid().nullable(),
   provider_message_id: z.string().nullable(),
   recipient: z.string(),
@@ -535,6 +536,7 @@ export const publicNotificationLogInsertSchema = z.object({
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
+  lease_token: z.string().optional().nullable(),
   order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string(),
@@ -554,6 +556,7 @@ export const publicNotificationLogUpdateSchema = z.object({
   kind: publicNotificationKindSchema.optional(),
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
+  lease_token: z.string().optional().nullable(),
   order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string().optional(),
@@ -2252,6 +2255,13 @@ export const publicAuthorizeArgsSchema = z.object({
 
 export const publicAuthorizeReturnsSchema = z.boolean();
 
+export const publicCancelPaymentDueOrderArgsSchema = z.object({
+  p_order_id: z.uuid(),
+  p_session_id: z.string().optional(),
+});
+
+export const publicCancelPaymentDueOrderReturnsSchema = z.boolean();
+
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
@@ -2274,7 +2284,12 @@ export const publicClaimNotificationSendArgsSchema = z.object({
   p_recipient: z.string(),
 });
 
-export const publicClaimNotificationSendReturnsSchema = z.boolean();
+export const publicClaimNotificationSendReturnsSchema = z.array(
+  z.object({
+    claimed: z.boolean(),
+    lease_token: z.string().nullable(),
+  }),
+);
 
 export const publicClaimPaymentOutboxArgsSchema = z.object({
   p_limit: pgNumber().optional(),
@@ -2595,8 +2610,8 @@ export const publicPublicOfferDestinationArgsSchema = z.object({
 
 export const publicPublicOfferDestinationReturnsSchema = z.array(
   z.object({
-    source: z.string(),
-    source_url: z.string(),
+    source: z.string().nullable(),
+    source_url: z.string().nullable(),
   }),
 );
 
@@ -2633,6 +2648,7 @@ export const publicReserveReceiptResendArgsSchema = z.object({
 export const publicReserveReceiptResendReturnsSchema = z.array(
   z.object({
     allowed: z.boolean(),
+    lease_token: z.string().nullish(),
     reason: z.string(),
     reservation_token: z.string().nullable(),
     retry_after_seconds: pgNumber().nullable(),
@@ -2679,7 +2695,7 @@ export const publicStartPaymentOutboxAttemptArgsSchema = z.object({
 export const publicStartPaymentOutboxAttemptReturnsSchema = z.array(
   z.object({
     attempts: pgNumber(),
-    lease_expires_at: z.string(),
+    lease_expires_at: z.string().nullable(),
     started: z.boolean(),
   }),
 );
@@ -3053,6 +3069,12 @@ export type PublicAssetUrlsReturns = z.infer<
 export type PublicAuthorizeArgs = z.infer<typeof publicAuthorizeArgsSchema>;
 export type PublicAuthorizeReturns = z.infer<
   typeof publicAuthorizeReturnsSchema
+>;
+export type PublicCancelPaymentDueOrderArgs = z.infer<
+  typeof publicCancelPaymentDueOrderArgsSchema
+>;
+export type PublicCancelPaymentDueOrderReturns = z.infer<
+  typeof publicCancelPaymentDueOrderReturnsSchema
 >;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<

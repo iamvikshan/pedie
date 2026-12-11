@@ -72,13 +72,33 @@ function failMpesaPolling(
   else callbacks.onError?.(msg)
 }
 
+function isTerminalNonPayableStatus(
+  statusData: z.infer<typeof stkStatusResponseSchema>,
+): boolean {
+  if (
+    statusData.order_status === "cancelled" ||
+    statusData.order_status === "refunded" ||
+    statusData.settlement_status === "failed"
+  ) {
+    return true
+  }
+  return (
+    statusData.order_status === "processing" &&
+    statusData.settlement_status !== "settled" &&
+    !statusData.MpesaReceiptNumber
+  )
+}
+
 export function handleMpesaPollResult(
   statusData: z.infer<typeof stkStatusResponseSchema>,
   checkoutRequestId: string,
   pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
   callbacks: MpesaCallbacks,
 ): void {
-  if (statusData.order_status === "paid_refund_required") {
+  if (
+    statusData.order_status === "paid_refund_required" ||
+    statusData.settlement_status === "refund_required"
+  ) {
     failMpesaPolling(
       pollRef,
       callbacks,
@@ -87,11 +107,7 @@ export function handleMpesaPollResult(
     )
     return
   }
-  if (
-    statusData.order_status === "cancelled" ||
-    statusData.order_status === "refunded" ||
-    (statusData.order_status === "processing" && !statusData.MpesaReceiptNumber)
-  ) {
+  if (isTerminalNonPayableStatus(statusData)) {
     failMpesaPolling(
       pollRef,
       callbacks,
@@ -100,7 +116,11 @@ export function handleMpesaPollResult(
     )
     return
   }
-  if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
+  if (
+    statusData.settlement_status === "settled" ||
+    statusData.ResultCode === "0" ||
+    statusData.ResultCode === 0
+  ) {
     stopMpesaPolling(pollRef)
     callbacks.setStatus("success")
     callbacks.setMessage("Payment successful!")

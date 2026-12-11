@@ -7,6 +7,7 @@ import {
   GatewayError,
   NotFoundError,
   RateLimitError,
+  RateLimiterService,
   ServiceUnavailableError,
   SupabaseQueryError,
   SupabaseRPCError,
@@ -14,7 +15,7 @@ import {
   ValidationError,
 } from "@lib/effect"
 import { createApp } from "./app"
-import { runEffectOrThrow } from "./effectHttp"
+import { RateLimiterServiceLive, runEffectOrThrow } from "./effectHttp"
 
 describe("runEffectOrThrow", () => {
   test("runs programs without an admin client when the secret is absent", async () => {
@@ -89,6 +90,31 @@ describe("runEffectOrThrow", () => {
       if (item.expectedBody) {
         expect(await res.json()).toEqual(item.expectedBody)
       }
+    }
+  })
+
+  test("RateLimiterServiceLive maps infrastructure failures to ServiceUnavailableError (503)", async () => {
+    const prevUrl = process.env.UPSTASH_REDIS_REST_URL
+    const prevToken = process.env.UPSTASH_REDIS_REST_TOKEN
+    process.env.UPSTASH_REDIS_REST_URL = "http://127.0.0.1:1"
+    process.env.UPSTASH_REDIS_REST_TOKEN = "bad-token"
+    try {
+      const err = await Effect.runPromise(
+        Effect.flip(
+          RateLimiterService.pipe(
+            Effect.flatMap(rl => rl.limit("test-503", "key-1", 5, "1 m")),
+            Effect.provide(RateLimiterServiceLive),
+          ),
+        ),
+      )
+      expect(err._tag).toBe("ServiceUnavailableError")
+    } finally {
+      if (prevUrl === undefined)
+        Reflect.deleteProperty(process.env, "UPSTASH_REDIS_REST_URL")
+      else process.env.UPSTASH_REDIS_REST_URL = prevUrl
+      if (prevToken === undefined)
+        Reflect.deleteProperty(process.env, "UPSTASH_REDIS_REST_TOKEN")
+      else process.env.UPSTASH_REDIS_REST_TOKEN = prevToken
     }
   })
 })

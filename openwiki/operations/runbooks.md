@@ -97,10 +97,12 @@ The simulation will:
 
 Quarantined charges—including a second charge on an order that is already
 processing—are recorded in `public.payment_attempts` with `refund_required_at`
-set. Use the attempt's `receipt_number` (the M-Pesa receipt number or captured
-PayPal capture ID) rather than the initiation `gateway_tx_id` (PayPal order ID
-or M-Pesa `CheckoutRequestID`) when reconciling or issuing the refund with the
-provider.
+set. Prefer the attempt's `receipt_number` (the M-Pesa receipt number or
+captured PayPal capture ID) when present; when the provider omits a receipt or
+capture ID, `receipt_number` is stored as `NULL` (never substituted with the
+initiation `gateway_tx_id`), so fall back to `gateway_tx_id` (PayPal order ID or
+M-Pesa `CheckoutRequestID`) as the transaction reference when reconciling or
+issuing the refund.
 
 For **local/preview debugging**, the read-only schema reference below shows the
 fields to inspect:

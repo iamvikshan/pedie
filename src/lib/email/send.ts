@@ -5,8 +5,15 @@ import { PaymentConfirmationEmail } from "@/emails/PaymentConfirmationEmail"
 import { RefundConfirmationEmail } from "@/emails/RefundConfirmationEmail"
 import { ShippingUpdateEmail } from "@/emails/ShippingUpdateEmail"
 import { WelcomeEmail } from "@/emails/WelcomeEmail"
+import {
+  ConflictError,
+  Effect,
+  queryEffect,
+  validatedRpcEffect,
+} from "@lib/effect"
 import { isEmailConfigured, resend } from "@lib/email/client"
 import { createAdminClient } from "@lib/supabase/admin"
+import { publicClaimNotificationSendReturnsSchema } from "@schemas/supazod"
 import type { Database } from "@app-types/supabase"
 import React from "react"
 
@@ -19,14 +26,31 @@ type NotificationLogRow = {
   last_attempt_at: string | null
 } | null
 
-type NotificationLogUpdate = PromiseLike<{ error: unknown }> & {
-  eq(
-    column: "dedupe_key" | "resend_reserved_at",
-    value: string,
-  ): NotificationLogUpdate
+type NotificationLogUpdateLeaf = PromiseLike<{ error: unknown }> & {
   select(
     columns: "id",
   ): PromiseLike<{ data: { id: string }[] | null; error: unknown }>
+}
+
+type NotificationLogUpdateStep2 = NotificationLogUpdateLeaf & {
+  eq(
+    column: "dedupe_key" | "resend_reserved_at" | "lease_token",
+    value: string,
+  ): NotificationLogUpdateLeaf
+}
+
+type NotificationLogUpdateStep1 = NotificationLogUpdateLeaf & {
+  eq(
+    column: "dedupe_key" | "resend_reserved_at" | "lease_token",
+    value: string,
+  ): NotificationLogUpdateStep2
+}
+
+type NotificationLogUpdate = NotificationLogUpdateLeaf & {
+  eq(
+    column: "dedupe_key" | "resend_reserved_at" | "lease_token",
+    value: string,
+  ): NotificationLogUpdateStep1
 }
 
 export type NotificationLogAdminClient = {
@@ -38,14 +62,17 @@ export type NotificationLogAdminClient = {
       ) => {
         maybeSingle: () => PromiseLike<{
           data: NotificationLogRow
-          error: unknown
+          error: { code: string; message: string } | null
         }>
       }
     }
     upsert: (
       values: Database["public"]["Tables"]["notification_log"]["Insert"],
       options?: { onConflict?: string },
-    ) => PromiseLike<{ error: unknown }>
+    ) => PromiseLike<{
+      data?: unknown
+      error: { code: string; message: string } | null
+    }>
     update: (
       values: Database["public"]["Tables"]["notification_log"]["Update"],
     ) => Pick<NotificationLogUpdate, "eq">
@@ -70,7 +97,7 @@ export type PaymentConfirmationData = {
   balanceDue?: number | undefined
   isPreorder?: boolean | undefined
   paymentMethod: string
-  receiptNumber: string
+  receiptNumber?: string | null | undefined
   accountAction?: PaymentAccountAction | undefined
 }
 
@@ -98,11 +125,30 @@ export type RefundConfirmationData = {
 }
 
 /** Extra dispatch controls (resend forces re-delivery past the idempotency skip). */
-export type SendOptions = { force?: boolean; reservationToken?: string | null }
+export type SendOptions = {
+  force?: boolean
+  reservationToken?: string | null
+  leaseToken?: string | null
+}
 
 export const RESEND_SENDER_EMAIL = config.resendSenderEmail
 
 const MAX_EMAIL_ATTEMPTS = 3
+const SEND_DEADLINE_MS = 25_000
+const NOTIFICATION_LEASE_SECONDS = 120
+const RECORD_OUTCOME_BACKOFF_MS = [100, 250]
+
+export class EmailSendUncertainError extends Error {
+  readonly code: "send_timeout" | "record_outcome_failed" | "lease_lost"
+  constructor(
+    code: "send_timeout" | "record_outcome_failed" | "lease_lost",
+    message: string,
+  ) {
+    super(message)
+    this.name = "EmailSendUncertainError"
+    this.code = code
+  }
+}
 
 type SendArgs = {
   to: string
@@ -113,19 +159,41 @@ type SendArgs = {
   orderId?: string | null
   force?: boolean
   reservationToken?: string | null
+  leaseToken?: string | null
 }
 
-/**
- * Durable dispatch: record the send in notification_log, attempt delivery with
- * bounded retries, and persist the outcome. The unique dedupe_key gives
- * idempotency (a double webhook can't send twice); `force` lets a customer
- * resend re-deliver past a prior success. Failures are logged with structured
- * context and left as a `failed` row — never silently swallowed.
- */
 type RetryResult = {
   messageId: string | null
   lastError: string | null
   attemptsUsed: number
+}
+
+async function withSendTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  if (timeoutMs <= 0) {
+    throw new EmailSendUncertainError(
+      "send_timeout",
+      "Email provider request exceeded send lease deadline",
+    )
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new EmailSendUncertainError(
+          "send_timeout",
+          "Email provider request timed out",
+        ),
+      )
+    }, timeoutMs)
+  })
+  try {
+    return await Promise.race([promise, timeoutPromise])
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
 }
 
 async function retrySend(
@@ -133,20 +201,26 @@ async function retrySend(
   subject: string,
   react: React.ReactElement,
   idempotencyKey: string,
+  deadlineMs = SEND_DEADLINE_MS,
 ): Promise<RetryResult> {
+  const startedAt = Date.now()
   let lastError: string | null = null
   let messageId: string | null = null
   let attemptsUsed = 0
   for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
     attemptsUsed = attempt
-    const { data, error } = await resend.emails.send(
-      {
-        from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
-        to,
-        subject,
-        react,
-      },
-      { idempotencyKey },
+    const remainingMs = deadlineMs - (Date.now() - startedAt)
+    const { data, error } = await withSendTimeout(
+      resend.emails.send(
+        {
+          from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
+          to,
+          subject,
+          react,
+        },
+        { idempotencyKey },
+      ),
+      remainingMs,
     )
     if (!error) {
       messageId = data.id
@@ -155,94 +229,254 @@ async function retrySend(
     }
     lastError = `${error.name}: ${error.message}`
     if (attempt < MAX_EMAIL_ATTEMPTS) {
-      await new Promise(resolve => setTimeout(resolve, 300 * attempt))
+      const backoffMs = Math.min(
+        300 * attempt,
+        Math.max(0, deadlineMs - (Date.now() - startedAt)),
+      )
+      if (backoffMs > 0) {
+        await new Promise(resolve => setTimeout(resolve, backoffMs))
+      }
     }
   }
   return { messageId, lastError, attemptsUsed }
 }
 
-async function sendProjectEmail({
-  to,
-  subject,
-  react,
-  kind,
-  dedupeKey,
-  orderId = null,
-  force = false,
-  reservationToken = null,
-}: SendArgs): Promise<void> {
+async function dispatchAndRecordEmail(
+  admin: NotificationLogAdminClient | null,
+  args: SendArgs,
+  existing: NotificationLogRow,
+  activeLeaseToken: string | null,
+): Promise<void> {
+  const idempotencyKey = args.force
+    ? `${args.dedupeKey}:${Date.now()}`
+    : args.dedupeKey
+  let sendResult: RetryResult
+  let uncertainErr: EmailSendUncertainError | null = null
+  try {
+    sendResult = await retrySend(
+      args.to,
+      args.subject,
+      args.react,
+      idempotencyKey,
+    )
+  } catch (err) {
+    if (err instanceof EmailSendUncertainError) {
+      uncertainErr = err
+      sendResult = {
+        messageId: null,
+        lastError: err.message,
+        attemptsUsed: MAX_EMAIL_ATTEMPTS,
+      }
+    } else {
+      throw err
+    }
+  }
+
+  const succeeded = sendResult.lastError === null
+  await recordOutcome(admin, {
+    dedupeKey: args.dedupeKey,
+    succeeded,
+    finishedAt: new Date().toISOString(),
+    messageId: sendResult.messageId,
+    lastError: sendResult.lastError,
+    attemptsUsed: sendResult.attemptsUsed,
+    existing,
+    force: args.force ?? false,
+    reservationToken: args.reservationToken ?? null,
+    leaseToken: activeLeaseToken,
+  })
+
+  if (uncertainErr) throw uncertainErr
+
+  if (!succeeded) {
+    console.error("Email dispatch failed after retries", {
+      error: sendResult.lastError,
+      context: {
+        subject: args.subject,
+        kind: args.kind,
+        dedupeKey: args.dedupeKey,
+        orderId: args.orderId ?? null,
+        attempts: sendResult.attemptsUsed,
+      },
+    })
+    if (args.kind === "payment_confirmation")
+      throw new Error(sendResult.lastError ?? "Email dispatch failed")
+  }
+}
+
+async function sendProjectEmail(args: SendArgs): Promise<void> {
   if (!isEmailConfigured() || !RESEND_SENDER_EMAIL) {
     console.warn(
-      `Email not configured. Skipping "${subject}" (dedupe_key=${dedupeKey}).`,
+      `Email not configured. Skipping "${args.subject}" (dedupe_key=${args.dedupeKey}).`,
     )
-    if (kind === "payment_confirmation")
+    if (args.kind === "payment_confirmation")
       throw new Error("Receipt email is not configured")
     return
   }
 
-  const admin = createAdminClient()
-  const logAdmin = toNotificationLogAdminClient(admin)
-  const { existing, claimed } = await claimPendingSlot(logAdmin, {
-    dedupeKey,
-    kind,
-    orderId,
-    to,
+  const reservationToken = args.reservationToken ?? null
+  const force = args.force ?? false
+  const {
+    existing,
+    claimed,
+    leaseToken: activeLeaseToken,
+  } = await claimPendingSlot(null, {
+    dedupeKey: args.dedupeKey,
+    kind: args.kind,
+    orderId: args.orderId ?? null,
+    to: args.to,
     force,
     resendReserved: reservationToken !== null,
     reservationToken,
+    leaseToken: args.leaseToken ?? null,
   })
 
-  // Idempotency / stale reservation: abort before sending.
+  if (reservationToken !== null && !claimed) {
+    throw new ConflictError({
+      message: "Receipt resend reservation is no longer active.",
+    })
+  }
+
+  // Already sent (non-forced automatic path): return cleanly.
   if (!claimed || (existing?.status === "sent" && !force)) return
 
-  const idempotencyKey = force ? `${dedupeKey}:${Date.now()}` : dedupeKey
-  const { messageId, lastError, attemptsUsed } = await retrySend(
-    to,
-    subject,
-    react,
-    idempotencyKey,
-  )
-
-  const succeeded = lastError === null
-  const finishedAt = new Date().toISOString()
-  await recordOutcome(logAdmin, {
-    dedupeKey,
-    succeeded,
-    finishedAt,
-    messageId,
-    lastError,
-    attemptsUsed,
-    existing,
-    force,
-    reservationToken,
-  })
-
-  if (!succeeded) {
-    console.error("Email dispatch failed after retries", {
-      error: lastError,
-      context: { subject, kind, dedupeKey, orderId, attempts: attemptsUsed },
-    })
-    if (kind === "payment_confirmation") throw new Error(lastError)
-  }
+  await dispatchAndRecordEmail(null, args, existing, activeLeaseToken)
 }
 
-function toNotificationLogAdminClient(
-  admin: ReturnType<typeof createAdminClient>,
-): NotificationLogAdminClient {
-  return {
-    from: table => {
-      const q = admin.from(table)
-      return {
-        select: cols => q.select(cols),
-        upsert: (values, opts) => q.upsert(values, opts),
-        update: values => q.update(values),
-      }
-    },
+type ClaimNotificationSendFn = (args: {
+  dedupeKey: string
+  kind: NotificationKind
+  orderId: string
+  recipient: string
+  leaseSeconds: number
+}) => Promise<{ claimed: boolean; lease_token: string | null }>
+
+function defaultClaimNotificationSend(
+  args: Parameters<ClaimNotificationSendFn>[0],
+): ReturnType<ClaimNotificationSendFn> {
+  return Effect.runPromise(
+    validatedRpcEffect(
+      async () => {
+        const { data, error } = await createAdminClient().rpc(
+          "claim_notification_send",
+          {
+            p_dedupe_key: args.dedupeKey,
+            p_kind: args.kind,
+            p_order_id: args.orderId,
+            p_recipient: args.recipient,
+            p_lease_seconds: args.leaseSeconds,
+          },
+        )
+        if (error) throw error
+        return data
+      },
+      "claim_notification_send",
+      publicClaimNotificationSendReturnsSchema,
+      "claim_notification_send",
+    ).pipe(
+      Effect.map(rows => rows[0] ?? { claimed: false, lease_token: null }),
+    ),
+  )
+}
+
+function readNotificationLogRow(
+  admin: NotificationLogAdminClient | null,
+  dedupeKey: string,
+): Promise<NotificationLogRow> {
+  return Effect.runPromise(
+    queryEffect(
+      "notification_log",
+      admin
+        ? admin
+            .from("notification_log")
+            .select("id, status, resend_count, last_attempt_at")
+            .eq("dedupe_key", dedupeKey)
+            .maybeSingle()
+        : createAdminClient()
+            .from("notification_log")
+            .select("id, status, resend_count, last_attempt_at")
+            .eq("dedupe_key", dedupeKey)
+            .maybeSingle(),
+    ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
+  )
+}
+
+async function claimReservedResendSlot(
+  admin: NotificationLogAdminClient | null,
+  existing: NotificationLogRow,
+  args: {
+    dedupeKey: string
+    kind: NotificationKind
+    reservationToken: string
+    leaseToken?: string | null | undefined
+  },
+): Promise<{
+  existing: NotificationLogRow
+  claimed: boolean
+  leaseToken: string | null
+}> {
+  const claimedAt = new Date().toISOString()
+  try {
+    const claimedRows = await Effect.runPromise(
+      queryEffect(
+        "notification_log",
+        admin
+          ? (args.leaseToken
+              ? admin
+                  .from("notification_log")
+                  .update({ status: "pending", updated_at: claimedAt })
+                  .eq("dedupe_key", args.dedupeKey)
+                  .eq("resend_reserved_at", args.reservationToken)
+                  .eq("lease_token", args.leaseToken)
+              : admin
+                  .from("notification_log")
+                  .update({ status: "pending", updated_at: claimedAt })
+                  .eq("dedupe_key", args.dedupeKey)
+                  .eq("resend_reserved_at", args.reservationToken)
+            )
+              .select("id")
+              .then(res => ({
+                data: res.data,
+                error: res.error as { code: string; message: string } | null,
+              }))
+          : (args.leaseToken
+              ? createAdminClient()
+                  .from("notification_log")
+                  .update({ status: "pending", updated_at: claimedAt })
+                  .eq("dedupe_key", args.dedupeKey)
+                  .eq("resend_reserved_at", args.reservationToken)
+                  .eq("lease_token", args.leaseToken)
+              : createAdminClient()
+                  .from("notification_log")
+                  .update({ status: "pending", updated_at: claimedAt })
+                  .eq("dedupe_key", args.dedupeKey)
+                  .eq("resend_reserved_at", args.reservationToken)
+            )
+              .select("id")
+              .then(res => ({
+                data: res.data,
+                error: res.error as { code: string; message: string } | null,
+              })),
+      ),
+    )
+    return {
+      existing,
+      claimed: claimedRows.length > 0,
+      leaseToken: args.leaseToken ?? null,
+    }
+  } catch (error) {
+    console.error("Failed to claim email slot", {
+      error,
+      context: { dedupeKey: args.dedupeKey, kind: args.kind },
+    })
+    const message =
+      error instanceof Error ? error.message : "Unknown database error"
+    throw new Error(`Failed to claim email slot: ${message}`)
   }
 }
 
 export async function claimPendingSlot(
-  admin: NotificationLogAdminClient,
+  admin: NotificationLogAdminClient | null,
   args: {
     dedupeKey: string
     kind: NotificationKind
@@ -251,67 +485,111 @@ export async function claimPendingSlot(
     force: boolean
     resendReserved: boolean
     reservationToken?: string | null
+    leaseToken?: string | null
+    claimNotificationSend?: ClaimNotificationSendFn
   },
-): Promise<{ existing: NotificationLogRow; claimed: boolean }> {
-  const { data } = await admin
-    .from("notification_log")
-    .select("id, status, resend_count, last_attempt_at")
-    .eq("dedupe_key", args.dedupeKey)
-    .maybeSingle()
+): Promise<{
+  existing: NotificationLogRow
+  claimed: boolean
+  leaseToken: string | null
+}> {
+  const existing = await readNotificationLogRow(admin, args.dedupeKey)
 
-  if (data?.status === "sent" && !args.force) {
-    return { existing: data, claimed: false }
+  if (existing?.status === "sent" && !args.force) {
+    return { existing, claimed: false, leaseToken: null }
+  }
+
+  if (args.reservationToken) {
+    return claimReservedResendSlot(admin, existing, {
+      dedupeKey: args.dedupeKey,
+      kind: args.kind,
+      reservationToken: args.reservationToken,
+      leaseToken: args.leaseToken,
+    })
+  }
+
+  if (!args.force && args.orderId) {
+    const claimRpc = args.claimNotificationSend ?? defaultClaimNotificationSend
+    const claimResult = await claimRpc({
+      dedupeKey: args.dedupeKey,
+      kind: args.kind,
+      orderId: args.orderId,
+      recipient: args.to,
+      leaseSeconds: NOTIFICATION_LEASE_SECONDS,
+    })
+    if (claimResult.claimed && claimResult.lease_token) {
+      return {
+        existing,
+        claimed: true,
+        leaseToken: claimResult.lease_token,
+      }
+    }
+    const latest = await readNotificationLogRow(admin, args.dedupeKey)
+    if (latest?.status === "sent") {
+      return { existing: latest, claimed: false, leaseToken: null }
+    }
+    throw new Error(`Notification send lease declined for ${args.dedupeKey}`)
   }
 
   const claimedAt = new Date().toISOString()
-  if (args.reservationToken) {
-    const { data: claimedRows, error } = await admin
-      .from("notification_log")
-      .update({
-        status: "pending",
-        updated_at: claimedAt,
-      })
-      .eq("dedupe_key", args.dedupeKey)
-      .eq("resend_reserved_at", args.reservationToken)
-      .select("id")
-    if (error) {
-      console.error("Failed to claim email slot", {
-        error,
-        context: { dedupeKey: args.dedupeKey, kind: args.kind },
-      })
-      const message =
-        error instanceof Error
-          ? error.message
-          : typeof error === "object" &&
-              "message" in error &&
-              typeof error.message === "string"
-            ? error.message
-            : "Unknown database error"
-      throw new Error(`Failed to claim email slot: ${message}`)
-    }
-    if (!claimedRows || claimedRows.length === 0) {
-      return { existing: data, claimed: false }
-    }
-    return { existing: data, claimed: true }
+  const upsertValues = {
+    dedupe_key: args.dedupeKey,
+    kind: args.kind,
+    order_id: args.orderId,
+    recipient: args.to,
+    status: "pending" as const,
+    ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
+    updated_at: claimedAt,
   }
-  await admin.from("notification_log").upsert(
-    {
-      dedupe_key: args.dedupeKey,
-      kind: args.kind,
-      order_id: args.orderId,
-      recipient: args.to,
-      status: "pending",
-      ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
-      updated_at: claimedAt,
-    },
-    { onConflict: "dedupe_key" },
+  await Effect.runPromise(
+    queryEffect(
+      "notification_log",
+      admin
+        ? admin
+            .from("notification_log")
+            .upsert(upsertValues, { onConflict: "dedupe_key" })
+            .then(res => ({ data: true, error: res.error }))
+        : createAdminClient()
+            .from("notification_log")
+            .upsert(upsertValues, { onConflict: "dedupe_key" })
+            .then(res => ({ data: true, error: res.error })),
+    ),
   )
 
-  return { existing: data, claimed: true }
+  return { existing, claimed: true, leaseToken: args.leaseToken ?? null }
+}
+
+function buildOutcomeUpdateValues(args: {
+  succeeded: boolean
+  finishedAt: string
+  messageId: string | null
+  lastError: string | null
+  attemptsUsed: number
+  existing: NotificationLogRow
+  force: boolean
+  reservationToken: string | null
+  leaseToken?: string | null | undefined
+}): Database["public"]["Tables"]["notification_log"]["Update"] {
+  const reservationToken = args.reservationToken
+  const completeReservation = args.succeeded && reservationToken !== null
+  const clearLease = Boolean(args.leaseToken) || reservationToken !== null
+  return {
+    status: args.succeeded ? "sent" : "failed",
+    attempts: args.attemptsUsed,
+    ...(reservationToken !== null || !args.force
+      ? {}
+      : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
+    ...(completeReservation ? { resend_reserved_at: null } : {}),
+    ...(clearLease ? { send_lease_expires_at: null, lease_token: null } : {}),
+    provider_message_id: args.messageId,
+    last_error: args.lastError,
+    sent_at: args.succeeded ? args.finishedAt : null,
+    updated_at: args.finishedAt,
+  }
 }
 
 export async function recordOutcome(
-  admin: NotificationLogAdminClient,
+  admin: NotificationLogAdminClient | null,
   args: {
     dedupeKey: string
     succeeded: boolean
@@ -322,33 +600,102 @@ export async function recordOutcome(
     existing: NotificationLogRow
     force: boolean
     reservationToken: string | null
+    leaseToken?: string | null
+    sleep?: (ms: number) => Promise<void>
   },
 ) {
+  const sleep =
+    args.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   const reservationToken = args.reservationToken
-  const completeReservation = args.succeeded && reservationToken !== null
-  const outcome = admin
-    .from("notification_log")
-    .update({
-      status: args.succeeded ? "sent" : "failed",
-      attempts: args.attemptsUsed,
-      ...(reservationToken !== null || !args.force
-        ? {}
-        : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
-      ...(completeReservation ? { resend_reserved_at: null } : {}),
-      provider_message_id: args.messageId,
-      last_error: args.lastError,
-      sent_at: args.succeeded ? args.finishedAt : null,
-      updated_at: args.finishedAt,
-    })
-    .eq("dedupe_key", args.dedupeKey)
-  const { error } = await (reservationToken !== null
-    ? outcome.eq("resend_reserved_at", reservationToken)
-    : outcome)
-  if (error) {
+  const leaseToken = args.leaseToken ?? null
+  const values = buildOutcomeUpdateValues(args)
+
+  const runUpdate = () =>
+    Effect.runPromise(
+      queryEffect(
+        "notification_log",
+        admin
+          ? (() => {
+              const base = admin
+                .from("notification_log")
+                .update(values)
+                .eq("dedupe_key", args.dedupeKey)
+              const withRes =
+                reservationToken !== null
+                  ? base.eq("resend_reserved_at", reservationToken)
+                  : base
+              const withLease =
+                leaseToken !== null
+                  ? withRes.eq("lease_token", leaseToken)
+                  : withRes
+              return withLease.select("id").then(res => ({
+                data: res.data,
+                error: res.error as { code: string; message: string } | null,
+              }))
+            })()
+          : (() => {
+              const base = createAdminClient()
+                .from("notification_log")
+                .update(values)
+                .eq("dedupe_key", args.dedupeKey)
+              const withRes =
+                reservationToken !== null
+                  ? base.eq("resend_reserved_at", reservationToken)
+                  : base
+              const withLease =
+                leaseToken !== null
+                  ? withRes.eq("lease_token", leaseToken)
+                  : withRes
+              return withLease.select("id").then(res => ({
+                data: res.data,
+                error: res.error as { code: string; message: string } | null,
+              }))
+            })(),
+      ),
+    )
+
+  let rows: { id: string }[] | null = null
+  let lastDbError: unknown = null
+  for (let i = 0; i <= RECORD_OUTCOME_BACKOFF_MS.length; i++) {
+    try {
+      rows = await runUpdate()
+      lastDbError = null
+      break
+    } catch (error) {
+      lastDbError = error
+      console.warn("[EMAIL] Retrying notification_log outcome write", {
+        error,
+        context: { dedupeKey: args.dedupeKey, attempt: i + 1 },
+      })
+      const delay = RECORD_OUTCOME_BACKOFF_MS[i]
+      if (delay !== undefined) {
+        await sleep(delay)
+      }
+    }
+  }
+
+  if (lastDbError) {
     console.error("Failed to record email outcome", {
-      error,
+      error: lastDbError,
       context: { dedupeKey: args.dedupeKey, succeeded: args.succeeded },
     })
+    throw new EmailSendUncertainError(
+      "record_outcome_failed",
+      `Failed to record email outcome for ${args.dedupeKey}`,
+    )
+  }
+
+  if (
+    (leaseToken !== null || reservationToken !== null) &&
+    (!rows || rows.length === 0)
+  ) {
+    console.error("Notification lease lost before outcome could be recorded", {
+      context: { dedupeKey: args.dedupeKey, succeeded: args.succeeded },
+    })
+    throw new EmailSendUncertainError(
+      "lease_lost",
+      `lease_lost: notification lease lost for ${args.dedupeKey}`,
+    )
   }
 }
 
@@ -395,7 +742,7 @@ export async function sendPaymentConfirmation(
       balanceDue: data.balanceDue,
       isPreorder: data.isPreorder,
       paymentMethod: data.paymentMethod,
-      receiptNumber: data.receiptNumber,
+      receiptNumber: data.receiptNumber ?? null,
       ...(data.accountAction ? { accountAction: data.accountAction } : {}),
     }),
     kind: "payment_confirmation",
@@ -403,6 +750,7 @@ export async function sendPaymentConfirmation(
     orderId: data.orderId,
     ...(opts.force ? { force: true } : {}),
     reservationToken: opts.reservationToken ?? null,
+    leaseToken: opts.leaseToken ?? null,
   })
 }
 

@@ -111,6 +111,60 @@ describe("MpesaPayment", () => {
     expect(onTerminal).toHaveBeenCalledWith("This order is no longer payable.")
   })
 
+  test("treats settlement_status=settled with null receipt as success instead of failing", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const pollRef = { current: null }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "The service request is processed successfully.",
+        MpesaReceiptNumber: null,
+        order_status: "processing",
+        settlement_status: "settled",
+      },
+      "ws_CO_NO_RCPT",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
+    )
+
+    expect(onTerminal).not.toHaveBeenCalled()
+    expect(setStatus).toHaveBeenCalledWith("success")
+    expect(onSuccess).toHaveBeenCalledWith("ws_CO_NO_RCPT")
+  })
+
+  test("routes settlement_status=refund_required away from confirmation even on payment_due with ResultCode 0", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const pollRef = { current: null }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "The service request is processed successfully.",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
+        settlement_status: "refund_required",
+      },
+      "ws_CO_SUP_REFUND",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
+    )
+
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(setStatus).toHaveBeenCalledWith("terminal")
+    expect(onTerminal).toHaveBeenCalledWith(
+      "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
+    )
+  })
+
   test("emits idle, sending, and polling via onStatusChange during real STK push", async () => {
     const { MpesaPayment } = await import("./mpesa-payment")
     const onStatusChange = mock()

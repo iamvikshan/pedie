@@ -1,4 +1,5 @@
 import { MPESA_ENABLED, PAYPAL_API_URL, PAYPAL_ENABLED } from "@/config"
+import { resolveServerEnvironment } from "@/config/environment"
 import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
 import type { Database, Json } from "@app-types/supabase"
 import {
@@ -65,7 +66,7 @@ const mpesaRateLimiter = createRateLimiter("mpesa-stkpush", {
 export type SettlePaymentAttemptInput = {
   gatewayTxId: string
   method: PublicPaymentAttemptsRow["method"]
-  receiptNumber: string
+  receiptNumber: string | null
   rawPayload: Json
   orderId: string
   verifiedOrderBinding?: boolean
@@ -122,9 +123,13 @@ export type PaymentServiceDeps = {
     code: string
     message: string
   } | null>
+  findOpenMpesaAttempt?: (
+    orderId: string,
+    checkoutRequestId: string,
+  ) => Promise<string | null>
   recordUnmatchedCallback?: (input: {
     checkoutRequestId: string
-    receiptNumber: string
+    receiptNumber: string | null
     amount: number | undefined
     rawPayload: Json
   }) => Promise<void>
@@ -152,7 +157,10 @@ type OrderCaptureInfo = Pick<
   | "amount_due_now"
   | "gateway_amount"
   | "status"
-> & { gateway_transaction_id: string | null }
+> & {
+  gateway_transaction_id: string | null
+  gateway_currency?: string | null
+}
 
 type CaptureOutcome =
   | { ok: true; captureId: string | undefined; status: string }
@@ -212,38 +220,24 @@ export function checkCaptureBinding(
 
 function extractCaptureDetails(result: {
   purchase_units?: {
-    payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+    payments?: {
+      captures?: {
+        id?: string
+        amount?: { currency_code?: string; value?: string }
+      }[]
+    }
   }[]
-}) {
-  const units = result.purchase_units
-  if (!units || units.length === 0)
-    return { captureId: undefined, captureValue: "0" }
-  const payments = units[0]?.payments
-  if (!payments?.captures || payments.captures.length === 0) {
-    return { captureId: undefined, captureValue: "0" }
-  }
-  const firstCapture = payments.captures[0]
+}): {
+  captureId: string | undefined
+  captureValue: string | undefined
+  captureCurrency: string | undefined
+} {
+  const firstCapture = result.purchase_units?.[0]?.payments?.captures?.[0]
   return {
     captureId: firstCapture?.id,
-    captureValue: firstCapture?.amount?.value ?? "0",
+    captureValue: firstCapture?.amount?.value,
+    captureCurrency: firstCapture?.amount?.currency_code,
   }
-}
-
-function checkCaptureAmount(
-  expectedUsd: number,
-  captureValue: string,
-  orderId: string,
-): CaptureOutcome | null {
-  const capturedUsd = parseFloat(captureValue)
-  if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
-    console.error("[SECURITY] PayPal capture amount mismatch", {
-      orderId,
-      expected: expectedUsd,
-      captured: capturedUsd,
-    })
-    return { ok: false, error: "amount_mismatch" }
-  }
-  return null
 }
 
 async function fetchPaypalAttemptBindings(
@@ -317,29 +311,37 @@ async function fetchPaypalAttemptBindings(
   return { ok: true, attempts: attemptQuery.attempts }
 }
 
-function parseFiniteCaptureAmount(captureValue: string): number | undefined {
-  const parsed = Number.parseFloat(captureValue)
-  return Number.isFinite(parsed) ? parsed : undefined
+function parseFiniteCaptureAmount(
+  captureValue: string | undefined,
+): number | undefined {
+  if (typeof captureValue !== "string") return undefined
+  const trimmed = captureValue.trim()
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return undefined
+  const parsed = Number(trimmed)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
 }
 
 async function settlePaypalCaptureAttempt(
   deps: PaymentServiceDeps,
   input: {
     gatewayTxId: string
-    receiptNumber: string
+    receiptNumber: string | null
     rawPayload: Json
     orderId: string
-    captureValue: string
+    collectedAmount: number | undefined
+    forceQuarantine: boolean
   },
 ) {
-  const collectedAmount = parseFiniteCaptureAmount(input.captureValue)
-  const payload = {
+  const payload: SettlePaymentAttemptInput = {
     gatewayTxId: input.gatewayTxId,
-    method: "paypal" as const,
+    method: "paypal",
     receiptNumber: input.receiptNumber,
     rawPayload: input.rawPayload,
     orderId: input.orderId,
-    ...(collectedAmount !== undefined ? { collectedAmount } : {}),
+    forceQuarantine: input.forceQuarantine,
+    ...(input.collectedAmount !== undefined
+      ? { collectedAmount: input.collectedAmount }
+      : {}),
   }
   if (deps.settlePayPalCapture) return await deps.settlePayPalCapture(payload)
   return await Effect.runPromise(
@@ -355,13 +357,50 @@ async function settlePaypalCaptureAttempt(
   )
 }
 
+function validateCaptureAmountAndCurrency(
+  order: OrderCaptureInfo,
+  captureValue: string | undefined,
+  captureCurrency: string | undefined,
+) {
+  const expectedUsd = order.gateway_amount ?? 0
+  const expectedCurrency = (order.gateway_currency ?? "USD").toUpperCase()
+  const collectedAmount = parseFiniteCaptureAmount(captureValue)
+  const receivedCurrency =
+    typeof captureCurrency === "string"
+      ? captureCurrency.trim().toUpperCase()
+      : undefined
+  const amountValid =
+    collectedAmount !== undefined &&
+    Math.abs(collectedAmount - expectedUsd) <= AMOUNT_TOLERANCE_USD
+  const currencyValid =
+    Boolean(receivedCurrency) && receivedCurrency === expectedCurrency
+  const validationFailed = !amountValid || !currencyValid
+
+  if (validationFailed) {
+    console.error("[SECURITY] PayPal capture amount/currency mismatch", {
+      orderId: order.id,
+      expectedAmount: expectedUsd,
+      expectedCurrency,
+      receivedValue: captureValue,
+      receivedCurrency: captureCurrency,
+    })
+  }
+
+  return { collectedAmount, validationFailed }
+}
+
 async function processCapture(
   order: OrderCaptureInfo,
   result: {
     purchase_units?: {
       reference_id?: string
       invoice_id?: string
-      payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+      payments?: {
+        captures?: {
+          id?: string
+          amount?: { currency_code?: string; value?: string }
+        }[]
+      }
     }[]
     status: string
   },
@@ -384,17 +423,18 @@ async function processCapture(
     return { ok: false, error: "payment_not_completed" }
   }
 
-  const { captureId, captureValue } = extractCaptureDetails(result)
-  const expectedUsd = order.gateway_amount ?? 0
-  const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
-  if (amountCheck) return amountCheck
+  const { captureId, captureValue, captureCurrency } =
+    extractCaptureDetails(result)
+  const { collectedAmount, validationFailed } =
+    validateCaptureAmountAndCurrency(order, captureValue, captureCurrency)
 
   const settlement = await settlePaypalCaptureAttempt(deps, {
     gatewayTxId,
-    receiptNumber: captureId ?? gatewayTxId,
+    receiptNumber: captureId ?? null,
     rawPayload: result as Json,
     orderId: order.id,
-    captureValue,
+    collectedAmount,
+    forceQuarantine: validationFailed,
   })
 
   if (!settlement || !("outcome" in settlement)) {
@@ -408,8 +448,9 @@ async function processCapture(
   if (
     settlement.outcome === "quarantined_refund_required" ||
     settlement.order_status === "paid_refund_required"
-  )
+  ) {
     return { ok: false, error: "refund_required" }
+  }
   if (!["settled", "already_settled"].includes(settlement.outcome))
     return { ok: false, error: "capture_persistence_failed" }
   return { ok: true, captureId, status: result.status }
@@ -552,17 +593,62 @@ function initAttemptEffect(
           message: String(err),
         }),
     }).pipe(
-      Effect.flatMap(({ data: attemptId, error }) =>
-        error || !attemptId
-          ? Effect.fail(
-              new SupabaseQueryError({
-                table: "payment_attempts",
-                code: error?.code ?? "INIT_FAILED",
+      Effect.flatMap(
+        ({
+          data: attemptId,
+          error,
+        }): Effect.Effect<
+          string,
+          BadRequestError | ConflictError | NotFoundError | SupabaseQueryError
+        > => {
+          if (!error && attemptId) {
+            return Effect.succeed(attemptId)
+          }
+          const code = error?.code ?? "INIT_FAILED"
+          const message =
+            error?.message ?? "Failed to initialize payment attempt"
+          if (code === "PM001") {
+            return Effect.fail(
+              new ConflictError({
                 message:
-                  error?.message ?? "Failed to initialize payment attempt",
+                  "A payment is already in progress for this order. Please wait a moment and try again.",
               }),
             )
-          : Effect.succeed(attemptId),
+          }
+          if (code === "PM002") {
+            return Effect.fail(
+              new ConflictError({
+                message: "This order has already been paid or closed.",
+              }),
+            )
+          }
+          if (code === "PM003") {
+            return Effect.fail(
+              new ConflictError({
+                message:
+                  "This checkout session has expired. Please start a new checkout.",
+              }),
+            )
+          }
+          if (code === "22023") {
+            return Effect.fail(new BadRequestError({ message }))
+          }
+          if (code === "P0002") {
+            return Effect.fail(
+              new NotFoundError({
+                resource: "Order",
+                identifier: input.p_order_id,
+              }),
+            )
+          }
+          return Effect.fail(
+            new SupabaseQueryError({
+              table: "payment_attempts",
+              code,
+              message,
+            }),
+          )
+        },
       ),
     )
   })
@@ -623,6 +709,8 @@ function failAttemptSilently(
   })
 }
 
+const COMPLETE_ATTEMPT_BACKOFF_MS = [150, 300]
+
 function completeAttemptEffect(
   deps: Pick<PaymentServiceDeps, "completePaymentAttempt">,
   attemptId: string,
@@ -651,15 +739,39 @@ function completeAttemptEffect(
           ),
         ))
 
-    return yield* Effect.tryPromise({
-      try: () => completeAttempt(attemptId, gatewayTxId),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "payment_attempts",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
+    for (
+      let attempt = 0;
+      attempt <= COMPLETE_ATTEMPT_BACKOFF_MS.length;
+      attempt++
+    ) {
+      const outcome = yield* Effect.tryPromise({
+        try: () => completeAttempt(attemptId, gatewayTxId),
+        catch: err =>
+          new SupabaseQueryError({
+            table: "payment_attempts",
+            code: "UNKNOWN",
+            message: String(err),
+          }),
+      }).pipe(
+        Effect.catchTag("SupabaseQueryError", e =>
+          Effect.succeed({
+            error: { code: e.code, message: e.message },
+          }),
+        ),
+      )
+
+      if (!outcome.error) {
+        return outcome
+      }
+
+      const delayMs = COMPLETE_ATTEMPT_BACKOFF_MS[attempt]
+      if (delayMs === undefined) {
+        return outcome
+      }
+      yield* Effect.sleep(`${delayMs} millis`)
+    }
+
+    return { error: { code: "UNKNOWN", message: "Complete attempt failed" } }
   })
 }
 
@@ -669,7 +781,9 @@ export function createPayPalCheckoutEffect(
 ): Effect.Effect<
   { paypal_order_id: string; approval_url: string; status: string },
   | BadRequestError
+  | ConflictError
   | GatewayError
+  | NotFoundError
   | RateLimitError
   | ServiceUnavailableError
   | SupabaseQueryError
@@ -1016,11 +1130,15 @@ export function initiateMpesaStkEffect(
     )
 
     if (persistError) {
-      console.error("Order state persistence failed", {
-        orderId,
-        checkoutRequestId: result.CheckoutRequestID,
-        error: persistError,
-      })
+      console.error(
+        "[RECONCILIATION] M-Pesa attempt persistence failed after STK dispatch",
+        {
+          orderId,
+          attemptId,
+          checkoutRequestId: result.CheckoutRequestID,
+          error: persistError,
+        },
+      )
       return {
         ...result,
         _warning: "Payment initiated but order state persistence failed",
@@ -1039,6 +1157,45 @@ async function findOrderByCheckoutRequestId(
   return fetchByPaymentRef(checkoutRequestId)
 }
 
+function deriveMpesaSettlementState(
+  currentOrder: {
+    status: Database["public"]["Enums"]["order_status"]
+    settled_gateway_tx_id: string | null
+    settled_receipt_number?: string | null
+    attempt_refund_required_at?: string | null
+  },
+  checkoutRequestId: string,
+): {
+  settlementStatus: "pending" | "settled" | "refund_required" | "failed"
+  receiptNumber: string | null
+} {
+  const isOrderSettled =
+    currentOrder.status === "processing" || currentOrder.status === "fulfilled"
+  const isSettledForAttempt =
+    isOrderSettled && currentOrder.settled_gateway_tx_id === checkoutRequestId
+  const isRefundRequired =
+    currentOrder.status === "paid_refund_required" ||
+    currentOrder.attempt_refund_required_at != null
+  const isTerminalNonSettled =
+    currentOrder.status === "cancelled" ||
+    currentOrder.status === "refunded" ||
+    (isOrderSettled && currentOrder.settled_gateway_tx_id !== checkoutRequestId)
+
+  if (isSettledForAttempt) {
+    return {
+      settlementStatus: "settled",
+      receiptNumber: currentOrder.settled_receipt_number ?? null,
+    }
+  }
+  if (isRefundRequired) {
+    return { settlementStatus: "refund_required", receiptNumber: null }
+  }
+  if (isTerminalNonSettled) {
+    return { settlementStatus: "failed", receiptNumber: null }
+  }
+  return { settlementStatus: "pending", receiptNumber: null }
+}
+
 export function getMpesaStatusEffect(
   checkoutRequestId: string,
   deps: PaymentServiceDeps = {},
@@ -1048,6 +1205,7 @@ export function getMpesaStatusEffect(
     ResultDesc: string
     MpesaReceiptNumber: string | null
     order_status: Database["public"]["Enums"]["order_status"]
+    settlement_status: "pending" | "settled" | "refund_required" | "failed"
   },
   GatewayError | NotFoundError | SupabaseQueryError
 > {
@@ -1097,18 +1255,17 @@ export function getMpesaStatusEffect(
     })
     const currentOrder = latestOrder ?? order
 
-    const receiptNumber =
-      currentOrder.status === "processing" &&
-      currentOrder.settled_gateway_tx_id === checkoutRequestId
-        ? (currentOrder.settled_receipt_number ??
-          currentOrder.settled_gateway_tx_id)
-        : null
+    const { settlementStatus, receiptNumber } = deriveMpesaSettlementState(
+      currentOrder,
+      checkoutRequestId,
+    )
 
     return {
       ResultCode: result.ResultCode,
       ResultDesc: result.ResultDesc,
       MpesaReceiptNumber: receiptNumber,
       order_status: currentOrder.status,
+      settlement_status: settlementStatus,
     }
   })
 }
@@ -1128,13 +1285,13 @@ const MPESA_LOOKUP_BACKOFF_MS = [250, 500, 1000]
 
 export async function lookupMpesaOrderForCallback(
   checkoutRequestId: string,
-  isSuccess: boolean,
+  _isSuccess: boolean,
   fetchByRef: typeof getOrderByPaymentRef = getOrderByPaymentRef,
   sleep: (ms: number) => Promise<void> = ms =>
     new Promise(resolve => setTimeout(resolve, ms)),
 ) {
   const first = await fetchByRef(checkoutRequestId)
-  if (first || !isSuccess) return first
+  if (first) return first
   for (const delayMs of MPESA_LOOKUP_BACKOFF_MS) {
     await sleep(delayMs)
     const retry = await fetchByRef(checkoutRequestId)
@@ -1153,7 +1310,9 @@ function settlePaymentAttemptEffect(
         adminClient.rpc("settle_payment_attempt", {
           p_gateway_tx_id: settleInput.gatewayTxId,
           p_method: settleInput.method,
-          p_receipt_number: settleInput.receiptNumber,
+          ...(settleInput.receiptNumber != null
+            ? { p_receipt_number: settleInput.receiptNumber }
+            : {}),
           p_raw_payload: settleInput.rawPayload,
           p_order_id: settleInput.orderId,
           p_verified_order_binding: settleInput.verifiedOrderBinding ?? false,
@@ -1199,7 +1358,7 @@ async function settleMpesaCallbackOrder(
 async function persistUnmatchedMpesaCallback(
   input: {
     checkoutRequestId: string
-    receiptNumber: string
+    receiptNumber: string | null
     amount: number | undefined
     rawPayload: Json
   },
@@ -1215,7 +1374,9 @@ async function persistUnmatchedMpesaCallback(
         unwrapRpc(
           createAdminClient().rpc("record_unmatched_mpesa_callback", {
             p_checkout_request_id: input.checkoutRequestId,
-            p_receipt_number: input.receiptNumber,
+            ...(input.receiptNumber != null
+              ? { p_receipt_number: input.receiptNumber }
+              : {}),
             ...(input.amount != null ? { p_amount: input.amount } : {}),
             p_raw_payload: input.rawPayload,
           }),
@@ -1263,7 +1424,89 @@ function isAuthorizedMpesaCallback(headers: Headers): boolean {
     console.warn("M-Pesa callback: invalid or missing secret")
     return false
   }
+  const appEnv = resolveServerEnvironment(
+    process.env.VERCEL_ENV,
+    process.env.NODE_ENV,
+  )
+  if (
+    appEnv === "production" &&
+    process.env.DARAJA_ENV !== "production" &&
+    !expectedSecret
+  ) {
+    console.error(
+      "[SECURITY] M-Pesa callback rejected: no callback verification configured in production",
+    )
+    return false
+  }
   return true
+}
+
+const FAIL_ATTEMPT_BACKOFF_MS = [150, 300]
+
+async function failMpesaAttemptForCallback(
+  orderId: string,
+  checkoutRequestId: string,
+  deps: Pick<PaymentServiceDeps, "findOpenMpesaAttempt" | "failPaymentAttempt">,
+  sleep: (ms: number) => Promise<void>,
+) {
+  const attemptId = deps.findOpenMpesaAttempt
+    ? await deps.findOpenMpesaAttempt(orderId, checkoutRequestId)
+    : await Effect.runPromise(
+        queryEffect(
+          "payment_attempts",
+          createAdminClient()
+            .from("payment_attempts")
+            .select("id")
+            .eq("order_id", orderId)
+            .eq("gateway_tx_id", checkoutRequestId)
+            .in("status", ["initiated", "pending_gateway"])
+            .limit(1),
+        ).pipe(
+          Effect.map(rows => rows[0]?.id ?? null),
+          Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+        ),
+      )
+
+  if (!attemptId) return
+
+  const failAttempt =
+    deps.failPaymentAttempt ??
+    ((id: string) =>
+      Effect.runPromise(
+        rpcEffect(
+          () =>
+            unwrapRpc(
+              createAdminClient().rpc("fail_payment_attempt", {
+                p_attempt_id: id,
+              }),
+            ),
+          "fail_payment_attempt",
+        ).pipe(
+          Effect.as({ error: null }),
+          Effect.catchTag("SupabaseRPCError", e =>
+            Effect.succeed({ error: { code: e.code, message: e.message } }),
+          ),
+        ),
+      ))
+
+  let lastError: { code: string; message: string } | null = null
+  for (let i = 0; i <= FAIL_ATTEMPT_BACKOFF_MS.length; i++) {
+    const res = await failAttempt(attemptId)
+    if (!res.error) return
+    lastError = res.error
+    const delayMs = FAIL_ATTEMPT_BACKOFF_MS[i]
+    if (delayMs !== undefined) {
+      await sleep(delayMs)
+    }
+  }
+
+  console.error("Failed to mark M-Pesa payment attempt failed on callback", {
+    orderId,
+    attemptId,
+    checkoutRequestId,
+    error: lastError,
+  })
+  throw new Error(lastError?.message ?? "Failed to mark M-Pesa attempt failed")
 }
 
 export async function handleMpesaCallback(
@@ -1271,7 +1514,11 @@ export async function handleMpesaCallback(
   body: STKCallback,
   deps: Pick<
     PaymentServiceDeps,
-    "getOrderByPaymentRef" | "settlePaymentAttempt" | "recordUnmatchedCallback"
+    | "getOrderByPaymentRef"
+    | "settlePaymentAttempt"
+    | "recordUnmatchedCallback"
+    | "findOpenMpesaAttempt"
+    | "failPaymentAttempt"
   > & {
     sleep?: (ms: number) => Promise<void>
   } = {},
@@ -1286,7 +1533,10 @@ export async function handleMpesaCallback(
       checkout_request_id: result.checkoutRequestId,
       ...body,
     } as Json
-    const receiptNumber = result.mpesaReceiptNumber ?? result.checkoutRequestId
+    const receiptNumber = result.mpesaReceiptNumber ?? null
+    const sleep =
+      deps.sleep ??
+      ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)))
 
     const order = await lookupMpesaOrderForCallback(
       result.checkoutRequestId,
@@ -1362,6 +1612,12 @@ export async function handleMpesaCallback(
       }
     } else {
       console.warn("M-Pesa payment failed:", result.resultDesc)
+      await failMpesaAttemptForCallback(
+        order.id,
+        result.checkoutRequestId,
+        deps,
+        sleep,
+      )
     }
 
     return { ResultCode: 0, ResultDesc: "Accepted" }

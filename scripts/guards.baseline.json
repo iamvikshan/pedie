@@ -135,22 +135,11 @@
   "effect": [
     "src/app/(auth)/auth/callback/route.ts:18",
     "src/lib/auth/index.ts:31",
-    "src/lib/data/offers.ts:338",
     "src/lib/data/reviews.ts:36",
     "src/lib/data/reviews.ts:61",
     "src/lib/email/payment-confirmation.ts:67",
     "src/lib/email/payment-confirmation.ts:71",
-    "src/lib/email/send.ts:234",
-    "src/lib/email/send.ts:257",
-    "src/lib/email/send.ts:269",
-    "src/lib/email/send.ts:297",
-    "src/lib/email/send.ts:330",
-    "src/providers/auth-provider.tsx:45",
-    "src/server/routes/ops.ts:144",
-    "src/server/services/notifications.ts:367",
-    "src/server/services/notifications.ts:389",
-    "src/server/services/notifications.ts:54",
-    "src/server/services/notifications.ts:83"
+    "src/providers/auth-provider.tsx:45"
   ],
   "sql": [
     "supabase/migrations/20260805055626_baseline_schema.sql:1109",
