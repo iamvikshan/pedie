@@ -6,6 +6,8 @@ import {
 import { MPESA_ENABLED } from "@/config"
 import { getUser } from "@lib/auth"
 import { getSessionId } from "@lib/session"
+import { Alert } from "@components/ui/alert"
+import Link from "next/link"
 import { redirect } from "next/navigation"
 import { CheckoutFlow } from "./_components/checkout-flow"
 import { OrderSummary } from "./_components/order-summary"
@@ -43,11 +45,12 @@ async function resolveAndVerifyOrder(
     user ? getCheckoutPrefillData(user.id) : null,
   ])
 
-  if (!activeOrder || activeOrder.items.length === 0) {
+  if (!activeOrder) {
     redirect("/")
   }
 
-  const { order, totals, items, latestAttempt } = activeOrder
+  const { order, totals, items, latestAttempt, paymentSummaryUnavailable } =
+    activeOrder
 
   const owns =
     (user != null && order.user_id === user.id) ||
@@ -56,11 +59,28 @@ async function resolveAndVerifyOrder(
     redirect("/")
   }
 
+  if (order.status === "paid_refund_required") {
+    redirect(
+      `/checkout/refund-required?orderId=${encodeURIComponent(order.id)}`,
+    )
+  }
+
+  if (items.length === 0) {
+    redirect("/")
+  }
+
   if (order.status === "bag" && (!totals.subtotal || totals.subtotal === 0)) {
     redirect("/")
   }
 
-  return { order, totals, items, prefillData, latestAttempt }
+  return {
+    order,
+    totals,
+    items,
+    prefillData,
+    latestAttempt,
+    paymentSummaryUnavailable,
+  }
 }
 
 const MPESA_LOCK_WINDOW_MS = 2 * 60 * 1000
@@ -94,8 +114,14 @@ export default async function CheckoutPage({
   const sessionId = await getSessionId()
   const { orderId } = await searchParams
 
-  const { order, totals, items, prefillData, latestAttempt } =
-    await resolveAndVerifyOrder(orderId, user, sessionId)
+  const {
+    order,
+    totals,
+    items,
+    prefillData,
+    latestAttempt,
+    paymentSummaryUnavailable,
+  } = await resolveAndVerifyOrder(orderId, user, sessionId)
 
   const status = order.status
   const pendingMpesa = getPendingMpesaRecovery(latestAttempt)
@@ -105,11 +131,31 @@ export default async function CheckoutPage({
       <div className='grid grid-cols-1 gap-10 lg:grid-cols-12'>
         {/* Checkout Flow Column */}
         <div className='lg:col-span-8 space-y-6'>
-          {status === "payment_due" &&
-          latestAttempt &&
-          (Boolean(latestAttempt.gateway_tx_id) ||
-            latestAttempt.status === "failed") ? (
+          {status === "payment_due" && paymentSummaryUnavailable ? (
+            <Alert variant='error'>
+              <div className='space-y-2'>
+                <p className='font-semibold'>
+                  We couldn&apos;t load your payment status right now.
+                </p>
+                <p className='text-sm'>
+                  Please{" "}
+                  <Link
+                    href={`/checkout?orderId=${encodeURIComponent(order.id)}`}
+                    className='underline font-medium'
+                  >
+                    refresh checkout
+                  </Link>{" "}
+                  before continuing so we don&apos;t duplicate a payment.
+                </p>
+              </div>
+            </Alert>
+          ) : status === "payment_due" &&
+            latestAttempt &&
+            (pendingMpesa.expiresAt !== null ||
+              Boolean(latestAttempt.gateway_tx_id) ||
+              latestAttempt.status === "failed") ? (
             <PaymentRecovery
+              key={order.id}
               orderId={order.id}
               orderNumber={order.order_number}
               totalAmount={order.total_amount}

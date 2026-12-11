@@ -12,6 +12,7 @@ import { submitOrder } from "@lib/api/orders"
 import type { z } from "@schemas/supazod"
 import {
   getPaymentError,
+  paymentErrorResponseSchema,
   stkPushResponseSchema,
   stkStatusResponseSchema,
 } from "@schemas/payment"
@@ -35,6 +36,9 @@ export type MpesaPaymentProps = {
   onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
   onStatusChange?: ((status: MpesaCheckoutPhase) => void) | undefined
+  onAttemptRefundRequired?:
+    | (() => Promise<boolean> | boolean | Promise<void> | void)
+    | undefined
 }
 
 type MpesaCallbacks = {
@@ -43,6 +47,9 @@ type MpesaCallbacks = {
   onSuccess: (receiptNumber: string) => void
   onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
+  onAttemptRefundRequired?:
+    | (() => Promise<boolean> | boolean | Promise<void> | void)
+    | undefined
 }
 
 function variantForStatus(status: MpesaCheckoutPhase) {
@@ -95,16 +102,57 @@ export function handleMpesaPollResult(
   pollRef: React.RefObject<ReturnType<typeof setInterval> | null>,
   callbacks: MpesaCallbacks,
 ): void {
-  if (
-    statusData.order_status === "paid_refund_required" ||
-    statusData.settlement_status === "refund_required"
-  ) {
+  if (statusData.order_status === "paid_refund_required") {
     failMpesaPolling(
       pollRef,
       callbacks,
       "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
       true,
     )
+    return
+  }
+  if (statusData.settlement_status === "refund_required") {
+    stopMpesaPolling(pollRef)
+    if (!callbacks.onAttemptRefundRequired) {
+      failMpesaPolling(
+        pollRef,
+        callbacks,
+        "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
+        true,
+      )
+      return
+    }
+    callbacks.setStatus("failed")
+    callbacks.setMessage(
+      "This payment attempt was flagged for refund. Refreshing your order status...",
+    )
+    void (async () => {
+      try {
+        const refreshed = await callbacks.onAttemptRefundRequired?.()
+        if (refreshed === false) {
+          failMpesaPolling(
+            pollRef,
+            callbacks,
+            "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
+            true,
+          )
+        }
+      } catch (error) {
+        console.error({
+          error,
+          context: {
+            function: "handleMpesaPollResult",
+            condition: "attempt refund refresh failed",
+          },
+        })
+        failMpesaPolling(
+          pollRef,
+          callbacks,
+          "Your payment was received but the order can no longer be completed. Our team will review it for a refund.",
+          true,
+        )
+      }
+    })()
     return
   }
   if (isTerminalNonPayableStatus(statusData)) {
@@ -116,15 +164,15 @@ export function handleMpesaPollResult(
     )
     return
   }
-  if (
-    statusData.settlement_status === "settled" ||
-    statusData.ResultCode === "0" ||
-    statusData.ResultCode === 0
-  ) {
+  if (statusData.settlement_status === "settled") {
     stopMpesaPolling(pollRef)
     callbacks.setStatus("success")
     callbacks.setMessage("Payment successful!")
     callbacks.onSuccess(statusData.MpesaReceiptNumber ?? checkoutRequestId)
+    return
+  }
+  if (statusData.ResultCode === "0" || statusData.ResultCode === 0) {
+    callbacks.setMessage("Payment received, finalizing your order...")
     return
   }
   if (statusData.ResultCode != null && Number(statusData.ResultCode) !== 0) {
@@ -145,6 +193,7 @@ export function MpesaPayment({
   onTerminal,
   onError,
   onStatusChange,
+  onAttemptRefundRequired,
 }: MpesaPaymentProps) {
   const [phone, setPhone] = useState(initialPhone ?? "")
   const [status, setStatus] = useState<MpesaCheckoutPhase>("idle")
@@ -170,8 +219,10 @@ export function MpesaPayment({
           if (attempts > 12) {
             stopMpesaPolling(pollRef)
             setStatus("failed")
-            setMessage("Payment timed out. Please try again.")
-            onError?.("Payment timed out")
+            setMessage(
+              "We couldn't confirm your payment status yet. If you already entered your M-Pesa PIN, wait a moment and refresh before trying again.",
+            )
+            onError?.("Payment status still verifying")
             return
           }
 
@@ -195,6 +246,7 @@ export function MpesaPayment({
               onSuccess,
               onTerminal,
               onError,
+              onAttemptRefundRequired,
             })
           } catch (error) {
             console.warn("M-Pesa status poll failed", {
@@ -208,7 +260,7 @@ export function MpesaPayment({
         })()
       }, 5000)
     },
-    [onSuccess, onTerminal, onError],
+    [onSuccess, onTerminal, onError, onAttemptRefundRequired],
   )
 
   useEffect(() => {
@@ -249,6 +301,23 @@ export function MpesaPayment({
 
       const rawData: unknown = await res.json()
       if (!res.ok) {
+        const parsedError = paymentErrorResponseSchema.safeParse(rawData)
+        if (
+          parsedError.success &&
+          parsedError.data.code === "PAYMENT_RECONCILIATION_REQUIRED"
+        ) {
+          if (parsedError.data.checkoutRequestId) {
+            startPolling(parsedError.data.checkoutRequestId)
+            setMessage("M-Pesa request sent — verifying your payment status...")
+            return
+          }
+          const msg =
+            "Your payment request is being reconciled. Please refresh before trying again."
+          setStatus("terminal")
+          setMessage(msg)
+          onTerminal?.(msg)
+          return
+        }
         throw new Error(getPaymentError(rawData, "STK Push failed"))
       }
       const data = stkPushResponseSchema.parse(rawData)
@@ -267,7 +336,7 @@ export function MpesaPayment({
       setMessage(error instanceof Error ? error.message : "Payment failed")
       onError?.(error instanceof Error ? error.message : "Payment failed")
     }
-  }, [phone, order_id, onError, startPolling])
+  }, [phone, order_id, onError, onTerminal, startPolling])
 
   const handlePhoneChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

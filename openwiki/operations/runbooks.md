@@ -97,12 +97,33 @@ The simulation will:
 
 Quarantined charges—including a second charge on an order that is already
 processing—are recorded in `public.payment_attempts` with `refund_required_at`
-set. Prefer the attempt's `receipt_number` (the M-Pesa receipt number or
+set. Prefer the attempt's `receipt_number` (the M-Pesa `MpesaReceiptNumber` or
 captured PayPal capture ID) when present; when the provider omits a receipt or
 capture ID, `receipt_number` is stored as `NULL` (never substituted with the
-initiation `gateway_tx_id`), so fall back to `gateway_tx_id` (PayPal order ID or
-M-Pesa `CheckoutRequestID`) as the transaction reference when reconciling or
-issuing the refund.
+initiation `gateway_tx_id`). Use `gateway_tx_id` (PayPal order ID or M-Pesa
+`CheckoutRequestID`) **only** to locate the corresponding provider capture or
+transaction ID in the PayPal/Daraja dashboard before issuing a refund.
+
+> **Legacy & Outbox Caution:** Migrated legacy `receipt_number` values and
+> outbox `gateway_tx_id` fallbacks must be verified directly with the payment
+> provider before issuing any refund—do not treat a legacy order reference or
+> `CheckoutRequestID` as proof of a settled capture on its own.
+
+#### Provider Refund Verification Details
+
+- **PayPal**: Inspect `purchase_units[].payments.captures[]` on the PayPal order
+  (via `gateway_tx_id`) to obtain the authoritative capture ID and captured
+  amount/currency. When calling PayPal's capture refund endpoint
+  (`POST /v2/payments/captures/{capture_id}/refund`):
+  - Send an empty JSON body `{}` for a **full refund**, or
+    `{ amount: { value, currency_code } }` for a **partial refund**.
+  - Always include a deterministic `PayPal-Request-Id` header so retries are
+    idempotent and cannot double-refund.
+- **M-Pesa (Daraja)**: Distinguish between `MpesaReceiptNumber` (the settled STK
+  Push transaction ID stored in `receipt_number`) and `ConversationID` (returned
+  by Daraja B2C / Transaction Reversal APIs). Reconcile the original
+  `MpesaReceiptNumber` (or look it up from `CheckoutRequestID` in the Daraja
+  portal) before initiating a reversal or B2C refund.
 
 For **local/preview debugging**, the read-only schema reference below shows the
 fields to inspect:

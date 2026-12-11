@@ -1,7 +1,23 @@
 import { z } from "zod"
+import { config } from "../src/config"
 import { createAdminClient } from "../src/lib/supabase/admin"
 
-const supabase = createAdminClient()
+const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost"])
+
+function assertLocalTarget(urlString: string, label: string): URL {
+  let parsed: URL
+  try {
+    parsed = new URL(urlString)
+  } catch {
+    throw new Error(`Invalid ${label} URL: ${urlString}`)
+  }
+  if (!LOCAL_HOSTNAMES.has(parsed.hostname)) {
+    throw new Error(
+      `Refusing to run mock-mpesa-callback against non-local ${label} host: ${parsed.hostname}`,
+    )
+  }
+  return parsed
+}
 
 async function main() {
   const orderId = process.argv[2]
@@ -13,6 +29,12 @@ async function main() {
   }
 
   try {
+    assertLocalTarget(config.supabaseUrl, "Supabase")
+    const siteBaseUrl = assertLocalTarget(
+      process.env.SITE_URL ?? "http://localhost:3000",
+      "SITE_URL",
+    )
+    const supabase = createAdminClient()
     const validatedOrderId = z.uuid().parse(orderId)
 
     // 1. Fetch the order & latest M-Pesa payment attempt
@@ -30,14 +52,20 @@ async function main() {
       process.exit(1)
     }
 
-    const { data: attempt } = await supabase
+    const { data: attempt, error: attemptError } = await supabase
       .from("payment_attempts")
       .select("id, gateway_tx_id")
       .eq("order_id", validatedOrderId)
       .eq("method", "mpesa")
       .order("created_at", { ascending: false })
+      .order("seq", { ascending: false })
       .limit(1)
       .maybeSingle()
+
+    if (attemptError) {
+      console.error("Failed to look up M-Pesa payment attempt:", attemptError)
+      process.exit(1)
+    }
 
     let checkoutRequestId = attempt?.gateway_tx_id ?? null
     if (!checkoutRequestId) {
@@ -100,7 +128,8 @@ async function main() {
     }
 
     // 3. Post to Callback Endpoint
-    const callbackUrl = `${process.env.SITE_URL ?? "http://localhost:3000"}/api/payments/mpesa/callback`
+    const callbackUrl = new URL("/api/payments/mpesa/callback", siteBaseUrl)
+      .href
     console.log(`Sending POST request to: ${callbackUrl}`)
 
     const res = await fetch(callbackUrl, {

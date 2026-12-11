@@ -16,6 +16,7 @@ const mockRpc = mock(
 
 /** Rows the three bag queries resolve to, keyed by relation. */
 const tableData: Record<string, unknown> = {}
+const tableErrors: Record<string, unknown> = {}
 const recordedQueries: Array<{
   relation: string
   calls: Array<{ method: string; args: unknown[] }>
@@ -30,6 +31,7 @@ function builderFor(relation: string) {
     "select",
     "eq",
     "in",
+    "is",
     "or",
     "order",
     "maybeSingle",
@@ -44,14 +46,22 @@ function builderFor(relation: string) {
   // double must be thenable for `queryEffect` to resolve it at all.
   // oxlint-disable-next-line unicorn/no-thenable
   builder.then = (resolve: (v: unknown) => unknown) => {
+    const rawErr = tableErrors[relation]
+    const error =
+      typeof rawErr === "function"
+        ? (
+            rawErr as (q: Array<{ method: string; args: unknown[] }>) => unknown
+          )(calls)
+        : (rawErr ?? null)
     const raw = tableData[relation]
-    const data =
-      typeof raw === "function"
+    const data = error
+      ? null
+      : typeof raw === "function"
         ? (raw as (q: Array<{ method: string; args: unknown[] }>) => unknown)(
             calls,
           )
         : (raw ?? null)
-    return resolve({ data, error: null })
+    return resolve({ data, error })
   }
   return builder
 }
@@ -182,6 +192,7 @@ describe("getActiveOrder", () => {
   beforeEach(() => {
     mockRpc.mockReset()
     recordedQueries.length = 0
+    for (const key of Object.keys(tableErrors)) delete tableErrors[key]
     tableData.payment_attempts = null
     tableData.orders = ORDER
     tableData.vw_storefront_bag_items = []
@@ -294,6 +305,92 @@ describe("getActiveOrder", () => {
       p_order_id: ORDER_ID,
       p_session_id: "a-session-id",
     })
+  })
+
+  test("Brk61 & BHaEz: marks paymentSummaryStatus unavailable on payment_attempts error without dropping the order", async () => {
+    tableData.orders = { ...ORDER, status: "payment_due" }
+    tableErrors.payment_attempts = { code: "08006", message: "db timeout" }
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result).not.toBeNull()
+    expect(result?.order.id).toBe(ORDER_ID)
+    expect(result?.latestAttempt).toBeNull()
+    expect(result?.paymentSummaryUnavailable).toBe(true)
+  })
+
+  test("Brk6n: filters active initiated/pending_gateway attempts before ordering by created_at DESC, seq DESC even with reversed timestamps", async () => {
+    tableData.orders = { ...ORDER, status: "payment_due" }
+    tableData.payment_attempts = (
+      calls: Array<{ method: string; args: unknown[] }>,
+    ) => {
+      const inCall = calls.find(c => c.method === "in")
+      if (
+        inCall &&
+        Array.isArray(inCall.args[1]) &&
+        inCall.args[1].includes("initiated")
+      ) {
+        return {
+          method: "mpesa",
+          status: "initiated",
+          gateway_tx_id: null,
+          updated_at: "2026-08-01T00:00:00Z",
+        }
+      }
+      return {
+        method: "paypal",
+        status: "failed",
+        gateway_tx_id: "PP_OLD_FAILED",
+        updated_at: "2026-08-01T01:00:00Z",
+      }
+    }
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result?.paymentSummaryUnavailable).toBe(false)
+    expect(result?.latestAttempt?.status).toBe("initiated")
+    expect(result?.latestAttempt?.method).toBe("mpesa")
+    const attemptQuery = recordedQueries.find(
+      q => q.relation === "payment_attempts",
+    )
+    expect(attemptQuery?.calls).toContainEqual({
+      method: "in",
+      args: ["status", ["initiated", "pending_gateway"]],
+    })
+    expect(attemptQuery?.calls).toContainEqual({
+      method: "is",
+      args: ["refund_required_at", null],
+    })
+    expect(attemptQuery?.calls).toContainEqual({
+      method: "order",
+      args: ["seq", { ascending: false }],
+    })
+  })
+
+  test("Brk6w: builds ActiveOrderTotals fallback from order columns for paid_refund_required when vw_bag_totals has no row", async () => {
+    tableData.orders = {
+      ...ORDER,
+      status: "paid_refund_required",
+      subtotal_amount: 4500,
+      discount_amount: 500,
+      shipping_amount: 200,
+      amount_due_now: 4200,
+      total_amount: 4200,
+      balance_due: 0,
+      gateway_amount: 32.31,
+    }
+    tableData.vw_bag_totals = null
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result).not.toBeNull()
+    expect(result?.order.status).toBe("paid_refund_required")
+    expect(result?.totals.subtotal).toBe(4500)
+    expect(result?.totals.discount_total).toBe(500)
+    expect(result?.totals.shipping_cost).toBe(200)
+    expect(result?.totals.amount_due_now).toBe(4200)
+    expect(result?.totals.total).toBe(4200)
+    expect(result?.totals.gateway_amount).toBe(32.31)
   })
 })
 

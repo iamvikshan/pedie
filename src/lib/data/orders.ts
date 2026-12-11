@@ -1,5 +1,6 @@
 import {
   Effect,
+  NotFoundError,
   queryEffect,
   rpcEffect,
   Cause,
@@ -86,6 +87,38 @@ type OrderByPaymentRef = Pick<
 
 export type ActiveOrderTotals = z.infer<typeof publicVwBagTotalsRowSchema>
 
+type LatestAttemptLookup = {
+  unavailable: boolean
+  attempt: NonNullable<ActiveBag["latestAttempt"]> | null
+}
+
+const latestAttemptSchema = publicPaymentAttemptsRowSchema.pick({
+  method: true,
+  status: true,
+  gateway_tx_id: true,
+  updated_at: true,
+})
+
+function buildRefundRequiredTotalsFallback(
+  order: z.infer<typeof publicOrdersRowSchema>,
+): ActiveOrderTotals {
+  return {
+    amount_due_now: order.amount_due_now,
+    bag_type: order.bag_type,
+    balance_due: order.balance_due,
+    discount_total: order.discount_amount,
+    gateway_amount: order.gateway_amount,
+    gateway_currency: order.gateway_currency,
+    kes_usd_rate: order.kes_usd_rate,
+    order_id: order.id,
+    shipping_cost: order.shipping_amount,
+    sid: order.sid,
+    subtotal: order.subtotal_amount,
+    total: order.total_amount,
+    user_id: order.user_id,
+  }
+}
+
 export async function getActiveOrder(
   orderId: string,
   sessionId?: string,
@@ -113,7 +146,7 @@ export async function getActiveOrder(
           .select("*")
           .eq("order_id", orderId)
           .maybeSingle(),
-      ),
+      ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
       // Resolved WITH the bag, not after it. Every group the drawer needs
       // arrives in the same trip as the lines it belongs to, so the stacks
       // render complete on first paint instead of growing under the shopper.
@@ -162,56 +195,115 @@ export async function getActiveOrder(
         ),
         Effect.orElseSucceed((): BagSiblings => ({})),
       ),
-      latestAttempt: includeLatestAttempt
+      latestAttemptResult: includeLatestAttempt
         ? queryEffect<NonNullable<ActiveBag["latestAttempt"]>>(
             "payment_attempts",
             supabase
               .from("payment_attempts")
               .select("method, gateway_tx_id, status, updated_at")
               .eq("order_id", orderId)
+              .in("status", ["initiated", "pending_gateway"])
+              .is("refund_required_at", null)
               .order("created_at", { ascending: false })
-              .order("updated_at", { ascending: false })
-              .order("id", { ascending: false })
+              .order("seq", { ascending: false })
               .limit(1)
               .maybeSingle(),
           ).pipe(
-            Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+            Effect.catchTag("NotFoundError", () =>
+              queryEffect<NonNullable<ActiveBag["latestAttempt"]>>(
+                "payment_attempts",
+                supabase
+                  .from("payment_attempts")
+                  .select("method, gateway_tx_id, status, updated_at")
+                  .eq("order_id", orderId)
+                  .eq("status", "failed")
+                  .is("refund_required_at", null)
+                  .order("created_at", { ascending: false })
+                  .order("seq", { ascending: false })
+                  .limit(1)
+                  .maybeSingle(),
+              ),
+            ),
+            Effect.flatMap(raw => {
+              const parsed = latestAttemptSchema.safeParse(raw)
+              return parsed.success
+                ? Effect.succeed<LatestAttemptLookup>({
+                    unavailable: false,
+                    attempt: parsed.data,
+                  })
+                : Effect.fail(
+                    new ValidationError({
+                      schema: "latest_payment_attempt",
+                      message: parsed.error.message,
+                      input: raw,
+                    }),
+                  )
+            }),
+            Effect.catchTag("NotFoundError", () =>
+              Effect.succeed<LatestAttemptLookup>({
+                unavailable: false,
+                attempt: null,
+              }),
+            ),
             Effect.tapError(error =>
               Effect.logError("bag payment attempt unavailable").pipe(
                 Effect.annotateLogs({ orderId, error }),
               ),
             ),
-            Effect.orElseSucceed(() => null),
+            Effect.orElseSucceed((): LatestAttemptLookup => ({
+              unavailable: true,
+              attempt: null,
+            })),
           )
-        : Effect.succeed(null),
-    }).pipe(
-      Effect.flatMap(({ order, items, totals, siblings, latestAttempt }) =>
-        Effect.try({
-          try: () => ({
-            order: publicOrdersRowSchema.parse(order),
-            items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
-            totals: publicVwBagTotalsRowSchema.parse(totals),
-            // Already validated in its own channel above, which is what keeps
-            // this try unable to fail on its account.
-            siblings,
-            latestAttempt: latestAttempt
-              ? publicPaymentAttemptsRowSchema
-                  .pick({
-                    method: true,
-                    status: true,
-                    gateway_tx_id: true,
-                    updated_at: true,
-                  })
-                  .parse(latestAttempt)
-              : null,
+        : Effect.succeed<LatestAttemptLookup>({
+            unavailable: false,
+            attempt: null,
           }),
-          catch: e =>
-            new ValidationError({
-              schema: "active_order",
-              message: String(e),
-              input: { order, items, totals, siblings },
-            }),
-        }),
+    }).pipe(
+      Effect.flatMap(
+        ({ order, items, totals, siblings, latestAttemptResult }) =>
+          Effect.try({
+            try: () => {
+              const parsedOrder = publicOrdersRowSchema.parse(order)
+              if (
+                totals === null &&
+                parsedOrder.status !== "paid_refund_required"
+              ) {
+                return null
+              }
+              const resolvedTotals =
+                totals === null
+                  ? buildRefundRequiredTotalsFallback(parsedOrder)
+                  : publicVwBagTotalsRowSchema.parse(totals)
+              return {
+                order: parsedOrder,
+                items: publicVwStorefrontBagItemsRowSchema.array().parse(items),
+                totals: resolvedTotals,
+                // Already validated in its own channel above, which is what keeps
+                // this try unable to fail on its account.
+                siblings,
+                latestAttempt: latestAttemptResult.attempt,
+                paymentSummaryUnavailable: latestAttemptResult.unavailable,
+              }
+            },
+            catch: e =>
+              new ValidationError({
+                schema: "active_order",
+                message: String(e),
+                input: { order, items, totals, siblings },
+              }),
+          }).pipe(
+            Effect.flatMap(parsed =>
+              parsed === null
+                ? Effect.fail(
+                    new NotFoundError({
+                      resource: "vw_bag_totals",
+                      identifier: orderId,
+                    }),
+                  )
+                : Effect.succeed(parsed),
+            ),
+          ),
       ),
       // INTENTIONAL: a missing order is a valid empty result, not an error.
       Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
@@ -237,6 +329,7 @@ export type ActiveBag = {
     gateway_tx_id: string | null
     updated_at: z.infer<typeof publicPaymentAttemptsRowSchema>["updated_at"]
   } | null
+  paymentSummaryUnavailable?: boolean
 }
 
 /**

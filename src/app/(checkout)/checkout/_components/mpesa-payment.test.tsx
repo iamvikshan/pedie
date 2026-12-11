@@ -248,6 +248,7 @@ describe("MpesaPayment", () => {
           ResultCode: "0",
           MpesaReceiptNumber: "RCPT_RESUME_1",
           order_status: "processing",
+          settlement_status: "settled",
         },
         { status: 200 },
       ),
@@ -289,5 +290,113 @@ describe("MpesaPayment", () => {
     } finally {
       intervalSpy.mockRestore()
     }
+  })
+
+  test("Brk7k: keeps polling when ResultCode is 0 but settlement_status is not settled", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const timer = setInterval(() => undefined, 60_000)
+    const pollRef = { current: timer }
+
+    try {
+      handleMpesaPollResult(
+        {
+          ResultCode: "0",
+          ResultDesc: "The service request is processed successfully.",
+          MpesaReceiptNumber: null,
+          order_status: "payment_due",
+          settlement_status: "pending",
+        },
+        "ws_CO_UNSETTLED",
+        pollRef,
+        { setStatus, setMessage, onSuccess, onError, onTerminal },
+      )
+
+      expect(onSuccess).not.toHaveBeenCalled()
+      expect(onTerminal).not.toHaveBeenCalled()
+      expect(setStatus).not.toHaveBeenCalledWith("success")
+      expect(pollRef.current).not.toBeNull()
+      expect(setMessage).toHaveBeenCalledWith(
+        "Payment received, finalizing your order...",
+      )
+    } finally {
+      clearInterval(timer)
+    }
+  })
+
+  test("CuDuq: attempt-level refund_required stops polling A and refreshes server state without terminal lock", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const onAttemptRefundRequired = mock(() => Promise.resolve(true))
+    const pollRef = { current: setInterval(() => undefined, 60_000) }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "The service request is processed successfully.",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
+        settlement_status: "refund_required",
+      },
+      "ws_CO_ATTEMPT_A",
+      pollRef,
+      {
+        setStatus,
+        setMessage,
+        onSuccess,
+        onError,
+        onTerminal,
+        onAttemptRefundRequired,
+      },
+    )
+
+    expect(pollRef.current).toBeNull()
+    expect(onAttemptRefundRequired).toHaveBeenCalledTimes(1)
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(onTerminal).not.toHaveBeenCalled()
+    expect(setStatus).toHaveBeenCalledWith("failed")
+  })
+
+  test("CuDvh: PAYMENT_RECONCILIATION_REQUIRED with checkoutRequestId transitions to polling instead of allowing another push", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+    spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json(
+        {
+          error: "Persistence failed",
+          code: "PAYMENT_RECONCILIATION_REQUIRED",
+          attemptId: "44444444-4444-4444-8444-444444444444",
+          checkoutRequestId: "ws_CO_REC_UI",
+        },
+        { status: 500 },
+      ),
+    )
+
+    const { unmount } = render(
+      <MpesaPayment
+        amount={2500}
+        order_id='11111111-1111-4111-8111-111111111111'
+        phone='254712345678'
+        onSuccess={mock()}
+        onError={onError}
+        onStatusChange={onStatusChange}
+      />,
+    )
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /pay kes 2,500 with m-pesa/i }),
+    )
+
+    await waitFor(() => {
+      expect(onStatusChange).toHaveBeenCalledWith("polling")
+    })
+    expect(onError).not.toHaveBeenCalled()
+    unmount()
   })
 })

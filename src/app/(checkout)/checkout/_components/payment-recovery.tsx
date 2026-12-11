@@ -48,6 +48,7 @@ function PaymentRetryForm({
   pendingMpesaGatewayTxId,
   onMpesaStatusChange,
   onPaypalStatusChange,
+  onAttemptRefundRequired,
   MpesaComponent = MpesaPayment,
   PaypalComponent = PaypalPayment,
 }: {
@@ -62,6 +63,7 @@ function PaymentRetryForm({
   pendingMpesaGatewayTxId?: string | null
   onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
   onPaypalStatusChange: (status: PaypalCheckoutPhase) => void
+  onAttemptRefundRequired?: () => void
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
   PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }) {
@@ -76,6 +78,7 @@ function PaymentRetryForm({
         onTerminal={onTerminal}
         onError={onMpesaError}
         onStatusChange={onMpesaStatusChange}
+        onAttemptRefundRequired={onAttemptRefundRequired}
       />
     )
   }
@@ -203,6 +206,21 @@ export function PaymentRecovery({
         : null,
   )
 
+  const activeOrderIdRef = useRef(orderId)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (activeOrderIdRef.current === orderId) return
+    activeOrderIdRef.current = orderId
+    setIsCancelling(false)
+    setTerminalMessage("")
+    setShowRetry(false)
+    setSelectedMethod(paymentMethod)
+    setMpesaStatus("idle")
+    setPaypalStatus("idle")
+    setError(null)
+  }, [orderId, paymentMethod])
+
   const showRetryRef = useRef(showRetry)
   useEffect(() => {
     showRetryRef.current = showRetry
@@ -221,6 +239,7 @@ export function PaymentRecovery({
       return
     }
     setInitialAttemptActive(true)
+    setLatchedGatewayTxId(pendingMpesaGatewayTxId ?? null)
     const timer = setTimeout(() => {
       setInitialAttemptActive(false)
       if (!showRetryRef.current) setLatchedGatewayTxId(null)
@@ -228,7 +247,7 @@ export function PaymentRecovery({
     return () => {
       clearTimeout(timer)
     }
-  }, [pendingMpesaExpiresAt])
+  }, [orderId, pendingMpesaExpiresAt, pendingMpesaGatewayTxId])
 
   const handleMpesaStatusChange = useCallback((status: MpesaCheckoutPhase) => {
     setMpesaStatus(status)
@@ -237,23 +256,33 @@ export function PaymentRecovery({
       setLatchedGatewayTxId(null)
     }
   }, [])
-  const [error, setError] = useState<string | null>(null)
+
+  const handleAttemptRefundRequired = useCallback(() => {
+    setInitialAttemptActive(false)
+    setLatchedGatewayTxId(null)
+    router.refresh()
+  }, [router])
 
   const handleCancel = useCallback(async () => {
+    const targetOrderId = order.id
     setIsCancelling(true)
     setError(null)
     try {
-      const res = await cancelOrder(order.id)
+      const res = await cancelOrder(targetOrderId)
+      if (activeOrderIdRef.current !== targetOrderId) return
       if (res.success) {
         router.refresh()
       } else {
         setError(res.error)
       }
     } catch (err) {
+      if (activeOrderIdRef.current !== targetOrderId) return
       console.error("Cancel order error:", err)
       setError("An unexpected error occurred while cancelling.")
     } finally {
-      setIsCancelling(false)
+      if (activeOrderIdRef.current === targetOrderId) {
+        setIsCancelling(false)
+      }
     }
   }, [order.id, router])
 
@@ -417,6 +446,7 @@ export function PaymentRecovery({
             onMpesaError={handleMpesaError}
             onMpesaStatusChange={handleMpesaStatusChange}
             onPaypalStatusChange={setPaypalStatus}
+            onAttemptRefundRequired={handleAttemptRefundRequired}
             MpesaComponent={MpesaComponent}
             PaypalComponent={PaypalComponent}
           />

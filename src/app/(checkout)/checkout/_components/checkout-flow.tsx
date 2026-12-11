@@ -99,6 +99,9 @@ export function CheckoutFlow({
     },
     [order.id, router],
   )
+  const handleAttemptRefundRequired = useCallback(() => {
+    router.refresh()
+  }, [router])
   if (terminalMessage) return <p role='alert'>{terminalMessage}</p>
   const parsedAddressResult = postalAddressSchema
     .partial()
@@ -177,6 +180,7 @@ export function CheckoutFlow({
             amount={amountDueNow}
             phone={order.contact_phone}
             onTerminal={setTerminalMessage}
+            onAttemptRefundRequired={handleAttemptRefundRequired}
             onMpesaSuccess={handleMpesaSuccess}
           />
         </section>

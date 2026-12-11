@@ -471,4 +471,102 @@ describe("PaymentRecovery Component", () => {
     fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
     expect(screen.getByTestId("expired-id")).toHaveTextContent("none")
   })
+
+  test("Brk6j: switching orderId resets state and ignores stale in-flight cancelOrder resolution", async () => {
+    let resolveFirstCancel!: (
+      value: { success: true } | { success: false; error: string },
+    ) => void
+    mockCancelOrder.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveFirstCancel = resolve
+        }),
+    )
+
+    const { rerender } = render(
+      <PaymentRecovery
+        orderId='ord-first'
+        orderNumber='PED-1'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /cancel order/i }))
+
+    rerender(
+      <PaymentRecovery
+        orderId='ord-second'
+        orderNumber='PED-2'
+        totalAmount={3000}
+        amountDueNow={3000}
+        paymentMethod='paypal'
+        contactPhone='254712345678'
+      />,
+    )
+
+    resolveFirstCancel({ success: false, error: "Stale order error" })
+    await new Promise(resolve => setTimeout(resolve, 20))
+
+    expect(screen.queryByText("Stale order error")).not.toBeInTheDocument()
+    expect(screen.getByText("PED-2")).toBeInTheDocument()
+    expect(screen.getByText("PayPal")).toBeInTheDocument()
+  })
+
+  test("Brk6j: updates latchedGatewayTxId on same order when active, but never restarts expired polling", () => {
+    function TxStub({ initialCheckoutRequestId }: MpesaPaymentProps) {
+      return (
+        <span data-testid='tx-id'>{initialCheckoutRequestId ?? "none"}</span>
+      )
+    }
+
+    const activeExpiry = Date.now() + 60_000
+    const { rerender } = render(
+      <PaymentRecovery
+        orderId='ord-same'
+        orderNumber='PED-SAME'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+        pendingMpesaExpiresAt={activeExpiry}
+        pendingMpesaGatewayTxId={null}
+        MpesaComponent={TxStub}
+      />,
+    )
+
+    rerender(
+      <PaymentRecovery
+        orderId='ord-same'
+        orderNumber='PED-SAME'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+        pendingMpesaExpiresAt={activeExpiry}
+        pendingMpesaGatewayTxId='ws_CO_UPDATED'
+        MpesaComponent={TxStub}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(screen.getByTestId("tx-id")).toHaveTextContent("ws_CO_UPDATED")
+
+    rerender(
+      <PaymentRecovery
+        orderId='ord-same'
+        orderNumber='PED-SAME'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+        pendingMpesaExpiresAt={Date.now() - 10_000}
+        pendingMpesaGatewayTxId='ws_CO_EXPIRED'
+        MpesaComponent={TxStub}
+      />,
+    )
+    expect(screen.getByTestId("tx-id")).not.toHaveTextContent("ws_CO_EXPIRED")
+  })
 })
