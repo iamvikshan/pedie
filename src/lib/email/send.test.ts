@@ -438,6 +438,7 @@ describe("send.ts resendReserved handling", () => {
     expect(isDefinitiveResendRejection({ name: "validation_error" })).toBe(true)
 
     expect(isDefinitiveResendRejection({ statusCode: 408 })).toBe(false)
+    expect(isDefinitiveResendRejection({ statusCode: 409 })).toBe(false)
     expect(isDefinitiveResendRejection({ statusCode: 429 })).toBe(false)
     expect(isDefinitiveResendRejection({ statusCode: 500 })).toBe(false)
     expect(isDefinitiveResendRejection({ statusCode: 503 })).toBe(false)

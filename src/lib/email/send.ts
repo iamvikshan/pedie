@@ -229,6 +229,7 @@ export function isDefinitiveResendRejection(error: ResendErrorLike): boolean {
       error.statusCode >= 400 &&
       error.statusCode < 500 &&
       error.statusCode !== 408 &&
+      error.statusCode !== 409 &&
       error.statusCode !== 429
     )
   }
