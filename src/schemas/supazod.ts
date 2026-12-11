@@ -2579,6 +2579,12 @@ export const publicOfferIsListableArgsSchema = z.object({
 
 export const publicOfferIsListableReturnsSchema = z.boolean();
 
+export const publicOrderHasOpenPaymentAttemptArgsSchema = z.object({
+  p_order_id: z.uuid(),
+});
+
+export const publicOrderHasOpenPaymentAttemptReturnsSchema = z.boolean();
+
 export const publicPostAuthLandingArgsSchema = z.object({});
 
 export const publicPostAuthLandingReturnsSchema = z.string();
@@ -2666,10 +2672,17 @@ export const publicSettlePaymentAttemptReturnsSchema = z.array(
 
 export const publicStartPaymentOutboxAttemptArgsSchema = z.object({
   p_expected_lease_at: z.string(),
+  p_max_attempts: pgNumber().optional(),
   p_outbox_id: z.uuid(),
 });
 
-export const publicStartPaymentOutboxAttemptReturnsSchema = z.boolean();
+export const publicStartPaymentOutboxAttemptReturnsSchema = z.array(
+  z.object({
+    attempts: pgNumber(),
+    lease_expires_at: z.string(),
+    started: z.boolean(),
+  }),
+);
 
 export const publicUrlEncodeArgsSchema = z.object({
   p_input: z.string(),
@@ -3204,6 +3217,12 @@ export type PublicOfferIsListableArgs = z.infer<
 >;
 export type PublicOfferIsListableReturns = z.infer<
   typeof publicOfferIsListableReturnsSchema
+>;
+export type PublicOrderHasOpenPaymentAttemptArgs = z.infer<
+  typeof publicOrderHasOpenPaymentAttemptArgsSchema
+>;
+export type PublicOrderHasOpenPaymentAttemptReturns = z.infer<
+  typeof publicOrderHasOpenPaymentAttemptReturnsSchema
 >;
 export type PublicPostAuthLandingArgs = z.infer<
   typeof publicPostAuthLandingArgsSchema

@@ -5,8 +5,8 @@ import {
   Effect,
   RateLimitError,
   ServiceUnavailableError,
-  SupabaseQueryError,
   UnauthorizedError,
+  queryEffect,
 } from "@lib/effect"
 import { createRateLimiter } from "@lib/security/rateLimit"
 import { createAdminClient } from "@lib/supabase/admin"
@@ -46,7 +46,7 @@ type NewsletterTableClient = {
     upsert: (
       values: { email: string; status: string },
       options: { onConflict: string; ignoreDuplicates: boolean },
-    ) => PromiseLike<unknown>
+    ) => Promise<unknown>
   }
 }
 
@@ -65,16 +65,27 @@ export function extractClientIp(
   )
 }
 
-async function upsertNewsletterSubscriber(email: string) {
+function upsertNewsletterSubscriberEffect(email: string) {
   // INTENTIONAL: newsletter_subscribers is not in generated types/supabase.ts yet
   const supabase = createAdminClient() as unknown as NewsletterTableClient
-  const raw = await supabase
-    .from("newsletter_subscribers")
-    .upsert(
-      { email, status: "subscribed" },
-      { onConflict: "email", ignoreDuplicates: true },
-    )
-  return newsletterMutationResultSchema.parse(raw)
+  return queryEffect(
+    "newsletter_subscribers",
+    supabase
+      .from("newsletter_subscribers")
+      .upsert(
+        { email, status: "subscribed" },
+        { onConflict: "email", ignoreDuplicates: true },
+      )
+      .then(raw => {
+        const parsed = newsletterMutationResultSchema.parse(raw)
+        return {
+          data: parsed.error ? null : (true as const),
+          error: parsed.error
+            ? { code: parsed.error.code, message: parsed.error.message }
+            : null,
+        }
+      }),
+  )
 }
 
 const newsletterRoute = createRoute({
@@ -161,24 +172,7 @@ export function createOpsRoutes() {
           )
         }
 
-        const result = yield* Effect.tryPromise({
-          try: () => upsertNewsletterSubscriber(email),
-          catch: err =>
-            new SupabaseQueryError({
-              table: "newsletter_subscribers",
-              code: "UNKNOWN",
-              message: String(err),
-            }),
-        })
-        if (result.error) {
-          return yield* Effect.fail(
-            new SupabaseQueryError({
-              table: "newsletter_subscribers",
-              code: result.error.code,
-              message: result.error.message,
-            }),
-          )
-        }
+        yield* upsertNewsletterSubscriberEffect(email)
         return { success: true }
       })
 

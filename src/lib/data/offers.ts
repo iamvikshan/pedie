@@ -2,7 +2,7 @@ import type { Database } from "@app-types/supabase"
 import { CATALOG_PAGE_SIZE } from "@data/filters"
 import { availableFiltersSchema } from "@schemas/filters"
 import { createClient } from "@lib/supabase/server"
-import { Cause, Effect, Exit, rpcEffect } from "@lib/effect"
+import { Cause, Effect, Exit, queryEffect, rpcEffect } from "@lib/effect"
 import { getPdpDataRpcResponseSchema } from "@schemas/offers"
 import type {
   PublicVwSitemapProductsRow,
@@ -385,7 +385,7 @@ type SitemapClient = {
   from: (table: "vw_sitemap_products") => {
     select: (columns: "product_slug") => PromiseLike<{
       data: Pick<PublicVwSitemapProductsRow, "product_slug">[] | null
-      error: { message: string } | null
+      error: { code?: string; message: string } | null
     }>
   }
 }
@@ -394,19 +394,34 @@ export async function getAllStorefrontProductSlugs(
   client?: SitemapClient,
 ): Promise<{ product_slug: string }[]> {
   const supabase: SitemapClient = client ?? (await createClient())
-  const { data, error } = await supabase
-    .from("vw_sitemap_products")
-    .select("product_slug")
+  const exit = await Effect.runPromiseExit(
+    queryEffect(
+      "vw_sitemap_products",
+      Promise.resolve(
+        supabase.from("vw_sitemap_products").select("product_slug"),
+      ).then(res => ({
+        data: res.data,
+        error: res.error
+          ? { code: res.error.code ?? "UNKNOWN", message: res.error.message }
+          : null,
+      })),
+    ).pipe(
+      Effect.tapError(error =>
+        Effect.logError("Error in getAllStorefrontProductSlugs").pipe(
+          Effect.annotateLogs({ error }),
+        ),
+      ),
+    ),
+  )
 
-  if (error) {
-    console.error("Error in getAllStorefrontProductSlugs:", error)
+  if (Exit.isFailure(exit)) {
     return []
   }
 
   return publicVwSitemapProductsRowSchema
     .pick({ product_slug: true })
     .array()
-    .parse(data)
+    .parse(exit.value)
     .flatMap(r =>
       r.product_slug === null ? [] : [{ product_slug: r.product_slug }],
     )

@@ -2438,6 +2438,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      order_has_open_payment_attempt: {
+        Args: { p_order_id: string }
+        Returns: boolean
+      }
       post_auth_landing: { Args: Record<PropertyKey, never>; Returns: string }
       public_offer_destination: {
         Args: { p_offer_id: string }
@@ -2504,8 +2508,16 @@ export type Database = {
         }[]
       }
       start_payment_outbox_attempt: {
-        Args: { p_expected_lease_at: string; p_outbox_id: string }
-        Returns: boolean
+        Args: {
+          p_expected_lease_at: string
+          p_max_attempts?: number
+          p_outbox_id: string
+        }
+        Returns: {
+          attempts: number
+          lease_expires_at: string
+          started: boolean
+        }[]
       }
       url_encode: { Args: { p_input: string }; Returns: string }
       whatsapp_offer_url: {

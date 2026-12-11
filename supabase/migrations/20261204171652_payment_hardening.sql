@@ -554,6 +554,58 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION "public"."order_has_open_payment_attempt"("p_order_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" VOLATILE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+    SELECT pg_trigger_depth() > 0
+       AND EXISTS (
+           SELECT 1
+           FROM public.payment_attempts pa
+           WHERE pa.order_id = p_order_id
+             AND pa.status IN (
+                 'initiated'::public.payment_attempt_status,
+                 'pending_gateway'::public.payment_attempt_status
+             )
+       );
+$$;
+
+REVOKE ALL ON FUNCTION "public"."order_has_open_payment_attempt"("uuid") FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION "public"."order_has_open_payment_attempt"("uuid") TO "anon", "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "public"."guard_order_status_transition"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+    IF NEW.status IS DISTINCT FROM OLD.status
+       AND current_user IN ('anon', 'authenticated') THEN
+        IF OLD.status = 'payment_due'::public.order_status
+           AND NEW.status = 'cancelled'::public.order_status THEN
+            IF public.order_has_open_payment_attempt(NEW.id) THEN
+                RAISE LOG 'guard_order_status_transition blocked by open attempt: order=%, role=%',
+                    NEW.id, current_user;
+                RAISE EXCEPTION 'Cannot cancel order while a payment attempt is still in progress.'
+                    USING ERRCODE = 'P0001';
+            END IF;
+        ELSE
+            RAISE LOG 'guard_order_status_transition denied: order=%, role=%, old_status=%, new_status=%',
+                NEW.id, current_user, OLD.status, NEW.status;
+            RAISE EXCEPTION 'Unauthorized order status transition'
+                USING ERRCODE = '42501';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS "guard_order_status_transition" ON "public"."orders";
+CREATE TRIGGER "guard_order_status_transition"
+    BEFORE UPDATE ON "public"."orders"
+    FOR EACH ROW
+    EXECUTE FUNCTION "public"."guard_order_status_transition"();
+
 CREATE OR REPLACE FUNCTION "public"."restore_stock_on_order_cancel"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
@@ -938,7 +990,11 @@ BEGIN
     ORDER BY off.id
     FOR UPDATE OF off;
 
-    SELECT NOT EXISTS (
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.order_items oi
+        WHERE oi.order_id = v_order.id
+    ) AND NOT EXISTS (
         SELECT 1
         FROM public.order_items oi
         LEFT JOIN public.offers off
@@ -952,6 +1008,7 @@ BEGIN
        AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status
        AND v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
+       AND v_order.stock_restored_at IS NULL
        AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp()
        AND v_items_available THEN
         UPDATE public.payment_attempts
@@ -998,6 +1055,8 @@ BEGIN
     IF v_attempt.status = 'superseded'::public.payment_attempt_status
        AND v_order.settled_attempt_id IS NULL
        AND v_order.status = 'payment_due'::public.order_status
+       AND v_order.stock_restored_at IS NULL
+       AND v_items_available
        AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp() THEN
         SELECT EXISTS (
             SELECT 1
@@ -1111,11 +1170,13 @@ BEGIN
                   po.status = 'processing'::public.outbox_status
                   AND po.next_attempt_at <= v_now
               )
+              OR po.status = 'failed'::public.outbox_status
           )
         FOR UPDATE OF po SKIP LOCKED
     )
     UPDATE public.payment_outbox po
     SET status = 'sent'::public.outbox_status,
+        last_error = NULL,
         processed_at = v_now
     FROM already_sent
     WHERE po.id = already_sent.id;
@@ -1175,30 +1236,61 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone);
+
 CREATE OR REPLACE FUNCTION "public"."start_payment_outbox_attempt"(
     "p_outbox_id" "uuid",
-    "p_expected_lease_at" timestamp with time zone
-) RETURNS boolean
+    "p_expected_lease_at" timestamp with time zone,
+    "p_max_attempts" integer DEFAULT 5
+) RETURNS TABLE("started" boolean, "attempts" integer, "lease_expires_at" timestamp with time zone)
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
 DECLARE
-    v_now CONSTANT timestamptz := clock_timestamp();
     v_lease CONSTANT interval := interval '5 minutes';
+    v_max_attempts CONSTANT integer := GREATEST(1, COALESCE(p_max_attempts, 5));
+    v_row record;
+    v_now timestamptz;
+    v_new_lease timestamptz;
+    v_updated_attempts integer;
+    v_updated_lease timestamptz;
 BEGIN
     IF p_outbox_id IS NULL OR p_expected_lease_at IS NULL THEN
-        RETURN false;
+        RETURN QUERY SELECT false, 0, NULL::timestamptz;
+        RETURN;
     END IF;
 
-    UPDATE public.payment_outbox
-    SET attempts = attempts + 1,
-        next_attempt_at = v_now + v_lease
-    WHERE id = p_outbox_id
-      AND status = 'processing'::public.outbox_status
-      AND next_attempt_at = p_expected_lease_at
-      AND next_attempt_at > v_now;
+    SELECT po.status, po.next_attempt_at, po.attempts
+    INTO v_row
+    FROM public.payment_outbox po
+    WHERE po.id = p_outbox_id
+    FOR UPDATE;
 
-    RETURN FOUND;
+    IF NOT FOUND THEN
+        RETURN QUERY SELECT false, 0, NULL::timestamptz;
+        RETURN;
+    END IF;
+
+    v_now := clock_timestamp();
+
+    IF v_row.status <> 'processing'::public.outbox_status
+       OR v_row.next_attempt_at IS DISTINCT FROM p_expected_lease_at
+       OR v_row.next_attempt_at <= v_now
+       OR v_row.attempts >= v_max_attempts THEN
+        RETURN QUERY SELECT false, v_row.attempts, v_row.next_attempt_at;
+        RETURN;
+    END IF;
+
+    v_new_lease := GREATEST(v_now + v_lease, p_expected_lease_at + interval '1 millisecond');
+
+    UPDATE public.payment_outbox po
+    SET attempts = po.attempts + 1,
+        next_attempt_at = v_new_lease
+    WHERE po.id = p_outbox_id
+    RETURNING po.attempts, po.next_attempt_at
+    INTO v_updated_attempts, v_updated_lease;
+
+    RETURN QUERY SELECT true, v_updated_attempts, v_updated_lease;
 END;
 $$;
 
@@ -1387,8 +1479,8 @@ GRANT EXECUTE ON FUNCTION "public"."settle_payment_attempt"("text", "public"."pa
 REVOKE ALL ON FUNCTION "public"."claim_payment_outbox"(integer, integer) FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."claim_payment_outbox"(integer, integer) TO "service_role";
 
-REVOKE ALL ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone) FROM PUBLIC, "anon", "authenticated";
-GRANT EXECUTE ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone, integer) FROM PUBLIC, "anon", "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."start_payment_outbox_attempt"("uuid", timestamp with time zone, integer) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") FROM PUBLIC, "anon", "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."record_unmatched_mpesa_callback"("text", "text", numeric, "jsonb") TO "service_role";

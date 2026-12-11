@@ -136,10 +136,6 @@
     "src/app/(auth)/auth/callback/route.ts:18",
     "src/lib/auth/index.ts:31",
     "src/lib/data/offers.ts:338",
-    "src/lib/data/orders.ts:256",
-    "src/lib/data/orders.ts:521",
-    "src/lib/data/orders.ts:526",
-    "src/lib/data/orders.ts:697",
     "src/lib/data/reviews.ts:36",
     "src/lib/data/reviews.ts:61",
     "src/lib/email/payment-confirmation.ts:67",
@@ -154,11 +150,7 @@
     "src/server/services/notifications.ts:367",
     "src/server/services/notifications.ts:389",
     "src/server/services/notifications.ts:54",
-    "src/server/services/notifications.ts:83",
-    "src/server/services/orders.ts:241",
-    "src/server/services/orders.ts:283",
-    "src/server/services/orders.ts:382",
-    "src/server/services/orders.ts:464"
+    "src/server/services/notifications.ts:83"
   ],
   "sql": [
     "supabase/migrations/20260805055626_baseline_schema.sql:1109",

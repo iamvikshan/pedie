@@ -1,11 +1,26 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(36);
+SELECT plan(49);
+
+INSERT INTO brands (id, name, slug)
+VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
+INSERT INTO products (id, brand_id, name, slug)
+VALUES ('00000000-0000-4000-8000-000000000c01', '00000000-0000-4000-8000-000000000b01', 'Test Phone', 'test-phone-pgtap');
+INSERT INTO product_variants (id, product_id, name, slug)
+VALUES ('00000000-0000-4000-8000-000000000f01', '00000000-0000-4000-8000-000000000c01', 'Test Variant', 'test-variant-pgtap');
+INSERT INTO offers (id, sku, variant_id, landed_cost, list_price, sale_price, quantity, offer_type, status)
+VALUES ('00000000-0000-4000-8000-000000000a01', 'SKU-PGTAP-1', '00000000-0000-4000-8000-000000000f01', 50, 100, 100, 5, 'standard', 'active'),
+       ('00000000-0000-4000-8000-000000000a02', 'SKU-PGTAP-2', '00000000-0000-4000-8000-000000000f01', 50, 100, 100, 5, 'standard', 'active');
 
 INSERT INTO orders (id, sid, status, amount_due_now)
 VALUES ('00000000-0000-4000-8000-000000000001', 'receipt-test', 'payment_due', 100),
-       ('00000000-0000-4000-8000-000000000002', 'paypal-test', 'payment_due', 100);
+       ('00000000-0000-4000-8000-000000000002', 'paypal-test', 'bag', 100);
+
+INSERT INTO order_items (order_id, offer_id, quantity, unit_price, product_name, sku)
+VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000a01', 1, 100, 'Test Phone', 'SKU-PGTAP-1');
+
+UPDATE orders SET status = 'payment_due' WHERE id = '00000000-0000-4000-8000-000000000002';
 
 CREATE TEMP TABLE reservation AS
 SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000001','test@example.org',3,60);
@@ -119,6 +134,11 @@ SELECT ok(
 
 CREATE TEMP TABLE reservation5 AS
 SELECT reservation_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 60, 3);
+SELECT is(
+    claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000005', 'payment_confirmation', '00000000-0000-4000-8000-000000000005', 'test@example.org', 120),
+    false,
+    'claim_notification_send refuses claim while manual resend lease is live'
+);
 UPDATE notification_log SET send_lease_expires_at = clock_timestamp() - interval '1 second'
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 SELECT ok(
@@ -145,29 +165,49 @@ WHERE id = '00000000-0000-4000-8000-0000000000e3';
 SELECT ok(status = 'processing' AND attempts = 0, 'claim_payment_outbox claims without incrementing attempts')
 FROM claimed_outbox;
 SELECT is(
-    start_payment_outbox_attempt(id, next_attempt_at - interval '1 second'),
+    (SELECT started FROM start_payment_outbox_attempt(id, next_attempt_at - interval '1 second', 5)),
     false,
     'start_payment_outbox_attempt rejects mismatched lease'
 )
 FROM claimed_outbox;
-SELECT is(
-    start_payment_outbox_attempt(id, next_attempt_at),
-    true,
-    'start_payment_outbox_attempt accepts matching live lease'
-)
-FROM claimed_outbox;
+CREATE TEMP TABLE started_outbox AS
+SELECT c.id, s.started, s.attempts AS started_attempts, s.lease_expires_at
+FROM claimed_outbox c
+CROSS JOIN LATERAL start_payment_outbox_attempt(c.id, c.next_attempt_at, 5) s;
+SELECT ok(started AND started_attempts = 1 AND lease_expires_at > c.next_attempt_at,
+          'start_payment_outbox_attempt accepts live lease and returns renewed lease token')
+FROM started_outbox s JOIN claimed_outbox c USING (id);
 SELECT is(attempts, 1, 'start_payment_outbox_attempt increments attempts on dispatch start')
 FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e3';
 SELECT is(
-    start_payment_outbox_attempt(id, next_attempt_at),
+    (SELECT started FROM start_payment_outbox_attempt(id, next_attempt_at, 5)),
     false,
     'start_payment_outbox_attempt rejects stale lease after renewal'
 )
 FROM claimed_outbox;
+SELECT is(
+    (SELECT started FROM start_payment_outbox_attempt(id, lease_expires_at, 1)),
+    false,
+    'start_payment_outbox_attempt enforces max_attempts cap at start'
+)
+FROM started_outbox;
+
+INSERT INTO orders (id, sid, status, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000013', 'late-sent-recon', 'processing', 100);
+SELECT claim_notification_send('payment_confirmation:00000000-0000-4000-8000-000000000013', 'payment_confirmation', '00000000-0000-4000-8000-000000000013', 'test@example.org', 120);
+UPDATE notification_log SET status = 'sent' WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000013';
+INSERT INTO payment_outbox (id, order_id, event_type, status, attempts, last_error, next_attempt_at)
+VALUES ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-000000000013', 'payment_receipt', 'failed', 5, 'Outbox lease expired after max attempts (delivery status unknown)', clock_timestamp() - interval '1 minute');
+SELECT count(*) FROM claim_payment_outbox(10, 5);
+SELECT is(status::text, 'sent', 'claim_payment_outbox reconciles unknown-delivery failed row once receipt is sent')
+FROM payment_outbox WHERE id = '00000000-0000-4000-8000-0000000000e4';
 
 -- Batch 1.5: superseded callback arriving before replacement settles + duplicate completion noop
 INSERT INTO orders (id, sid, status, amount_due_now)
-VALUES ('00000000-0000-4000-8000-000000000008', 'superseded-first', 'payment_due', 100);
+VALUES ('00000000-0000-4000-8000-000000000008', 'superseded-first', 'bag', 100);
+INSERT INTO order_items (order_id, offer_id, quantity, unit_price, product_name, sku)
+VALUES ('00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000a01', 1, 100, 'Test Phone', 'SKU-PGTAP-1');
+UPDATE orders SET status = 'payment_due' WHERE id = '00000000-0000-4000-8000-000000000008';
 INSERT INTO attempts VALUES ('old8', init_payment_attempt('00000000-0000-4000-8000-000000000008','paypal',100,'USD'));
 INSERT INTO attempts VALUES ('new8', init_payment_attempt('00000000-0000-4000-8000-000000000008','paypal',100,'USD'));
 
@@ -212,6 +252,81 @@ VALUES ('00000000-0000-4000-8000-000000000009', 'expire-discount', 'payment_due'
 SELECT ok(expire_stale_payment_due_orders() >= 1, 'expire_stale_payment_due_orders cancels stale discounted order');
 SELECT is(status::text, 'cancelled', 'stale discounted order is cancelled by batch pre-lock sweep')
 FROM orders WHERE id = '00000000-0000-4000-8000-000000000009';
+
+-- Batch 1.5B: inactive-offer A-then-B quarantine + orders.status transition guard
+INSERT INTO orders (id, sid, status, amount_due_now, discount_id)
+VALUES ('00000000-0000-4000-8000-000000000010', 'inactive-offer-ab', 'bag', 200, '00000000-0000-4000-8000-0000000000d1');
+INSERT INTO order_items (order_id, offer_id, quantity, unit_price, product_name, sku)
+VALUES ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000a01', 1, 100, 'Test Phone', 'SKU-PGTAP-1'),
+       ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-000000000a02', 1, 100, 'Test Phone', 'SKU-PGTAP-2');
+UPDATE orders SET status = 'payment_due' WHERE id = '00000000-0000-4000-8000-000000000010';
+UPDATE discounts SET current_uses = 3 WHERE id = '00000000-0000-4000-8000-0000000000d1';
+UPDATE offers SET quantity = 4 WHERE id = '00000000-0000-4000-8000-000000000a01';
+INSERT INTO attempts VALUES ('a10', init_payment_attempt('00000000-0000-4000-8000-000000000010','paypal',200,'USD'));
+INSERT INTO attempts VALUES ('b10', init_payment_attempt('00000000-0000-4000-8000-000000000010','paypal',200,'USD'));
+UPDATE offers SET status = 'inactive' WHERE id = '00000000-0000-4000-8000-000000000a02';
+
+SELECT is(
+    (SELECT outcome FROM settle_payment_attempt(
+        'a10', 'paypal', 'receipt-a10',
+        jsonb_build_object('status','COMPLETED','id','a10','purchase_units',jsonb_build_array(
+            jsonb_build_object('reference_id','00000000-0000-4000-8000-000000000010','invoice_id',
+                (SELECT a.id FROM attempts a WHERE a.label = 'a10')))),
+        '00000000-0000-4000-8000-000000000010')),
+    'quarantined_refund_required',
+    'superseded A is quarantined when an offer becomes inactive'
+);
+SELECT ok(status = 'paid_refund_required' AND stock_restored_at IS NOT NULL AND discount_restored_at IS NOT NULL,
+          'inactive-offer order closes and restores stock and discount once when A settles')
+FROM orders WHERE id = '00000000-0000-4000-8000-000000000010';
+SELECT is(quantity, 5, 'standard offer stock restored once after inactive-offer A quarantine')
+FROM offers WHERE id = '00000000-0000-4000-8000-000000000a01';
+SELECT is(current_uses, 2, 'discount use restored once after inactive-offer A quarantine')
+FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1';
+SELECT is(
+    (SELECT outcome FROM settle_payment_attempt(
+        'b10', 'paypal', 'receipt-b10',
+        jsonb_build_object('status','COMPLETED','id','b10','purchase_units',jsonb_build_array(
+            jsonb_build_object('reference_id','00000000-0000-4000-8000-000000000010','invoice_id',
+                (SELECT a.id FROM attempts a WHERE a.label = 'b10')))),
+        '00000000-0000-4000-8000-000000000010')),
+    'quarantined_refund_required',
+    'later replacement B capture is also quarantined after inactive-offer order closes'
+);
+SELECT ok((SELECT quantity FROM offers WHERE id = '00000000-0000-4000-8000-000000000a01') = 5
+          AND (SELECT current_uses FROM discounts WHERE id = '00000000-0000-4000-8000-0000000000d1') = 2,
+          'later B quarantine does not double-restore stock or discount');
+
+-- Role-level orders.status transition guard
+INSERT INTO orders (id, sid, status, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000011', 'guard-sid', 'payment_due', 100),
+       ('00000000-0000-4000-8000-000000000012', 'guard-sid', 'payment_due', 100);
+INSERT INTO payment_attempts (order_id, method, amount, currency, status)
+VALUES ('00000000-0000-4000-8000-000000000012', 'mpesa', 100, 'KES', 'pending_gateway');
+
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.headers" = '{"x-store-session":"guard-sid"}';
+
+SELECT throws_ok(
+    $q$UPDATE public.orders SET status = 'fulfilled' WHERE id = '00000000-0000-4000-8000-000000000011'$q$,
+    '42501', NULL,
+    'authenticated role cannot set orders.status to fulfilled directly'
+);
+SELECT throws_ok(
+    $q$UPDATE public.orders SET status = 'cancelled' WHERE id = '00000000-0000-4000-8000-000000000012'$q$,
+    'P0001', NULL,
+    'authenticated role cannot cancel order while gateway payment attempt is open'
+);
+UPDATE public.orders SET status = 'cancelled' WHERE id = '00000000-0000-4000-8000-000000000011';
+SELECT is(status::text, 'cancelled', 'authenticated role can cancel payment_due order with no open attempt')
+FROM public.orders WHERE id = '00000000-0000-4000-8000-000000000011';
+SELECT throws_ok(
+    $q$UPDATE public.orders SET status = 'payment_due' WHERE id = '00000000-0000-4000-8000-000000000011'$q$,
+    '42501', NULL,
+    'authenticated role cannot reopen cancelled order to payment_due'
+);
+
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

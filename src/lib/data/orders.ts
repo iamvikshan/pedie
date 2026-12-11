@@ -21,6 +21,7 @@ import {
   publicVwBagTotalsRowSchema,
   publicVwStorefrontBagItemsRowSchema,
   publicVwOrderReceiptsRowSchema,
+  publicVwOrderSeoJsonldRowSchema,
   publicVwOrderItemsRowSchema,
 } from "@schemas/supazod"
 import type { PublicOrdersRow } from "@schemas/supazod"
@@ -252,15 +253,17 @@ export async function getActiveBags(
   if (!ownerFilter) return []
 
   const supabase = await createClient()
-  const query = supabase
-    .from("orders")
-    .select("id, bag_type")
-    .in("status", ["bag", "payment_due"])
-    .or(ownerFilter)
-
   // Most recent first: active bag is top (expanded), stale bag is below (collapsed).
   const rows = await Effect.runPromise(
-    queryEffect("orders", query.order("updated_at", { ascending: false })).pipe(
+    queryEffect(
+      "orders",
+      supabase
+        .from("orders")
+        .select("id, bag_type")
+        .in("status", ["bag", "payment_due"])
+        .or(ownerFilter)
+        .order("updated_at", { ascending: false }),
+    ).pipe(
       Effect.tapError(error =>
         Effect.logError("getActiveBags failed").pipe(
           Effect.annotateLogs({ error }),
@@ -518,38 +521,64 @@ export async function getCheckoutPrefillData(
 ): Promise<CheckoutPrefillData> {
   const supabase = await createClient()
 
-  const [profileRes, addressRes] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("email, phone, first_name, last_name")
-      .eq("id", userId)
-      .single(),
-    supabase
-      .from("postal_addresses")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("is_default", true)
-      .maybeSingle(),
+  const [profileExit, addressExit] = await Promise.all([
+    Effect.runPromiseExit(
+      queryEffect<unknown>(
+        "profiles",
+        supabase
+          .from("profiles")
+          .select("email, phone, first_name, last_name")
+          .eq("id", userId)
+          .single(),
+      ).pipe(
+        Effect.tapError(error =>
+          error._tag === "NotFoundError"
+            ? Effect.void
+            : Effect.logError("Failed to fetch checkout profile prefill").pipe(
+                Effect.annotateLogs({ userId, error }),
+              ),
+        ),
+      ),
+    ),
+    Effect.runPromiseExit(
+      queryEffect<unknown>(
+        "postal_addresses",
+        supabase
+          .from("postal_addresses")
+          .select("*")
+          .eq("user_id", userId)
+          .eq("is_default", true)
+          .maybeSingle(),
+      ).pipe(
+        Effect.tapError(error =>
+          error._tag === "NotFoundError"
+            ? Effect.void
+            : Effect.logError("Failed to fetch checkout address prefill").pipe(
+                Effect.annotateLogs({ userId, error }),
+              ),
+        ),
+      ),
+    ),
   ])
 
   let profile = null
-  if (profileRes.data) {
+  if (Exit.isSuccess(profileExit) && profileExit.value) {
     const profileSchema = publicProfilesRowSchema.pick({
       email: true,
       phone: true,
       first_name: true,
       last_name: true,
     })
-    const parsedProfile = profileSchema.safeParse(profileRes.data)
+    const parsedProfile = profileSchema.safeParse(profileExit.value)
     if (parsedProfile.success) {
       profile = parsedProfile.data
     }
   }
 
   let defaultAddress = null
-  if (addressRes.data) {
+  if (Exit.isSuccess(addressExit) && addressExit.value) {
     try {
-      defaultAddress = publicPostalAddressesRowSchema.parse(addressRes.data)
+      defaultAddress = publicPostalAddressesRowSchema.parse(addressExit.value)
     } catch (err) {
       console.error("Schema validation error on defaultAddress prefill:", err)
     }
@@ -695,20 +724,30 @@ export async function getOrderSeoJsonLd(
   }
 
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from("vw_order_seo_jsonld")
-    .select("jsonld")
-    .eq("order_id", uuidValidation.data)
-    .maybeSingle()
+  const exit = await Effect.runPromiseExit(
+    queryEffect<unknown>(
+      "vw_order_seo_jsonld",
+      supabase
+        .from("vw_order_seo_jsonld")
+        .select("jsonld")
+        .eq("order_id", uuidValidation.data)
+        .maybeSingle(),
+    ).pipe(
+      Effect.tapError(error =>
+        Effect.logError("Error fetching order SEO JSON-LD").pipe(
+          Effect.annotateLogs({ orderId: uuidValidation.data, error }),
+        ),
+      ),
+    ),
+  )
 
-  if (error) {
-    console.error("Error fetching order SEO JSON-LD:", error)
+  if (Exit.isFailure(exit)) {
     return null
   }
 
-  if (!data) {
-    return null
-  }
+  const parsed = publicVwOrderSeoJsonldRowSchema
+    .pick({ jsonld: true })
+    .parse(exit.value)
 
-  return data.jsonld as Record<string, unknown>
+  return parsed.jsonld as Record<string, unknown>
 }
