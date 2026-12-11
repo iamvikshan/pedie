@@ -531,4 +531,225 @@ describe("drainPaymentOutboxEffect", () => {
 
     expect(res).toEqual({ claimed: 1, sent: 0, failed: 0 })
   })
+
+  test("markRetryOrFailed keeps 0-row fenced match distinct from DB error and skips without incrementing failed", async () => {
+    const sentIds: string[] = []
+    const res = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([
+            makeOutboxRow({ id: "row-claim-lost", attempts: 1 }),
+            makeOutboxRow({ id: "row-ok", attempts: 0 }),
+          ]),
+        startAttempt: id =>
+          Promise.resolve({
+            started: true,
+            attempts: id === "row-claim-lost" ? 2 : 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: (() => {
+          let count = 0
+          return () => {
+            count += 1
+            if (count === 1) return Promise.reject(new Error("Resend down"))
+            return Promise.resolve()
+          }
+        })(),
+        markRetryOrFailed: () => Promise.resolve(false),
+        markSent: id => {
+          sentIds.push(id)
+          return Promise.resolve(true)
+        },
+      }),
+    )
+
+    expect(res).toEqual({ claimed: 2, sent: 1, failed: 0 })
+    expect(sentIds).toEqual(["row-ok"])
+  })
+
+  test("counts rejected start_payment_outbox_attempt RPC as row failure, skips dispatch, continues batch, and reports error", async () => {
+    const dispatchedIds: string[] = []
+    const sentIds: string[] = []
+    let markRetryCalled = false
+
+    const error = await Effect.runPromise(
+      Effect.flip(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({ id: "row-start-err", attempts: 1 }),
+              makeOutboxRow({ id: "row-ok-after-start-err", attempts: 0 }),
+            ]),
+          startAttempt: id =>
+            id === "row-start-err"
+              ? Promise.reject(
+                  new Error("start_payment_outbox_attempt RPC failed"),
+                )
+              : Promise.resolve({
+                  started: true,
+                  attempts: 1,
+                  lease_expires_at: NEW_LEASE_AT,
+                }),
+          fetchOrder: id =>
+            Promise.resolve({
+              id,
+              user_id: null,
+              contact_email: "buyer@example.com",
+              amount_due_now: 4500,
+            }),
+          sendConfirmation: order => {
+            dispatchedIds.push(order.id)
+            return Promise.resolve()
+          },
+          markSent: id => {
+            sentIds.push(id)
+            return Promise.resolve(true)
+          },
+          markRetryOrFailed: () => {
+            markRetryCalled = true
+            return Promise.resolve(true)
+          },
+        }),
+      ),
+    )
+
+    expect(error._tag).toBe("SupabaseQueryError")
+    expect(error.message).toContain("1 outbox attempt start(s) failed")
+    expect(error.message).toContain("start_payment_outbox_attempt RPC failed")
+    expect(sentIds).toEqual(["row-ok-after-start-err"])
+    expect(dispatchedIds).toHaveLength(1)
+    expect(markRetryCalled).toBe(false)
+  })
+
+  test("real drain-to-sender blocks delivery and leaves outbox pending when reserve_receipt_resend lease is active", async () => {
+    const originalFetch = globalThis.fetch
+    const originalResendKey = process.env.RESEND_API_KEY
+    process.env.RESEND_API_KEY = "re_test_key"
+    let resendCalled = false
+    const retries: Array<{ id: string; status: "pending" | "failed" }> = []
+
+    globalThis.fetch = Object.assign(
+      (input: string | URL | Request) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url
+        if (url.includes("api.resend.com")) {
+          resendCalled = true
+          return Promise.resolve(
+            new Response(JSON.stringify({ id: "msg-unexpected" }), {
+              status: 200,
+            }),
+          )
+        }
+        if (url.includes("/rest/v1/vw_order_receipts")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: ORDER_ID,
+                order_number: "ORD-123",
+                subtotal: 4000,
+                shipping_cost: 500,
+                total_due: 4500,
+                balance_due: 0,
+                bag_type: "standard",
+                customer_email: "buyer@example.com",
+                customer_first_name: "Ada",
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        if (url.includes("/rest/v1/vw_order_items")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([
+                {
+                  product_name: "Pixel 9",
+                  quantity: 1,
+                  line_total: 4000,
+                },
+              ]),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        if (url.includes("/rest/v1/rpc/email_has_account")) {
+          return Promise.resolve(
+            new Response(JSON.stringify(false), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          )
+        }
+        if (url.includes("/rest/v1/notification_log")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: "log-1",
+                status: "pending",
+                resend_count: 1,
+                last_attempt_at: "2026-12-05T00:00:00.000Z",
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        if (url.includes("/rest/v1/rpc/claim_notification_send")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([{ claimed: false, lease_token: null }]),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        return Promise.resolve(new Response("{}", { status: 200 }))
+      },
+      { preconnect: originalFetch.preconnect },
+    )
+
+    try {
+      const res = await Effect.runPromise(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([makeOutboxRow({ id: "row-leased", attempts: 1 })]),
+          startAttempt: () =>
+            Promise.resolve({
+              started: true,
+              attempts: 2,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
+          fetchOrder: id =>
+            Promise.resolve({
+              id,
+              user_id: null,
+              contact_email: "buyer@example.com",
+              amount_due_now: 4500,
+            }),
+          markRetryOrFailed: (id, status) => {
+            retries.push({ id, status })
+            return Promise.resolve(true)
+          },
+        }),
+      )
+
+      expect(res).toEqual({ claimed: 1, sent: 0, failed: 1 })
+      expect(resendCalled).toBe(false)
+      expect(retries).toEqual([{ id: "row-leased", status: "pending" }])
+    } finally {
+      globalThis.fetch = originalFetch
+      if (originalResendKey === undefined)
+        Reflect.deleteProperty(process.env, "RESEND_API_KEY")
+      else process.env.RESEND_API_KEY = originalResendKey
+    }
+  })
 })

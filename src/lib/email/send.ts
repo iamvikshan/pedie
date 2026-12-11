@@ -139,9 +139,17 @@ const NOTIFICATION_LEASE_SECONDS = 120
 const RECORD_OUTCOME_BACKOFF_MS = [100, 250]
 
 export class EmailSendUncertainError extends Error {
-  readonly code: "send_timeout" | "record_outcome_failed" | "lease_lost"
+  readonly code:
+    | "send_timeout"
+    | "send_uncertain"
+    | "record_outcome_failed"
+    | "lease_lost"
   constructor(
-    code: "send_timeout" | "record_outcome_failed" | "lease_lost",
+    code:
+      | "send_timeout"
+      | "send_uncertain"
+      | "record_outcome_failed"
+      | "lease_lost",
     message: string,
   ) {
     super(message)
@@ -196,99 +204,260 @@ async function withSendTimeout<T>(
   }
 }
 
-async function retrySend(
+type ResendErrorLike = {
+  name?: string | null
+  message?: string | null
+  statusCode?: number | null
+}
+
+const DEFINITIVE_RESEND_ERROR_NAMES = new Set([
+  "validation_error",
+  "missing_required_field",
+  "invalid_attachment",
+  "invalid_from_address",
+  "invalid_idempotency_key",
+  "invalid_idempotent_request",
+  "invalid_access",
+  "restricted_api_key",
+  "not_found",
+  "method_not_allowed",
+])
+
+export function isDefinitiveResendRejection(error: ResendErrorLike): boolean {
+  if (typeof error.statusCode === "number") {
+    return (
+      error.statusCode >= 400 &&
+      error.statusCode < 500 &&
+      error.statusCode !== 408 &&
+      error.statusCode !== 429
+    )
+  }
+  return Boolean(error.name && DEFINITIVE_RESEND_ERROR_NAMES.has(error.name))
+}
+
+type SendEmailFn = (
+  payload: {
+    from: string
+    to: string
+    subject: string
+    react: React.ReactElement
+  },
+  options: { idempotencyKey: string },
+) => Promise<{
+  data: { id: string } | null
+  error: ResendErrorLike | null
+}>
+
+type RetrySendDeps = {
+  sendEmail?: SendEmailFn
+  sleep?: (ms: number) => Promise<void>
+}
+
+async function attemptSendOnce(
+  sendEmail: SendEmailFn,
+  payload: Parameters<SendEmailFn>[0],
+  idempotencyKey: string,
+  remainingMs: number,
+): Promise<{
+  done: boolean
+  messageId: string | null
+  lastError: string | null
+  definitiveRejection: boolean
+}> {
+  try {
+    const { data, error } = await withSendTimeout(
+      sendEmail(payload, { idempotencyKey }),
+      remainingMs,
+    )
+    if (!error) {
+      return {
+        done: true,
+        messageId: data?.id ?? null,
+        lastError: null,
+        definitiveRejection: false,
+      }
+    }
+    const lastError = `${error.name ?? "ResendError"}: ${error.message ?? "Unknown error"}`
+    const definitiveRejection = isDefinitiveResendRejection(error)
+    return {
+      done: definitiveRejection,
+      messageId: null,
+      lastError,
+      definitiveRejection,
+    }
+  } catch (err) {
+    if (err instanceof EmailSendUncertainError) throw err
+    return {
+      done: false,
+      messageId: null,
+      lastError: err instanceof Error ? err.message : String(err),
+      definitiveRejection: false,
+    }
+  }
+}
+
+export async function retrySend(
   to: string,
   subject: string,
   react: React.ReactElement,
   idempotencyKey: string,
   deadlineMs = SEND_DEADLINE_MS,
+  deps: RetrySendDeps = {},
 ): Promise<RetryResult> {
+  const sendEmail: SendEmailFn =
+    deps.sendEmail ??
+    ((payload, options) => resend.emails.send(payload, options))
+  const sleep =
+    deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
   const startedAt = Date.now()
+  const payload = {
+    from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
+    to,
+    subject,
+    react,
+  }
   let lastError: string | null = null
   let messageId: string | null = null
   let attemptsUsed = 0
+  let definitiveRejection = false
+
   for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
     attemptsUsed = attempt
     const remainingMs = deadlineMs - (Date.now() - startedAt)
-    const { data, error } = await withSendTimeout(
-      resend.emails.send(
-        {
-          from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
-          to,
-          subject,
-          react,
-        },
-        { idempotencyKey },
-      ),
+    if (remainingMs <= 0) {
+      throw new EmailSendUncertainError(
+        "send_timeout",
+        "Email provider request exceeded send lease deadline",
+      )
+    }
+
+    const res = await attemptSendOnce(
+      sendEmail,
+      payload,
+      idempotencyKey,
       remainingMs,
     )
-    if (!error) {
-      messageId = data.id
-      lastError = null
-      break
-    }
-    lastError = `${error.name}: ${error.message}`
+    messageId = res.messageId
+    lastError = res.lastError
+    definitiveRejection = res.definitiveRejection
+    if (res.done) break
+
     if (attempt < MAX_EMAIL_ATTEMPTS) {
       const backoffMs = Math.min(
         300 * attempt,
         Math.max(0, deadlineMs - (Date.now() - startedAt)),
       )
-      if (backoffMs > 0) {
-        await new Promise(resolve => setTimeout(resolve, backoffMs))
-      }
+      if (backoffMs > 0) await sleep(backoffMs)
     }
   }
+
+  if (lastError !== null && !definitiveRejection) {
+    throw new EmailSendUncertainError("send_uncertain", lastError)
+  }
+
   return { messageId, lastError, attemptsUsed }
 }
 
-async function dispatchAndRecordEmail(
-  admin: NotificationLogAdminClient | null,
+async function runRetrySendWithUncertainty(
   args: SendArgs,
-  existing: NotificationLogRow,
-  activeLeaseToken: string | null,
-): Promise<void> {
-  const idempotencyKey = args.force
-    ? `${args.dedupeKey}:${Date.now()}`
-    : args.dedupeKey
-  let sendResult: RetryResult
-  let uncertainErr: EmailSendUncertainError | null = null
+  idempotencyKey: string,
+  sendDeps?: RetrySendDeps,
+): Promise<{
+  sendResult: RetryResult
+  uncertainErr: EmailSendUncertainError | null
+}> {
   try {
-    sendResult = await retrySend(
+    const sendResult = await retrySend(
       args.to,
       args.subject,
       args.react,
       idempotencyKey,
+      SEND_DEADLINE_MS,
+      sendDeps,
     )
+    return { sendResult, uncertainErr: null }
   } catch (err) {
     if (err instanceof EmailSendUncertainError) {
-      uncertainErr = err
-      sendResult = {
-        messageId: null,
-        lastError: err.message,
-        attemptsUsed: MAX_EMAIL_ATTEMPTS,
+      return {
+        sendResult: {
+          messageId: null,
+          lastError: err.message,
+          attemptsUsed: MAX_EMAIL_ATTEMPTS,
+        },
+        uncertainErr: err,
       }
-    } else {
-      throw err
     }
+    throw err
   }
+}
 
-  const succeeded = sendResult.lastError === null
-  await recordOutcome(admin, {
-    dedupeKey: args.dedupeKey,
-    succeeded,
-    finishedAt: new Date().toISOString(),
-    messageId: sendResult.messageId,
-    lastError: sendResult.lastError,
-    attemptsUsed: sendResult.attemptsUsed,
+async function persistOutcomeSafely(
+  admin: NotificationLogAdminClient | null,
+  args: SendArgs,
+  existing: NotificationLogRow,
+  activeLeaseToken: string | null,
+  sendResult: RetryResult,
+  uncertainErr: EmailSendUncertainError | null,
+): Promise<void> {
+  try {
+    await recordOutcome(admin, {
+      dedupeKey: args.dedupeKey,
+      succeeded: sendResult.lastError === null,
+      uncertain: uncertainErr !== null,
+      finishedAt: new Date().toISOString(),
+      messageId: sendResult.messageId,
+      lastError: sendResult.lastError,
+      attemptsUsed: sendResult.attemptsUsed,
+      existing,
+      force: args.force ?? false,
+      reservationToken: args.reservationToken ?? null,
+      leaseToken: activeLeaseToken,
+    })
+  } catch (outcomeErr) {
+    const outcomeMessage =
+      outcomeErr instanceof Error ? outcomeErr.message : String(outcomeErr)
+    const priorError = uncertainErr?.message ?? sendResult.lastError
+    if (!priorError) throw outcomeErr
+    console.error("Email send and outcome persistence both failed", {
+      priorError,
+      outcomeError: outcomeMessage,
+      context: { dedupeKey: args.dedupeKey, kind: args.kind },
+    })
+    throw new EmailSendUncertainError(
+      "record_outcome_failed",
+      `${priorError}; outcome write also failed: ${outcomeMessage}`,
+    )
+  }
+}
+
+export async function dispatchAndRecordEmail(
+  admin: NotificationLogAdminClient | null,
+  args: SendArgs,
+  existing: NotificationLogRow,
+  activeLeaseToken: string | null,
+  sendDeps?: RetrySendDeps,
+): Promise<void> {
+  const idempotencyKey = args.force
+    ? `${args.dedupeKey}:${args.reservationToken ?? activeLeaseToken ?? Date.now()}`
+    : args.dedupeKey
+  const { sendResult, uncertainErr } = await runRetrySendWithUncertainty(
+    args,
+    idempotencyKey,
+    sendDeps,
+  )
+
+  await persistOutcomeSafely(
+    admin,
+    args,
     existing,
-    force: args.force ?? false,
-    reservationToken: args.reservationToken ?? null,
-    leaseToken: activeLeaseToken,
-  })
+    activeLeaseToken,
+    sendResult,
+    uncertainErr,
+  )
 
   if (uncertainErr) throw uncertainErr
 
-  if (!succeeded) {
+  if (sendResult.lastError !== null) {
     console.error("Email dispatch failed after retries", {
       error: sendResult.lastError,
       context: {
@@ -299,8 +468,9 @@ async function dispatchAndRecordEmail(
         attempts: sendResult.attemptsUsed,
       },
     })
-    if (args.kind === "payment_confirmation")
-      throw new Error(sendResult.lastError ?? "Email dispatch failed")
+    if (args.kind === "payment_confirmation") {
+      throw new Error(sendResult.lastError)
+    }
   }
 }
 
@@ -416,6 +586,10 @@ async function claimReservedResendSlot(
   leaseToken: string | null
 }> {
   const claimedAt = new Date().toISOString()
+  const claimPatch =
+    existing?.status === "sent"
+      ? { updated_at: claimedAt }
+      : { status: "pending" as const, updated_at: claimedAt }
   try {
     const claimedRows = await Effect.runPromise(
       queryEffect(
@@ -424,13 +598,13 @@ async function claimReservedResendSlot(
           ? (args.leaseToken
               ? admin
                   .from("notification_log")
-                  .update({ status: "pending", updated_at: claimedAt })
+                  .update(claimPatch)
                   .eq("dedupe_key", args.dedupeKey)
                   .eq("resend_reserved_at", args.reservationToken)
                   .eq("lease_token", args.leaseToken)
               : admin
                   .from("notification_log")
-                  .update({ status: "pending", updated_at: claimedAt })
+                  .update(claimPatch)
                   .eq("dedupe_key", args.dedupeKey)
                   .eq("resend_reserved_at", args.reservationToken)
             )
@@ -442,13 +616,13 @@ async function claimReservedResendSlot(
           : (args.leaseToken
               ? createAdminClient()
                   .from("notification_log")
-                  .update({ status: "pending", updated_at: claimedAt })
+                  .update(claimPatch)
                   .eq("dedupe_key", args.dedupeKey)
                   .eq("resend_reserved_at", args.reservationToken)
                   .eq("lease_token", args.leaseToken)
               : createAdminClient()
                   .from("notification_log")
-                  .update({ status: "pending", updated_at: claimedAt })
+                  .update(claimPatch)
                   .eq("dedupe_key", args.dedupeKey)
                   .eq("resend_reserved_at", args.reservationToken)
             )
@@ -473,6 +647,43 @@ async function claimReservedResendSlot(
       error instanceof Error ? error.message : "Unknown database error"
     throw new Error(`Failed to claim email slot: ${message}`)
   }
+}
+
+async function claimViaNotificationRpc(
+  admin: NotificationLogAdminClient | null,
+  existing: NotificationLogRow,
+  args: {
+    dedupeKey: string
+    kind: NotificationKind
+    orderId: string
+    to: string
+    claimNotificationSend?: ClaimNotificationSendFn | undefined
+  },
+): Promise<{
+  existing: NotificationLogRow
+  claimed: boolean
+  leaseToken: string | null
+}> {
+  const claimRpc = args.claimNotificationSend ?? defaultClaimNotificationSend
+  const claimResult = await claimRpc({
+    dedupeKey: args.dedupeKey,
+    kind: args.kind,
+    orderId: args.orderId,
+    recipient: args.to,
+    leaseSeconds: NOTIFICATION_LEASE_SECONDS,
+  })
+  if (claimResult.claimed && claimResult.lease_token) {
+    return {
+      existing,
+      claimed: true,
+      leaseToken: claimResult.lease_token,
+    }
+  }
+  const latest = await readNotificationLogRow(admin, args.dedupeKey)
+  if (latest?.status === "sent") {
+    return { existing: latest, claimed: false, leaseToken: null }
+  }
+  throw new Error(`Notification send lease declined for ${args.dedupeKey}`)
 }
 
 export async function claimPendingSlot(
@@ -509,26 +720,13 @@ export async function claimPendingSlot(
   }
 
   if (!args.force && args.orderId) {
-    const claimRpc = args.claimNotificationSend ?? defaultClaimNotificationSend
-    const claimResult = await claimRpc({
+    return claimViaNotificationRpc(admin, existing, {
       dedupeKey: args.dedupeKey,
       kind: args.kind,
       orderId: args.orderId,
-      recipient: args.to,
-      leaseSeconds: NOTIFICATION_LEASE_SECONDS,
+      to: args.to,
+      claimNotificationSend: args.claimNotificationSend,
     })
-    if (claimResult.claimed && claimResult.lease_token) {
-      return {
-        existing,
-        claimed: true,
-        leaseToken: claimResult.lease_token,
-      }
-    }
-    const latest = await readNotificationLogRow(admin, args.dedupeKey)
-    if (latest?.status === "sent") {
-      return { existing: latest, claimed: false, leaseToken: null }
-    }
-    throw new Error(`Notification send lease declined for ${args.dedupeKey}`)
   }
 
   const claimedAt = new Date().toISOString()
@@ -537,7 +735,8 @@ export async function claimPendingSlot(
     kind: args.kind,
     order_id: args.orderId,
     recipient: args.to,
-    status: "pending" as const,
+    status:
+      existing?.status === "sent" ? ("sent" as const) : ("pending" as const),
     ...(args.resendReserved ? {} : { last_attempt_at: claimedAt }),
     updated_at: claimedAt,
   }
@@ -559,8 +758,25 @@ export async function claimPendingSlot(
   return { existing, claimed: true, leaseToken: args.leaseToken ?? null }
 }
 
+function buildOutcomeStatusPatch(args: {
+  succeeded: boolean
+  uncertain: boolean
+  finishedAt: string
+  messageId: string | null
+  preserveSent: boolean
+}): Partial<Database["public"]["Tables"]["notification_log"]["Update"]> {
+  if (args.preserveSent) return {}
+  const status = args.succeeded ? "sent" : args.uncertain ? "pending" : "failed"
+  return {
+    status,
+    provider_message_id: args.messageId,
+    sent_at: args.succeeded ? args.finishedAt : null,
+  }
+}
+
 function buildOutcomeUpdateValues(args: {
   succeeded: boolean
+  uncertain?: boolean | undefined
   finishedAt: string
   messageId: string | null
   lastError: string | null
@@ -570,20 +786,34 @@ function buildOutcomeUpdateValues(args: {
   reservationToken: string | null
   leaseToken?: string | null | undefined
 }): Database["public"]["Tables"]["notification_log"]["Update"] {
-  const reservationToken = args.reservationToken
-  const completeReservation = args.succeeded && reservationToken !== null
-  const clearLease = Boolean(args.leaseToken) || reservationToken !== null
-  return {
-    status: args.succeeded ? "sent" : "failed",
-    attempts: args.attemptsUsed,
-    ...(reservationToken !== null || !args.force
+  const uncertain = args.uncertain === true
+  const preserveSent =
+    !args.succeeded && args.force && args.existing?.status === "sent"
+  const hasReservation = args.reservationToken !== null
+  const clearLease = !uncertain && (Boolean(args.leaseToken) || hasReservation)
+  const resendPatch =
+    hasReservation || !args.force
       ? {}
-      : { resend_count: (args.existing?.resend_count ?? 0) + 1 }),
-    ...(completeReservation ? { resend_reserved_at: null } : {}),
-    ...(clearLease ? { send_lease_expires_at: null, lease_token: null } : {}),
-    provider_message_id: args.messageId,
+      : { resend_count: (args.existing?.resend_count ?? 0) + 1 }
+  const reservationPatch =
+    args.succeeded && hasReservation ? { resend_reserved_at: null } : {}
+  const leasePatch = clearLease
+    ? { send_lease_expires_at: null, lease_token: null }
+    : {}
+
+  return {
+    ...buildOutcomeStatusPatch({
+      succeeded: args.succeeded,
+      uncertain,
+      finishedAt: args.finishedAt,
+      messageId: args.messageId,
+      preserveSent,
+    }),
+    attempts: args.attemptsUsed,
+    ...resendPatch,
+    ...reservationPatch,
+    ...leasePatch,
     last_error: args.lastError,
-    sent_at: args.succeeded ? args.finishedAt : null,
     updated_at: args.finishedAt,
   }
 }
@@ -593,6 +823,7 @@ export async function recordOutcome(
   args: {
     dedupeKey: string
     succeeded: boolean
+    uncertain?: boolean
     finishedAt: string
     messageId: string | null
     lastError: string | null

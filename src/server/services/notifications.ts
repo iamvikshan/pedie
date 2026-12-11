@@ -23,6 +23,8 @@ import {
   publicStartPaymentOutboxAttemptReturnsSchema,
   type PublicOrdersRow,
   type PublicPaymentOutboxRow,
+  type PublicReserveReceiptResendReturns,
+  type PublicStartPaymentOutboxAttemptReturns,
 } from "@schemas/supazod"
 import { ownsOrder, resolveOrderCaller } from "./orders"
 
@@ -35,11 +37,8 @@ type OutboxOrderSummary = Pick<
   "id" | "user_id" | "contact_email" | "amount_due_now"
 >
 
-export type StartOutboxAttemptResult = {
-  started: boolean
-  attempts: number
-  lease_expires_at: string | null
-}
+export type StartOutboxAttemptResult =
+  PublicStartPaymentOutboxAttemptReturns[number]
 
 export type DrainOutboxDeps = {
   claimOutbox?: (limit: number) => Promise<PublicPaymentOutboxRow[]>
@@ -61,7 +60,7 @@ export type DrainOutboxDeps = {
     lastError: string,
     claimAttempts: number,
     expectedLeaseAt: string,
-  ) => Promise<void>
+  ) => Promise<boolean | void>
 }
 
 const receiptOrderSchema = publicOrdersRowSchema.pick({
@@ -196,9 +195,11 @@ function loadValidResendOrderEffect(
   })
 }
 
+type RawResendReservation = PublicReserveReceiptResendReturns[number]
+
 export type ResendReservation = {
-  reservationToken: string | null
-  leaseToken: string | null
+  reservationToken: RawResendReservation["reservation_token"]
+  leaseToken: Exclude<RawResendReservation["lease_token"], undefined>
 }
 
 export type ResendReceiptDeps = {
@@ -466,8 +467,8 @@ async function markOutboxRetryOrFailed(
   lastError: string,
   claimAttempts: number,
   expectedLeaseAt: string,
-): Promise<void> {
-  await Effect.runPromise(
+): Promise<boolean> {
+  const data = await Effect.runPromise(
     queryEffect(
       "payment_outbox",
       createAdminClient()
@@ -484,6 +485,7 @@ async function markOutboxRetryOrFailed(
         .select("id"),
     ),
   )
+  return data.length > 0
 }
 
 function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
@@ -549,10 +551,27 @@ async function processOutboxRow(
 ): Promise<{
   ok: boolean
   skipped?: boolean
+  claimLost?: boolean
   marked?: boolean
   persistenceError?: string
+  startError?: string
 }> {
-  const attemptState = await deps.startAttempt(row.id, row.next_attempt_at)
+  let attemptState: StartOutboxAttemptResult
+  try {
+    attemptState = await deps.startAttempt(row.id, row.next_attempt_at)
+  } catch (startErr) {
+    const startError =
+      startErr instanceof Error ? startErr.message : String(startErr)
+    console.error("[OUTBOX] Failed to start outbox attempt lease", {
+      error: startErr,
+      context: {
+        function: "processOutboxRow",
+        outboxId: row.id,
+        orderId: row.order_id,
+      },
+    })
+    return { ok: false, startError }
+  }
   if (!attemptState.started || attemptState.lease_expires_at === null) {
     console.warn("[OUTBOX] Skipping outbox row; attempt lease not started", {
       outboxId: row.id,
@@ -578,8 +597,9 @@ async function processOutboxRow(
       Date.now() + backoffSeconds * 1000,
     ).toISOString()
     let persistenceError: string | undefined
+    let claimLost = false
     try {
-      await deps.markRetryOrFailed(
+      const marked = await deps.markRetryOrFailed(
         row.id,
         status,
         nextAttemptAt,
@@ -587,6 +607,17 @@ async function processOutboxRow(
         claimAttempts,
         leaseExpiresAt,
       )
+      if (marked === false) {
+        claimLost = true
+        console.warn(
+          "[OUTBOX] markRetryOrFailed matched no row; outbox claim lost",
+          {
+            outboxId: row.id,
+            orderId: row.order_id,
+            attemptCount: claimAttempts,
+          },
+        )
+      }
     } catch (markErr) {
       persistenceError =
         markErr instanceof Error ? markErr.message : String(markErr)
@@ -599,6 +630,9 @@ async function processOutboxRow(
           status,
         },
       })
+    }
+    if (claimLost) {
+      return { ok: false, claimLost: true }
     }
     console.error("[OUTBOX] Failed to process payment_outbox job", {
       outboxId: row.id,
@@ -650,9 +684,10 @@ export function drainPaymentOutboxEffect(
       let sent = 0
       let failed = 0
       const persistenceErrors: string[] = []
+      const startErrors: string[] = []
       for (const row of rows) {
         const result = await processOutboxRow(row, resolvedDeps)
-        if (result.skipped) continue
+        if (result.skipped || result.claimLost) continue
         if (result.ok) {
           if (result.marked) sent += 1
           else if (!result.persistenceError)
@@ -669,11 +704,23 @@ export function drainPaymentOutboxEffect(
         if (result.persistenceError) {
           persistenceErrors.push(result.persistenceError)
         }
+        if (result.startError) {
+          startErrors.push(result.startError)
+        }
       }
+      const errors: string[] = []
       if (persistenceErrors.length > 0) {
-        throw new Error(
+        errors.push(
           `Outbox persistence failed: ${persistenceErrors.join("; ")}`,
         )
+      }
+      if (startErrors.length > 0) {
+        errors.push(
+          `${startErrors.length} outbox attempt start(s) failed: ${startErrors.join("; ")}`,
+        )
+      }
+      if (errors.length > 0) {
+        throw new Error(errors.join(" | "))
       }
       return { claimed: rows.length, sent, failed }
     },

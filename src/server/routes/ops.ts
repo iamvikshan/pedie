@@ -149,7 +149,14 @@ export function createOpsRoutes() {
     if (c.req.method === "POST") {
       const rawText = await c.req.text()
       if (!rawText.trim()) {
-        c.req.bodyCache.json = {}
+        const headers = new Headers(c.req.raw.headers)
+        headers.set("content-type", "application/json")
+        c.req.raw = new Request(c.req.raw.url, {
+          method: c.req.raw.method,
+          headers,
+          body: "{}",
+        })
+        c.req.bodyCache = {}
       }
     }
     await next()

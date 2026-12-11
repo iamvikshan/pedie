@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test"
+import React from "react"
 import {
   claimPendingSlot,
+  dispatchAndRecordEmail,
   EmailSendUncertainError,
+  isDefinitiveResendRejection,
   recordOutcome,
+  retrySend,
   type NotificationLogAdminClient,
 } from "./send"
 
@@ -15,16 +19,26 @@ function makeFakeAdmin(
   } | null,
   claimedRows: { id: string }[] = [{ id: "log-1" }],
   claimError: { code: string; message: string } | null = null,
+  updateSequence?: Array<{
+    data: { id: string }[]
+    error: { code: string; message: string } | null
+  }>,
 ) {
   const upserts: unknown[] = []
   const updates: unknown[] = []
   const filters: [string, string][] = []
+  let selectCall = 0
   const update = Object.assign(Promise.resolve({ error: null }), {
     eq(column: string, value: string) {
       filters.push([column, value])
       return update
     },
     select() {
+      const next = updateSequence?.[selectCall]
+      selectCall += 1
+      if (next) {
+        return Promise.resolve(next)
+      }
       return Promise.resolve({ data: claimedRows, error: claimError })
     },
   })
@@ -362,5 +376,379 @@ describe("send.ts resendReserved handling", () => {
     expect(err).toEqual(
       new Error("Failed to claim email slot: connection lost"),
     )
+  })
+
+  test("retrySend throws send_timeout when deadline is exhausted before or during backoff without calling sendEmail", async () => {
+    let calls = 0
+    const errZero = await retrySend(
+      "buyer@example.com",
+      "Subject",
+      React.createElement("div"),
+      "dedupe-1",
+      0,
+      {
+        sendEmail: () => {
+          calls += 1
+          return Promise.resolve({ data: { id: "msg-1" }, error: null })
+        },
+        sleep: () => Promise.resolve(),
+      },
+    ).catch((e: unknown) => e)
+
+    expect(calls).toBe(0)
+    expect(errZero).toBeInstanceOf(EmailSendUncertainError)
+    if (errZero instanceof EmailSendUncertainError) {
+      expect(errZero.code).toBe("send_timeout")
+    }
+
+    let backoffCalls = 0
+    const errDuringBackoff = await retrySend(
+      "buyer@example.com",
+      "Subject",
+      React.createElement("div"),
+      "dedupe-2",
+      15,
+      {
+        sendEmail: () => {
+          backoffCalls += 1
+          return Promise.resolve({
+            data: null,
+            error: {
+              name: "internal_server_error",
+              message: "500",
+              statusCode: 500,
+            },
+          })
+        },
+        sleep: () => new Promise(resolve => setTimeout(resolve, 25)),
+      },
+    ).catch((e: unknown) => e)
+
+    expect(backoffCalls).toBe(1)
+    expect(errDuringBackoff).toBeInstanceOf(EmailSendUncertainError)
+    if (errDuringBackoff instanceof EmailSendUncertainError) {
+      expect(errDuringBackoff.code).toBe("send_timeout")
+    }
+  })
+
+  test("isDefinitiveResendRejection distinguishes definitive 4xx from transient 408/429/5xx", () => {
+    expect(isDefinitiveResendRejection({ statusCode: 400 })).toBe(true)
+    expect(isDefinitiveResendRejection({ statusCode: 422 })).toBe(true)
+    expect(isDefinitiveResendRejection({ statusCode: 404 })).toBe(true)
+    expect(isDefinitiveResendRejection({ name: "validation_error" })).toBe(true)
+
+    expect(isDefinitiveResendRejection({ statusCode: 408 })).toBe(false)
+    expect(isDefinitiveResendRejection({ statusCode: 429 })).toBe(false)
+    expect(isDefinitiveResendRejection({ statusCode: 500 })).toBe(false)
+    expect(isDefinitiveResendRejection({ statusCode: 503 })).toBe(false)
+    expect(isDefinitiveResendRejection({ name: "rate_limit_exceeded" })).toBe(
+      false,
+    )
+  })
+
+  test("dispatchAndRecordEmail clears lease on definitive 4xx rejection and skips retries", async () => {
+    const { admin, updates } = makeFakeAdmin(null)
+    let sendCalls = 0
+    const seenKeys: string[] = []
+
+    const err = await dispatchAndRecordEmail(
+      admin,
+      {
+        to: "buyer@example.com",
+        subject: "Receipt",
+        react: React.createElement("div"),
+        kind: "payment_confirmation",
+        dedupeKey: "payment_confirmation:ord-1",
+        orderId: "ord-1",
+        force: false,
+      },
+      null,
+      "lease-1",
+      {
+        sendEmail: (_payload, opts) => {
+          sendCalls += 1
+          seenKeys.push(opts.idempotencyKey)
+          return Promise.resolve({
+            data: null,
+            error: {
+              name: "validation_error",
+              message: "Invalid recipient",
+              statusCode: 422,
+            },
+          })
+        },
+        sleep: () => Promise.resolve(),
+      },
+    ).catch((e: unknown) => e)
+
+    expect(sendCalls).toBe(1)
+    expect(seenKeys).toEqual(["payment_confirmation:ord-1"])
+    expect(err).toBeInstanceOf(Error)
+    expect(err).not.toBeInstanceOf(EmailSendUncertainError)
+    expect(updates).toHaveLength(1)
+    expect(updates[0]).toMatchObject({
+      status: "failed",
+      send_lease_expires_at: null,
+      lease_token: null,
+    })
+  })
+
+  test("dispatchAndRecordEmail preserves lease and pending status on 5xx, 429, and network throws", async () => {
+    for (const mode of ["500", "429", "throw"] as const) {
+      const { admin, updates } = makeFakeAdmin(null)
+      let sendCalls = 0
+      const seenKeys: string[] = []
+
+      const err = await dispatchAndRecordEmail(
+        admin,
+        {
+          to: "buyer@example.com",
+          subject: "Receipt",
+          react: React.createElement("div"),
+          kind: "payment_confirmation",
+          dedupeKey: "payment_confirmation:ord-1",
+          orderId: "ord-1",
+          force: true,
+          reservationToken: "res-tok-1",
+        },
+        {
+          id: "log-1",
+          status: "pending",
+          resend_count: 1,
+          last_attempt_at: "2026-12-05T11:59:00.000Z",
+        },
+        "lease-1",
+        {
+          sendEmail: (_payload, opts) => {
+            sendCalls += 1
+            seenKeys.push(opts.idempotencyKey)
+            if (mode === "throw") {
+              return Promise.reject(new Error("ECONNRESET"))
+            }
+            return Promise.resolve({
+              data: null,
+              error: {
+                name:
+                  mode === "429"
+                    ? "rate_limit_exceeded"
+                    : "internal_server_error",
+                message: `HTTP ${mode}`,
+                statusCode: Number(mode),
+              },
+            })
+          },
+          sleep: () => Promise.resolve(),
+        },
+      ).catch((e: unknown) => e)
+
+      expect(sendCalls).toBe(3)
+      expect(seenKeys).toEqual([
+        "payment_confirmation:ord-1:res-tok-1",
+        "payment_confirmation:ord-1:res-tok-1",
+        "payment_confirmation:ord-1:res-tok-1",
+      ])
+      expect(err).toBeInstanceOf(EmailSendUncertainError)
+      if (err instanceof EmailSendUncertainError) {
+        expect(err.code).toBe("send_uncertain")
+      }
+      expect(updates).toHaveLength(1)
+      expect(updates[0]).toMatchObject({ status: "pending" })
+      expect(updates[0]).not.toHaveProperty("send_lease_expires_at")
+      expect(updates[0]).not.toHaveProperty("lease_token")
+    }
+  })
+
+  test("dispatchAndRecordEmail surfaces both send and recordOutcome errors when both fail", async () => {
+    const { admin } = makeFakeAdmin(null, [], {
+      code: "40001",
+      message: "outcome db unavailable",
+    })
+
+    const originalConsoleError = console.error
+    console.error = () => {}
+    try {
+      const err = await dispatchAndRecordEmail(
+        admin,
+        {
+          to: "buyer@example.com",
+          subject: "Receipt",
+          react: React.createElement("div"),
+          kind: "payment_confirmation",
+          dedupeKey: "payment_confirmation:ord-1",
+          orderId: "ord-1",
+          force: false,
+        },
+        null,
+        "lease-1",
+        {
+          sendEmail: () =>
+            Promise.resolve({
+              data: null,
+              error: {
+                name: "validation_error",
+                message: "Bad recipient",
+                statusCode: 400,
+              },
+            }),
+          sleep: () => Promise.resolve(),
+        },
+      ).catch((e: unknown) => e)
+
+      expect(err).toBeInstanceOf(EmailSendUncertainError)
+      if (err instanceof EmailSendUncertainError) {
+        expect(err.code).toBe("record_outcome_failed")
+        expect(err.message).toContain("Bad recipient")
+        expect(err.message).toContain("outcome write also failed")
+      }
+    } finally {
+      console.error = originalConsoleError
+    }
+  })
+
+  test("claimPendingSlot and recordOutcome preserve sent status, provider_message_id, and sent_at on forced resend failure", async () => {
+    const existingSent = {
+      id: "log-1",
+      status: "sent",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
+    }
+    const { admin, updates } = makeFakeAdmin(existingSent)
+    const token = "2026-12-05T11:59:00.123456+00:00"
+
+    const claim = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: token,
+      leaseToken: "lease-1",
+    })
+
+    expect(claim.claimed).toBe(true)
+    expect(updates[0]).not.toHaveProperty("status")
+
+    await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      succeeded: false,
+      finishedAt: "2026-12-05T12:00:00.000Z",
+      messageId: null,
+      lastError: "Definitive bounce",
+      attemptsUsed: 1,
+      existing: existingSent,
+      force: true,
+      reservationToken: token,
+      leaseToken: "lease-1",
+    })
+
+    expect(updates[1]).not.toHaveProperty("status")
+    expect(updates[1]).not.toHaveProperty("provider_message_id")
+    expect(updates[1]).not.toHaveProperty("sent_at")
+    expect(updates[1]).toMatchObject({
+      attempts: 1,
+      last_error: "Definitive bounce",
+      send_lease_expires_at: null,
+      lease_token: null,
+    })
+  })
+
+  test("recordOutcome recovers on 2nd attempt, exhausts retries with 100/250ms backoff, and detects lease_lost mid-retry", async () => {
+    const originalWarn = console.warn
+    const originalError = console.error
+    console.warn = () => {}
+    console.error = () => {}
+    try {
+      // 2nd attempt recovery
+      const recoverDelays: number[] = []
+      const { admin: recoverAdmin, filters: recoverFilters } = makeFakeAdmin(
+        null,
+        [{ id: "log-1" }],
+        null,
+        [
+          { data: [], error: { code: "08006", message: "transient" } },
+          { data: [{ id: "log-1" }], error: null },
+        ],
+      )
+      await recordOutcome(recoverAdmin, {
+        dedupeKey: "payment_confirmation:ord-1",
+        succeeded: true,
+        finishedAt: "2026-12-05T12:00:00.000Z",
+        messageId: "msg-1",
+        lastError: null,
+        attemptsUsed: 1,
+        existing: null,
+        force: false,
+        reservationToken: "res-1",
+        leaseToken: "lease-1",
+        sleep: ms => {
+          recoverDelays.push(ms)
+          return Promise.resolve()
+        },
+      })
+      expect(recoverDelays).toEqual([100])
+      expect(recoverFilters).toEqual([
+        ["dedupe_key", "payment_confirmation:ord-1"],
+        ["resend_reserved_at", "res-1"],
+        ["lease_token", "lease-1"],
+        ["dedupe_key", "payment_confirmation:ord-1"],
+        ["resend_reserved_at", "res-1"],
+        ["lease_token", "lease-1"],
+      ])
+
+      // Retry exhaustion with [100, 250] backoff
+      const exhaustDelays: number[] = []
+      const { admin: exhaustAdmin } = makeFakeAdmin(null, [], {
+        code: "08006",
+        message: "still down",
+      })
+      const exhaustErr = await recordOutcome(exhaustAdmin, {
+        dedupeKey: "payment_confirmation:ord-1",
+        succeeded: true,
+        finishedAt: "2026-12-05T12:00:00.000Z",
+        messageId: "msg-1",
+        lastError: null,
+        attemptsUsed: 1,
+        existing: null,
+        force: false,
+        reservationToken: null,
+        leaseToken: "lease-1",
+        sleep: ms => {
+          exhaustDelays.push(ms)
+          return Promise.resolve()
+        },
+      }).catch((e: unknown) => e)
+      expect(exhaustDelays).toEqual([100, 250])
+      expect(exhaustErr).toBeInstanceOf(EmailSendUncertainError)
+      if (exhaustErr instanceof EmailSendUncertainError) {
+        expect(exhaustErr.code).toBe("record_outcome_failed")
+      }
+
+      // Lease lost mid-retry (error on 1st, 0 rows on 2nd)
+      const { admin: lostAdmin } = makeFakeAdmin(null, [], null, [
+        { data: [], error: { code: "08006", message: "transient" } },
+        { data: [], error: null },
+      ])
+      const lostErr = await recordOutcome(lostAdmin, {
+        dedupeKey: "payment_confirmation:ord-1",
+        succeeded: true,
+        finishedAt: "2026-12-05T12:00:00.000Z",
+        messageId: "msg-1",
+        lastError: null,
+        attemptsUsed: 1,
+        existing: null,
+        force: false,
+        reservationToken: null,
+        leaseToken: "lease-1",
+        sleep: () => Promise.resolve(),
+      }).catch((e: unknown) => e)
+      expect(lostErr).toBeInstanceOf(EmailSendUncertainError)
+      if (lostErr instanceof EmailSendUncertainError) {
+        expect(lostErr.code).toBe("lease_lost")
+      }
+    } finally {
+      console.warn = originalWarn
+      console.error = originalError
+    }
   })
 })
