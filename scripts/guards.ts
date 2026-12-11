@@ -189,59 +189,63 @@ function guardEffectBoundary(): Finding[] {
       plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
     })
 
-    traverse(ast, (call, ancestors) => {
-      if (
-        call.type !== "CallExpression" &&
-        call.type !== "OptionalCallExpression"
-      )
-        return
-      const member = call.callee
-      if (
-        member.type !== "MemberExpression" &&
-        member.type !== "OptionalMemberExpression"
-      )
-        return
-      if (member.computed || member.property.type !== "Identifier") return
-      const method = member.property.name
-      if (!QUERY_METHODS.has(method)) return
-      if (
-        method === "from" &&
-        member.object.type === "Identifier" &&
-        NON_SUPABASE_FROM.has(member.object.name)
-      )
-        return
-
-      const wrapped = ancestors.some(({ node, key, index }) => {
+    traverse(
+      // INTENTIONAL: @babel/parser bundles its own @babel/types copy whose File node differs structurally
+      ast as unknown as Parameters<typeof traverse>[0],
+      (call, ancestors) => {
         if (
-          node.type !== "CallExpression" ||
-          node.callee.type !== "Identifier" ||
-          key !== "arguments" ||
-          index === undefined
+          call.type !== "CallExpression" &&
+          call.type !== "OptionalCallExpression"
         )
-          return false
-        const name = node.callee.name
-        if (!EFFECT_WRAPPERS.has(name)) return false
-        const argument = node.arguments[index]
-        // queryEffect(table, builder) takes a query directly as argument two.
+          return
+        const member = call.callee
         if (
-          name === "queryEffect" &&
-          index === 1 &&
-          !isFunction(node.arguments[0])
+          member.type !== "MemberExpression" &&
+          member.type !== "OptionalMemberExpression"
         )
-          return true
-        return index === 0 && isFunction(argument)
-      })
-      if (wrapped) return
+          return
+        if (member.computed || member.property.type !== "Identifier") return
+        const method = member.property.name
+        if (!QUERY_METHODS.has(method)) return
+        if (
+          method === "from" &&
+          member.object.type === "Identifier" &&
+          NON_SUPABASE_FROM.has(member.object.name)
+        )
+          return
 
-      findings.push({
-        file,
-        line: member.property.loc?.start.line ?? 1,
-        message:
-          method === "rpc"
-            ? "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
-            : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
-      })
-    })
+        const wrapped = ancestors.some(({ node, key, index }) => {
+          if (
+            node.type !== "CallExpression" ||
+            node.callee.type !== "Identifier" ||
+            key !== "arguments" ||
+            index === undefined
+          )
+            return false
+          const name = node.callee.name
+          if (!EFFECT_WRAPPERS.has(name)) return false
+          const argument = node.arguments[index]
+          // queryEffect(table, builder) takes a query directly as argument two.
+          if (
+            name === "queryEffect" &&
+            index === 1 &&
+            !isFunction(node.arguments[0])
+          )
+            return true
+          return index === 0 && isFunction(argument)
+        })
+        if (wrapped) return
+
+        findings.push({
+          file,
+          line: member.property.loc?.start.line ?? 1,
+          message:
+            method === "rpc"
+              ? "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
+              : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
+        })
+      },
+    )
   }
   return findings
 }
