@@ -99,7 +99,7 @@ elpida-forward.
   never per-row hooks in a list. Effect stays out of the React render path.
 - **Staff writes = column-scoped `SECURITY DEFINER` RPC, not blanket UPDATE.**
   Pattern: `set_order_status(order_id, status)` re-checks `authorize`, validates
-  the target, writes only `status`; called via `rpcEffect`+`runSafe`, RHF holds
+  the target, writes only `status`; called via `rpcEffect` + `Effect.runPromiseExit`, RHF holds
   form state, `useInvalidate` refreshes.
 - **Snapshot-read views (IMPORTANT).** Admin order views are `security_invoker`,
   so joins run under the staff caller's RLS. Resolve **critical display columns

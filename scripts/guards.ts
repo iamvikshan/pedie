@@ -190,8 +190,8 @@ function guardEffectBoundary(): Finding[] {
     })
 
     traverse(
-      // INTENTIONAL: @babel/parser bundles its own @babel/types copy whose File node differs structurally
-      ast as unknown as Parameters<typeof traverse>[0],
+      // @babel/parser bundles its own @babel/types copy whose File node differs structurally from @babel/types Node
+      ast as Parameters<typeof traverse>[0],
       (call, ancestors) => {
         if (
           call.type !== "CallExpression" &&
@@ -241,8 +241,8 @@ function guardEffectBoundary(): Finding[] {
           line: member.property.loc?.start.line ?? 1,
           message:
             method === "rpc"
-              ? "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
-              : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
+              ? "Raw .rpc() outside Effect: wrap the call in rpcEffect or validatedRpcEffect from @lib/effect (and run at HTTP boundaries via runEffectOrThrow from @server/effectHttp), so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
+              : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect (and run at HTTP boundaries via runEffectOrThrow from @server/effectHttp), so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
         })
       },
     )

@@ -841,6 +841,7 @@ export type Database = {
           raw_payload: Json | null
           receipt_number: string | null
           refund_required_at: string | null
+          seq: number
           status: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at: string
         }
@@ -857,6 +858,7 @@ export type Database = {
           raw_payload?: Json | null
           receipt_number?: string | null
           refund_required_at?: string | null
+          seq?: never
           status?: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at?: string
         }
@@ -872,6 +874,7 @@ export type Database = {
           raw_payload?: Json | null
           receipt_number?: string | null
           refund_required_at?: string | null
+          seq?: never
           status?: Database["public"]["Enums"]["payment_attempt_status"]
           updated_at?: string
         }
@@ -2168,10 +2171,6 @@ export type Database = {
       asset_url: { Args: { p_key: string }; Returns: string }
       asset_urls: { Args: { p_keys: string[] }; Returns: string[] }
       authorize: { Args: { p_permission: string }; Returns: boolean }
-      cancel_payment_due_order: {
-        Args: { p_order_id: string; p_session_id?: string }
-        Returns: boolean
-      }
       checkout_bag: {
         Args: { p_order_id: string; p_session_id?: string }
         Returns: string

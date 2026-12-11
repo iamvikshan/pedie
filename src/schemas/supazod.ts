@@ -955,6 +955,7 @@ export const publicPaymentAttemptsRowSchema = z.object({
   raw_payload: jsonSchema.nullable(),
   receipt_number: z.string().nullable(),
   refund_required_at: z.string().nullable(),
+  seq: pgNumber(),
   status: publicPaymentAttemptStatusSchema,
   updated_at: z.string(),
 });
@@ -971,6 +972,7 @@ export const publicPaymentAttemptsInsertSchema = z.object({
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
   refund_required_at: z.string().optional().nullable(),
+  seq: z.never().optional(),
   status: publicPaymentAttemptStatusSchema.optional(),
   updated_at: z.string().optional(),
 });
@@ -987,6 +989,7 @@ export const publicPaymentAttemptsUpdateSchema = z.object({
   raw_payload: jsonSchema.optional().nullable(),
   receipt_number: z.string().optional().nullable(),
   refund_required_at: z.string().optional().nullable(),
+  seq: z.never().optional(),
   status: publicPaymentAttemptStatusSchema.optional(),
   updated_at: z.string().optional(),
 });
@@ -2255,13 +2258,6 @@ export const publicAuthorizeArgsSchema = z.object({
 
 export const publicAuthorizeReturnsSchema = z.boolean();
 
-export const publicCancelPaymentDueOrderArgsSchema = z.object({
-  p_order_id: z.uuid(),
-  p_session_id: z.string().optional(),
-});
-
-export const publicCancelPaymentDueOrderReturnsSchema = z.boolean();
-
 export const publicCheckoutBagArgsSchema = z.object({
   p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
@@ -3069,12 +3065,6 @@ export type PublicAssetUrlsReturns = z.infer<
 export type PublicAuthorizeArgs = z.infer<typeof publicAuthorizeArgsSchema>;
 export type PublicAuthorizeReturns = z.infer<
   typeof publicAuthorizeReturnsSchema
->;
-export type PublicCancelPaymentDueOrderArgs = z.infer<
-  typeof publicCancelPaymentDueOrderArgsSchema
->;
-export type PublicCancelPaymentDueOrderReturns = z.infer<
-  typeof publicCancelPaymentDueOrderReturnsSchema
 >;
 export type PublicCheckoutBagArgs = z.infer<typeof publicCheckoutBagArgsSchema>;
 export type PublicCheckoutBagReturns = z.infer<

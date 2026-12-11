@@ -16,7 +16,7 @@ describe("payment hardening migration", () => {
     expect(migration).toContain(
       "po.status IN ('pending'::public.outbox_status, 'processing'::public.outbox_status)",
     )
-    expect(migration).toContain("next_attempt_at = v_now + v_lease")
+    expect(migration).toContain("next_attempt_at = clock_timestamp() + v_lease")
   })
 
   test("reserve_receipt_resend locks notification_log and enforces cooldown and max resends", () => {
@@ -181,6 +181,25 @@ describe("payment hardening migration", () => {
     expect(migration).toContain("RETURN QUERY SELECT false, NULL::uuid;")
     expect(migration).not.toContain(
       "COALESCE(p_receipt_number, p_checkout_request_id)",
+    )
+  })
+
+  test("batch 3A: payment_attempts seq ordering and clock_timestamp after FOR UPDATE", () => {
+    expect(migration).toContain(
+      '"seq" bigint GENERATED ALWAYS AS IDENTITY NOT NULL',
+    )
+    expect(migration).toContain(
+      'ON "public"."payment_attempts" ("order_id", "created_at" DESC, "seq" DESC);',
+    )
+    expect(migration).toContain(
+      '"created_at" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL',
+    )
+    const claimStart = migration.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."claim_notification_send"',
+    )
+    const claimBody = migration.slice(claimStart, claimStart + 1200)
+    expect(claimBody.indexOf("FOR UPDATE;")).toBeLessThan(
+      claimBody.indexOf("v_now := clock_timestamp();"),
     )
   })
 })

@@ -209,3 +209,72 @@ Paid down directly within this branch's scope (from
 - `bun run check` (`bun lint && bun types && bun guards`)
 - `bun test` (all unit, route, and service tests)
 - `bun run build` (Next.js production build validation)
+
+### Chunk 5: Post-Review Hardening Batches (PR #455 Follow-Ups)
+
+- **Batch 3A — Build/Vercel Fix, Repo Guards, Governing Docs & SQL/Types:**
+  - `src/lib/admin/refine/dataProvider.ts`: boundary cast to
+    `Parameters<typeof supabaseDataProvider>[0]` (without `as unknown`) +
+    `// INTENTIONAL:` note so both local `tsc@7.2` and Vercel `next build` pass.
+  - `scripts/guards.ts` (`CuDun`) + governing docs (`AGENTS.md`,
+    `.oxlintrc.jsonc`, `.agents/skills/*/SKILL.md`, `scripts/guards.test.ts`):
+    replace `as unknown as` with `@ts-expect-error TS2379` on `ast`, replace
+    retired `runSafe` with `@lib/effect` (`rpcEffect`, `validatedRpcEffect`,
+    `queryEffect`) + `runEffectOrThrow` / `Effect.runPromiseExit`.
+  - `supabase/migrations/20261204171652_payment_hardening.sql`:
+    - `BHaFK`: add `seq bigint GENERATED ALWAYS AS IDENTITY` on
+      `payment_attempts` + composite index
+      `(order_id, created_at DESC, seq DESC)` and set
+      `created_at = clock_timestamp()` explicitly in `init_payment_attempt`.
+    - `CuDvp`: lock `notification_log` row (`FOR UPDATE`) before reading
+      `clock_timestamp()` in `claim_notification_send`; compute
+      `next_attempt_at` from `clock_timestamp()` after row locking in
+      `claim_payment_outbox`.
+  - `CuDvv`: drop leftover `cancel_payment_due_order` from `eph` DB and
+    regenerate `types/supabase.ts` + `src/schemas/supazod.ts` via
+    `bun db types`.
+
+- **Batch 3B — Email Outbox, Resend & Notifications:**
+  - `src/server/services/notifications.ts`: derive `StartOutboxAttemptResult` /
+    `ResendReservation` from `@schemas/supazod` (`CuDvQ`), handle 0-row fenced
+    matches vs DB errors in `markRetryOrFailed` (`CuDvV`), and handle
+    `start_payment_outbox_attempt` per-row failures without aborting the batch
+    (`CuDvX`).
+  - `src/lib/email/send.ts`: check `remainingMs` before provider retry
+    (`CuDuw`), preserve `send_lease_expires_at` + `lease_token` on
+    `send_timeout` and enforce `reservationToken` (`CuDu7`, `BL5wr`), preserve
+    `status='sent'`, `provider_message_id`, and `sent_at` on forced-resend
+    failure (`CuDu1`), and classify Resend SDK errors so only definitive
+    rejections release the slot (`CuDux`, `BL5wr`).
+  - Tests: `send.test.ts` (`CuDus`, `BL5wr`), `notifications.test.ts` (`CLDkB`
+    real drain-to-sender live-lease test), `ops.test.ts` (`CuDvA`).
+
+- **Batch 3C — Payment Services, Routes & Callback Hardening:**
+  - `src/server/routes/payments.ts` (`CuDvE`): finite integer `ResultCode`,
+    non-negative safe integer `Amount` (quarantining invalid amounts on
+    `ResultCode === 0`).
+  - `src/server/services/payments.ts`: swap `PM002`/`PM003` (`CuDvf`), return
+    `500` `PAYMENT_RECONCILIATION_REQUIRED` + idempotent binding retry when all
+    3 `completePaymentAttempt` writes fail (`CuDvh`), and validate Daraja
+    config/URL/callback ingress prerequisites before STK push (`CuDvm`).
+  - Tests: `payments.test.ts` (`BL5xZ`, `CuDvc`, `CuDvf`, `CuDvh`) and
+    `webhooks.test.ts` (`CuDvN`).
+
+- **Batch 3D — Checkout Data Layer, UI, Scripts & Runbooks:**
+  - `src/lib/data/orders.ts`: 3-way `latestAttempt` / `paymentSummaryStatus`
+    (`available` | `not_found` | `unavailable`) (`BHaEz`, `Brk61`), filter
+    active attempts before `ORDER BY created_at DESC, seq DESC` (`Brk6n`), and
+    `paid_refund_required` `ActiveOrderTotals` fallback (`Brk6w`).
+  - `src/app/(checkout)/checkout/page.tsx` & `refund-required/page.tsx`:
+    ownership check before empty-items redirect, redirect `paid_refund_required`
+    to `/checkout/refund-required` with helpful customer order/reference details
+    and dynamic `refund-support@<SITE_URL host>` email (`BL5xi`), and gate
+    `PaymentRecovery` on
+    `expiresAt !== null || gateway_tx_id || status === "failed"` (`BL5wK`).
+  - `payment-recovery.tsx` (`Brk6j`) & `mpesa-payment.tsx` (`Brk7k`, `CuDuq`,
+    `CuDvh`): key `PaymentRecovery` by `order.id`, gate success on
+    `settlement_status === "settled"`, uncertain timeout message, handle
+    `PAYMENT_RECONCILIATION_REQUIRED`, scope attempt-level `refund_required` to
+    refresh server state without locking attempt B.
+  - `scripts/mock-mpesa-callback.ts` (`BL5xJ`, `Brk6c`) &
+    `openwiki/operations/runbooks.md` (`Brk6P`, `CuDuf`).

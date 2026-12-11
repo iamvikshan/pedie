@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS "public"."payment_attempts" (
     "amount" numeric(12,2) NOT NULL CHECK ("amount" >= 0),
     "currency" "text" NOT NULL,
     "raw_payload" "jsonb" CHECK ("raw_payload" IS NULL OR "jsonb_typeof"("raw_payload") = 'object'),
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "seq" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "clock_timestamp"() NOT NULL,
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL
 );
 
@@ -43,7 +44,7 @@ CREATE UNIQUE INDEX "idx_payment_attempts_one_open_per_order"
     WHERE ("status" IN ('initiated'::"public"."payment_attempt_status", 'pending_gateway'::"public"."payment_attempt_status"));
 
 CREATE INDEX "idx_payment_attempts_order_created"
-    ON "public"."payment_attempts" ("order_id", "created_at" DESC);
+    ON "public"."payment_attempts" ("order_id", "created_at" DESC, "seq" DESC);
 
 CREATE OR REPLACE FUNCTION "public"."set_payment_attempts_updated_at"() RETURNS "trigger"
     LANGUAGE "plpgsql"
@@ -539,6 +540,7 @@ BEGIN
         status,
         amount,
         currency,
+        created_at,
         updated_at
     ) VALUES (
         p_order_id,
@@ -546,6 +548,7 @@ BEGIN
         'initiated'::public.payment_attempt_status,
         p_amount,
         p_currency,
+        clock_timestamp(),
         clock_timestamp()
     )
     RETURNING id INTO v_attempt_id;
@@ -1229,7 +1232,7 @@ BEGIN
     )
     UPDATE public.payment_outbox po
     SET status = 'processing'::public.outbox_status,
-        next_attempt_at = v_now + v_lease
+        next_attempt_at = clock_timestamp() + v_lease
     FROM due
     WHERE po.id = due.id
     RETURNING po.*;
@@ -1542,7 +1545,7 @@ CREATE OR REPLACE FUNCTION "public"."claim_notification_send"(
     SET "search_path" TO ''
     AS $$
 DECLARE
-    v_now CONSTANT timestamptz := clock_timestamp();
+    v_now timestamptz;
     v_lease_token uuid := gen_random_uuid();
 BEGIN
     INSERT INTO public.notification_log (
@@ -1563,6 +1566,13 @@ BEGIN
         NULL
     )
     ON CONFLICT (dedupe_key) DO NOTHING;
+
+    PERFORM 1
+    FROM public.notification_log
+    WHERE dedupe_key = p_dedupe_key
+    FOR UPDATE;
+
+    v_now := clock_timestamp();
 
     UPDATE public.notification_log
     SET status = 'pending'::public.notification_status,

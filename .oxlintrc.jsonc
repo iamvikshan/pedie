@@ -68,7 +68,7 @@
           },
           {
             "name": "effect",
-            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/runSafe from @lib/effect, never from effect. See AGENTS.md.",
+            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/validatedRpcEffect from @lib/effect, never from effect. See AGENTS.md.",
           },
           {
             "name": "lucide-react",

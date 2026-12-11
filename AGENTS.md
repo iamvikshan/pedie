@@ -189,12 +189,12 @@ src/schemas/supazod.ts     ← Zod schemas for runtime validation (auto-generate
 src/lib/effect.ts          ← Effect primitives, tagged errors, supabase helpers
 ```
 
-| Need                                                         | Import from                                      | Forbidden source        |
-| ------------------------------------------------------------ | ------------------------------------------------ | ----------------------- |
-| RPC arguments and return types                               | `types/supabase`                                 | `@supabase/supabase-js` |
-| Zod schemas for parsing/validating                           | `@schemas/supazod`                               | `zod`                   |
-| Effect, tagged errors, `queryEffect`, `rpcEffect`, `runSafe` | `@lib/effect`                                    | `effect`                |
-| Supabase client instance                                     | `@lib/supabase/server` or `@lib/supabase/client` | `@supabase/supabase-js` |
+| Need                                                                    | Import from                                      | Forbidden source        |
+| ----------------------------------------------------------------------- | ------------------------------------------------ | ----------------------- |
+| RPC arguments and return types                                          | `types/supabase`                                 | `@supabase/supabase-js` |
+| Zod schemas for parsing/validating                                      | `@schemas/supazod`                               | `zod`                   |
+| Effect, tagged errors, `queryEffect`, `rpcEffect`, `validatedRpcEffect` | `@lib/effect`                                    | `effect`                |
+| Supabase client instance                                                | `@lib/supabase/server` or `@lib/supabase/client` | `@supabase/supabase-js` |
 
 `import type { Database } from 'types/supabase'` is the canonical source for RPC
 types. The single authorized static client factory is `@lib/supabase/client.ts`.
@@ -320,21 +320,23 @@ export function getProduct(slug: string) {
 }
 ```
 
-**Server action pattern (bridge to plain results):**
+**HTTP / Server boundary pattern (bridge Effect to plain results):**
 
 ```typescript
-import { rpcEffect, runSafe } from "@/lib/effect"
+import { Effect, Exit, Cause, rpcEffect } from "@lib/effect"
 
 export async function addOrderItem(orderId: string, offerId: string) {
-  const result = await runSafe(
+  const exit = await Effect.runPromiseExit(
     rpcEffect(supabase, "add_to_draft_order", {/* args */}),
   )
-  if (!result.ok) {
-    return { success: false, error: result.error.message }
+  if (Exit.isFailure(exit)) {
+    return { success: false, error: Cause.pretty(exit.cause) }
   }
-  return { success: true, data: result.data }
+  return { success: true, data: exit.value }
 }
 ```
+
+(In Hono API routes, use `runEffectOrThrow` from `@server/effectHttp`.)
 
 **Conversion rule:** Files are converted as touched. Untouched files retain
 existing patterns. No bulk rewrites.
@@ -464,9 +466,9 @@ existing patterns. No bulk rewrites.
 - **JSON `any`/ `unknown` Abuse:** Treating known-structure data as `jsonb` to
   avoid proper typing is forbidden. Only `offers.metadata`,
   `payment_attempts.raw_payload`, `payment_outbox.payload`, and
-  `unmatched_mpesa_callbacks.raw_payload` (plus `collections.promo` as an interim
-  declared exception until migrated to typed SQL columns) are authorized JSONB
-  columns. All other JSONB is corrected at the SQL level.
+  `unmatched_mpesa_callbacks.raw_payload` (plus `collections.promo` as an
+  interim declared exception until migrated to typed SQL columns) are authorized
+  JSONB columns. All other JSONB is corrected at the SQL level.
 - **`src/components/ui/` is reserved for primitives.** It is the **only** place
   allowed to build chrome from scratch — raw elements, tinted status surfaces,
   pills, pulse placeholders. That reservation is what makes the rule below
