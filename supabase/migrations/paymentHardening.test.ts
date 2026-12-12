@@ -202,4 +202,12 @@ describe("payment hardening migration", () => {
       claimBody.indexOf("v_now := clock_timestamp();"),
     )
   })
+
+  test("DMvrs & C8uIB: M-Pesa backfill dedupes checkout_request_id and reserve_receipt_resend blocks uncertain sent resends", () => {
+    expect(migration).toContain("unique_mpesa_candidates AS")
+    expect(migration).toContain("safe_mpesa_tx_id")
+    expect(migration).toContain(
+      "v_status = 'sent'::public.notification_status AND v_last_error IS NOT NULL AND v_resend_reserved_at IS NOT NULL",
+    )
+  })
 })

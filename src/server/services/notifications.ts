@@ -11,8 +11,13 @@ import {
   UnauthorizedError,
   validatedRpcEffect,
 } from "@lib/effect"
+import { SITE_DOMAIN } from "@/config"
+import { isEmailConfigured } from "@lib/email/client"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
-import { EmailSendUncertainError } from "@lib/email/send"
+import {
+  EmailSendUncertainError,
+  sendLatePaymentRefundAlert,
+} from "@lib/email/send"
 import { createAdminClient } from "@lib/supabase/admin"
 import {
   publicClaimPaymentOutboxReturnsSchema,
@@ -48,6 +53,7 @@ export type DrainOutboxDeps = {
   ) => Promise<StartOutboxAttemptResult>
   fetchOrder?: (orderId: string) => Promise<OutboxOrderSummary | null>
   sendConfirmation?: typeof sendOrderPaymentConfirmation
+  sendLatePaymentAlert?: (row: PublicPaymentOutboxRow) => Promise<void>
   markSent?: (
     id: string,
     claimAttempts: number,
@@ -520,9 +526,44 @@ function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
   }
 }
 
+async function defaultSendLatePaymentAlert(
+  row: PublicPaymentOutboxRow,
+): Promise<void> {
+  if (!isEmailConfigured()) {
+    console.warn(
+      "[SECURITY][OUTBOX] Email not configured; late payment alert logged only",
+      {
+        outboxId: row.id,
+        orderId: row.order_id,
+        attemptId: row.attempt_id,
+      },
+    )
+    return
+  }
+
+  const gatewayTxId =
+    row.payload &&
+    typeof row.payload === "object" &&
+    !Array.isArray(row.payload) &&
+    typeof row.payload.gateway_tx_id === "string"
+      ? row.payload.gateway_tx_id
+      : "unknown"
+  await sendLatePaymentRefundAlert({
+    to: `refund-support@${SITE_DOMAIN}`,
+    orderId: row.order_id,
+    attemptId: row.attempt_id,
+    gatewayTxId,
+  })
+}
+
 async function dispatchOutboxEvent(
   row: PublicPaymentOutboxRow,
-  deps: Required<Pick<DrainOutboxDeps, "fetchOrder" | "sendConfirmation">>,
+  deps: Required<
+    Pick<
+      DrainOutboxDeps,
+      "fetchOrder" | "sendConfirmation" | "sendLatePaymentAlert"
+    >
+  >,
 ): Promise<void> {
   if (row.event_type === "payment_receipt") {
     const order = await deps.fetchOrder(row.order_id)
@@ -547,6 +588,7 @@ async function dispatchOutboxEvent(
           : null,
       eventType: row.event_type,
     })
+    await deps.sendLatePaymentAlert(row)
     return
   }
 
@@ -561,6 +603,7 @@ async function processOutboxRow(
       | "startAttempt"
       | "fetchOrder"
       | "sendConfirmation"
+      | "sendLatePaymentAlert"
       | "markSent"
       | "markRetryOrFailed"
     >
@@ -691,6 +734,8 @@ export function drainPaymentOutboxEffect(
     startAttempt: deps.startAttempt ?? startOutboxAttempt,
     fetchOrder: deps.fetchOrder ?? fetchOutboxOrder,
     sendConfirmation: deps.sendConfirmation ?? sendOrderPaymentConfirmation,
+    sendLatePaymentAlert:
+      deps.sendLatePaymentAlert ?? defaultSendLatePaymentAlert,
     markSent: deps.markSent ?? markOutboxSent,
     markRetryOrFailed: deps.markRetryOrFailed ?? markOutboxRetryOrFailed,
   }

@@ -210,6 +210,41 @@ describe("notifications service", () => {
       expect(released).toEqual([])
     }
   })
+
+  test("CuDux: releases resend slot when record_outcome_failed carries definitiveRejection=true", async () => {
+    const released: string[] = []
+    const err = await Effect.runPromise(
+      Effect.flip(
+        resendPaymentReceiptEffect(ORDER_ID, {
+          resolveCaller: () =>
+            Promise.resolve({ userId: "user-1", sessionId: null }),
+          fetchOrderForReceipt: id =>
+            Effect.succeed(makeOrderForReceipt(id, "processing")),
+          reserveResendSlot: () =>
+            Effect.succeed({
+              reservationToken: "2026-12-05T08:00:00.000Z",
+              leaseToken: "lease-token-1",
+            }),
+          releaseResendSlot: (id, token) => {
+            released.push(`${id}:${token}`)
+            return Promise.resolve()
+          },
+          sendConfirmation: () =>
+            Promise.reject(
+              new EmailSendUncertainError(
+                "record_outcome_failed",
+                "Definitive 422; outcome write also failed",
+                1,
+                { definitiveRejection: true },
+              ),
+            ),
+        }),
+      ),
+    )
+
+    expect(err._tag).toBe("GatewayError")
+    expect(released).toEqual([`${ORDER_ID}:2026-12-05T08:00:00.000Z`])
+  })
 })
 
 describe("drainPaymentOutboxEffect", () => {
@@ -311,8 +346,9 @@ describe("drainPaymentOutboxEffect", () => {
     expect(marked).toBe(false)
   })
 
-  test("marks late_payment_refund_required as sent without sending customer receipt", async () => {
+  test("marks late_payment_refund_required as sent after delivering staff alert without sending customer receipt", async () => {
     const sentIds: string[] = []
+    const alertedIds: string[] = []
     let emailCalled = false
 
     const res = await Effect.runPromise(
@@ -331,6 +367,10 @@ describe("drainPaymentOutboxEffect", () => {
           emailCalled = true
           return Promise.resolve()
         },
+        sendLatePaymentAlert: row => {
+          alertedIds.push(row.id)
+          return Promise.resolve()
+        },
         markSent: id => {
           sentIds.push(id)
           return Promise.resolve(true)
@@ -340,7 +380,31 @@ describe("drainPaymentOutboxEffect", () => {
 
     expect(res).toEqual({ claimed: 1, sent: 1, failed: 0 })
     expect(emailCalled).toBe(false)
+    expect(alertedIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
     expect(sentIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
+
+    const retriedIds: string[] = []
+    const retryRes = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([
+            makeOutboxRow({ event_type: "late_payment_refund_required" }),
+          ]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
+        sendLatePaymentAlert: () => Promise.reject(new Error("Alert failed")),
+        markRetryOrFailed: id => {
+          retriedIds.push(id)
+          return Promise.resolve()
+        },
+      }),
+    )
+    expect(retryRes).toEqual({ claimed: 1, sent: 0, failed: 1 })
+    expect(retriedIds).toEqual(["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"])
   })
 
   test("schedules exponential backoff retry on transient failure and marks failed at max attempts", async () => {

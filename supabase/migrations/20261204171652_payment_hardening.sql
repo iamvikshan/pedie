@@ -302,6 +302,35 @@ unique_paypal_candidates AS (
         END AS safe_paypal_tx_id
     FROM paypal_candidates pc
 ),
+mpesa_candidates AS (
+    SELECT
+        o.id AS order_id,
+        CASE
+            WHEN o.payment_method = 'mpesa'
+             AND jsonb_typeof(o.payment_metadata) = 'object'
+             AND o.payment_metadata->>'checkout_request_id' IS NOT NULL
+                THEN o.payment_metadata->>'checkout_request_id'
+        END AS candidate_tx_id
+    FROM public.orders o
+    WHERE o.payment_method IS NOT NULL
+),
+unique_mpesa_candidates AS (
+    SELECT
+        mc.order_id,
+        CASE
+            WHEN mc.candidate_tx_id IS NOT NULL
+             AND count(*) OVER (PARTITION BY mc.candidate_tx_id) = 1
+             AND NOT EXISTS (
+                 SELECT 1
+                 FROM public.orders o2
+                 WHERE o2.payment_method = 'mpesa'
+                   AND o2.gateway_transaction_id = mc.candidate_tx_id
+                   AND o2.id <> mc.order_id
+             )
+            THEN mc.candidate_tx_id
+        END AS safe_mpesa_tx_id
+    FROM mpesa_candidates mc
+),
 migrated AS (
     INSERT INTO public.payment_attempts
         (order_id, method, status, gateway_tx_id, receipt_number, amount, currency, raw_payload, created_at)
@@ -313,8 +342,8 @@ migrated AS (
                 ELSE 'expired' END::public.payment_attempt_status,
            COALESCE(
                CASE
-                   WHEN o.payment_method = 'mpesa' AND jsonb_typeof(o.payment_metadata) = 'object'
-                       THEN o.payment_metadata->>'checkout_request_id'
+                   WHEN o.payment_method = 'mpesa'
+                       THEN umc.safe_mpesa_tx_id
                    WHEN o.payment_method = 'paypal'
                        THEN upc.safe_paypal_tx_id
                END,
@@ -342,6 +371,7 @@ migrated AS (
            o.updated_at
     FROM public.orders o
     LEFT JOIN unique_paypal_candidates upc ON upc.order_id = o.id
+    LEFT JOIN unique_mpesa_candidates umc ON umc.order_id = o.id
     WHERE o.payment_method IS NOT NULL
     RETURNING id, order_id, status
 )
@@ -1444,8 +1474,8 @@ BEGIN
         RETURN;
     END IF;
 
-    IF v_status = 'pending'::public.notification_status
-       AND v_last_error IS NOT NULL THEN
+    IF (v_status = 'pending'::public.notification_status AND v_last_error IS NOT NULL)
+       OR (v_status = 'sent'::public.notification_status AND v_last_error IS NOT NULL AND v_resend_reserved_at IS NOT NULL) THEN
         RETURN QUERY SELECT false, NULL::integer, 'uncertain_pending'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;

@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(61);
+SELECT plan(66);
 
 INSERT INTO brands (id, name, slug)
 VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
@@ -405,6 +405,49 @@ FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@exampl
 SELECT is(resend_count, 1, 'uncertain_pending block does not increment resend_count')
 FROM notification_log
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+
+-- C8uIB: sent row with uncertain forced-resend last_error and resend_reserved_at is blocked after lease expiry
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000015', 'sent-uncertain', 'processing', now(), now() + interval '1 hour', 100);
+INSERT INTO notification_log (dedupe_key, kind, order_id, recipient, status, resend_count, last_error, resend_reserved_at, send_lease_expires_at, lease_token)
+VALUES (
+    'payment_confirmation:00000000-0000-4000-8000-000000000015',
+    'payment_confirmation',
+    '00000000-0000-4000-8000-000000000015',
+    'test@example.org',
+    'sent',
+    1,
+    'Email provider request timed out',
+    clock_timestamp() - interval '5 minutes',
+    clock_timestamp() - interval '3 minutes',
+    gen_random_uuid()
+);
+SELECT is(reason, 'uncertain_pending', 'reserve_receipt_resend blocks sent row with uncertain forced-resend state')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000015', 'test@example.org', 0, 3);
+
+-- BL5wr interleaving: two consecutive manual reserves allow only first and increment resend_count once
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000016', 'concurrent-resend', 'processing', now(), now() + interval '1 hour', 100);
+CREATE TEMP TABLE first_manual_res AS
+SELECT allowed, reason, lease_token FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000016', 'test@example.org', 0, 3);
+SELECT is(allowed, true, 'first manual reserve succeeds') FROM first_manual_res;
+SELECT is(reason, 'in_progress', 'second manual reserve while lease active returns in_progress')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000016', 'test@example.org', 0, 3);
+SELECT is(resend_count, 1, 'second blocked reserve does not increment resend_count')
+FROM notification_log
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000016';
+
+-- BL5wr interleaving: stale lease_token fenced update leaves newer owner untouched
+UPDATE notification_log
+SET status = 'failed', lease_token = NULL
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000016'
+  AND lease_token = gen_random_uuid();
+SELECT ok(
+    (SELECT status = 'pending' AND lease_token = f.lease_token
+     FROM notification_log nl, first_manual_res f
+     WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000016'),
+    'stale lease_token update leaves active owner row untouched'
+);
 
 SELECT * FROM finish();
 ROLLBACK;

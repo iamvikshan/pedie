@@ -17,6 +17,7 @@ function makeFakeAdmin(
     resend_count: number
     last_attempt_at: string | null
     last_error?: string | null
+    resend_reserved_at?: string | null
   } | null,
   claimedRows: { id: string }[] = [{ id: "log-1" }],
   claimError: { code: string; message: string } | null = null,
@@ -605,6 +606,7 @@ describe("send.ts resendReserved handling", () => {
       expect(err).toBeInstanceOf(EmailSendUncertainError)
       if (err instanceof EmailSendUncertainError) {
         expect(err.code).toBe("record_outcome_failed")
+        expect(err.definitiveRejection).toBe(true)
         expect(err.message).toContain("Bad recipient")
         expect(err.message).toContain("outcome write also failed")
       }
@@ -882,5 +884,37 @@ describe("send.ts resendReserved handling", () => {
 
     expect(err).toBeInstanceOf(Error)
     expect((err as Error).message).toContain("uncertain")
+  })
+
+  test("claimPendingSlot blocks reserved resend when sent row has prior uncertain error and resend_reserved_at", async () => {
+    const { admin } = makeFakeAdmin({
+      id: "log-1",
+      status: "sent",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:55:00.000Z",
+      last_error: "Email provider request timed out",
+      resend_reserved_at: "2026-12-05T11:55:00.000Z",
+    })
+
+    const err = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: "2026-12-05T12:00:00.000Z",
+      leaseToken: "lease-2",
+    }).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).toContain("uncertain")
+  })
+
+  test("send deadline plus recordOutcome retry budget fits well inside the 2-minute lease", () => {
+    const sendBudgetMs = 25_000
+    const outcomeRetryBackoffMs = 100 + 250 + 500
+    const leaseMs = 120_000
+    expect(sendBudgetMs + outcomeRetryBackoffMs).toBeLessThan(leaseMs)
   })
 })

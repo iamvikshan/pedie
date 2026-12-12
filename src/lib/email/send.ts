@@ -25,6 +25,7 @@ type NotificationLogRow = {
   resend_count: number
   last_attempt_at: string | null
   last_error?: string | null
+  resend_reserved_at?: string | null
 } | null
 
 type NotificationLogUpdateLeaf = PromiseLike<{ error: unknown }> & {
@@ -59,7 +60,8 @@ export type NotificationLogAdminClient = {
     select: (
       columns:
         | "id, status, resend_count, last_attempt_at"
-        | "id, status, resend_count, last_attempt_at, last_error",
+        | "id, status, resend_count, last_attempt_at, last_error"
+        | "id, status, resend_count, last_attempt_at, last_error, resend_reserved_at",
     ) => {
       eq: (
         column: "dedupe_key",
@@ -622,7 +624,9 @@ function readNotificationLogRow(
       admin
         ? admin
             .from("notification_log")
-            .select("id, status, resend_count, last_attempt_at, last_error")
+            .select(
+              "id, status, resend_count, last_attempt_at, last_error, resend_reserved_at",
+            )
             .eq("dedupe_key", dedupeKey)
             .maybeSingle()
         : createAdminClient()
@@ -632,6 +636,14 @@ function readNotificationLogRow(
             .maybeSingle(),
     ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
   )
+}
+
+function isUncertainResendBlocked(existing: NotificationLogRow): boolean {
+  const hasUncertainError =
+    typeof existing?.last_error === "string" && existing.last_error.length > 0
+  if (!hasUncertainError) return false
+  if (existing.status === "pending") return true
+  return existing.status === "sent" && Boolean(existing.resend_reserved_at)
 }
 
 async function claimReservedResendSlot(
@@ -648,11 +660,7 @@ async function claimReservedResendSlot(
   claimed: boolean
   leaseToken: string | null
 }> {
-  if (
-    existing?.status === "pending" &&
-    typeof existing.last_error === "string" &&
-    existing.last_error.length > 0
-  ) {
+  if (isUncertainResendBlocked(existing)) {
     throw new ConflictError({
       message:
         "Previous receipt delivery status is uncertain; cannot resend until reconciled.",
@@ -1142,5 +1150,25 @@ export async function sendRefundConfirmation(
     kind: "refund_confirmation",
     dedupeKey: `refund_confirmation:${data.orderId}`,
     orderId: data.orderId,
+  })
+}
+
+export async function sendLatePaymentRefundAlert(args: {
+  to: string
+  orderId: string
+  attemptId: string | null
+  gatewayTxId: string
+}): Promise<void> {
+  await sendProjectEmail({
+    to: args.to,
+    subject: `Late payment refund required: order ${args.orderId}`,
+    react: React.createElement(
+      "div",
+      null,
+      `Late payment quarantined for refund. Order: ${args.orderId}, Attempt: ${args.attemptId ?? "unknown"}, Gateway Ref: ${args.gatewayTxId}.`,
+    ),
+    kind: "refund_confirmation",
+    dedupeKey: `late_payment_refund_alert:${args.attemptId ?? args.orderId}`,
+    orderId: args.orderId,
   })
 }

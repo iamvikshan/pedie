@@ -164,6 +164,27 @@ collected amount was recorded.
 > charges via a `service_role` admin query or read-only Supabase Dashboard
 > inspection.
 
+### Reconciling `uncertain_pending` Receipt Resends
+
+If a receipt send times out or fails to persist its outcome,
+`reserve_receipt_resend` blocks further manual resends with
+`reason = 'uncertain_pending'` so the customer is not emailed twice with a new
+idempotency key.
+
+1. Check the Resend dashboard for the order's `dedupe_key`
+   (`payment_confirmation:<order_id>`) and its latest idempotency key
+   (`<dedupe_key>:<token>`).
+2. Via a `service_role` admin action or read-only inspection + controlled admin
+   update:
+   - If Resend **delivered** the email, set `status = 'sent'`,
+     `provider_message_id = '<id>'`, `sent_at = now()`, `last_error = NULL`,
+     `resend_reserved_at = NULL`, `send_lease_expires_at = NULL`, and
+     `lease_token = NULL` on `public.notification_log`.
+   - If Resend **did not** receive/deliver the email, clear `last_error = NULL`,
+     `resend_reserved_at = NULL`, `send_lease_expires_at = NULL`, and
+     `lease_token = NULL` (keeping `status = 'failed'` if un-sent) so the
+     customer or outbox can retry cleanly.
+
 ### PayPal Payment Validation & Mismatches
 
 PayPal requires capturing payments on the server to prevent front-end tampering.
