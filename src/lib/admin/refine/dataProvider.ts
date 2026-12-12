@@ -9,13 +9,11 @@ import { createClient } from "@lib/supabase/client"
  *
  * Refine does not ship a typed Supabase client. `@refinedev/supabase` declares
  * its parameter as `SupabaseClient<any, any, any>`, and `SupabaseClient`'s
- * protected members + `exactOptionalPropertyTypes` can make our
- * `Database`-generated client incompatible with it (TS2379 on Vercel's build,
- * whereas local `tsc` 7.2 does not always emit TS2379, causing `@ts-expect-error`
- * to fail with TS2578). A direct boundary cast to the parameter type (without
- * `as unknown`) satisfies both environments.
+ * protected members (`supabaseUrl`) make our `Database`-generated client
+ * non-overlapping under Vercel's TypeScript 5.x (`TS2352`), while `as any` is
+ * banned by oxlint and `@ts-expect-error` fails local `tsc` 7.2 (`TS2578`).
  */
-// INTENTIONAL: Refine ships no typed Supabase client; see note above.
 export const dataProvider = supabaseDataProvider(
-  createClient() as Parameters<typeof supabaseDataProvider>[0],
+  // INTENTIONAL: SupabaseClient<Database> and SupabaseClient<any, any, any> do not overlap on protected supabaseUrl under TS 5.x (TS2352), and @ts-expect-error fails local tsc 7.2 (TS2578).
+  createClient() as unknown as Parameters<typeof supabaseDataProvider>[0],
 )
