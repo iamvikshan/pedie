@@ -1,3 +1,4 @@
+import net from "node:net"
 import {
   MPESA_API_URL,
   MPESA_ENABLED,
@@ -1026,7 +1027,7 @@ function isPrivateOrLocalHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "")
   if (
     lower === "localhost" ||
-    lower.startsWith("127.") ||
+    (net.isIPv4(lower) && lower.startsWith("127.")) ||
     lower === "::1" ||
     lower === "0.0.0.0" ||
     lower.endsWith(".local")

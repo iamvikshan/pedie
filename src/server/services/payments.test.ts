@@ -1632,6 +1632,8 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
 
     // 2) Committed-but-lost-response -> 2nd idempotent retry succeeds
     let retryCount = 0
+    let stkPushCalls = 0
+    const completeArgs: Array<[string, string]> = []
     const ok = await Effect.runPromise(
       initiateMpesaStkEffect("0712345678", ORDER_ID, {
         mpesaEnabled: true,
@@ -1645,16 +1647,19 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
           }),
         initPaymentAttempt: () =>
           Promise.resolve({ data: ATTEMPT_ID, error: null }),
-        initiateSTKPush: () =>
-          Promise.resolve({
+        initiateSTKPush: () => {
+          stkPushCalls += 1
+          return Promise.resolve({
             MerchantRequestID: "MR-REC-2",
             CheckoutRequestID: "ws_CO_REC_2",
             ResponseCode: "0",
             ResponseDescription: "Success",
             CustomerMessage: "Success",
-          }),
-        completePaymentAttempt: () => {
+          })
+        },
+        completePaymentAttempt: (attemptId, checkoutRequestId) => {
           retryCount += 1
+          completeArgs.push([attemptId, checkoutRequestId])
           if (retryCount === 1) {
             return Promise.resolve({
               error: { code: "57P01", message: "connection dropped" },
@@ -1665,7 +1670,12 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
       }),
     )
 
+    expect(stkPushCalls).toBe(1)
     expect(retryCount).toBe(2)
+    expect(completeArgs).toEqual([
+      [ATTEMPT_ID, "ws_CO_REC_2"],
+      [ATTEMPT_ID, "ws_CO_REC_2"],
+    ])
     expect(ok.CheckoutRequestID).toBe("ws_CO_REC_2")
   })
 
@@ -2128,6 +2138,11 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
         "https://127.1.2.3/api/payments/mpesa/callback"
       const loopback3 = assertMpesaRuntimeConfig()
       expect(loopback3.ok).toBe(false)
+
+      process.env.MPESA_CALLBACK_URL =
+        "https://127.example.com/api/payments/mpesa/callback"
+      const public127 = assertMpesaRuntimeConfig()
+      expect(public127).toEqual({ ok: true })
     } finally {
       for (const k of keys) {
         const v = saved[k]

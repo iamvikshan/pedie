@@ -103,7 +103,7 @@ In production (`VERCEL_ENV=production` or `NODE_ENV=production`),
   `MPESA_CALLBACK_SECRET` is mandatory in production (the handler fails closed
   without it).
 - **Safaricom IP allowlist (`DARAJA_ENV=production`)**: Client IP is read from
-  `x-vercel-forwarded-for`, then `x-real-ip`, then the first entry of
+  `x-real-ip`, then `x-vercel-forwarded-for`, then the first entry of
   `x-forwarded-for`. Production ingress / reverse proxies **must** overwrite or
   strip untrusted `x-forwarded-for`, `x-real-ip`, and `x-vercel-forwarded-for`
   headers before forwarding to the app, and should pair `DARAJA_ENV=production`
