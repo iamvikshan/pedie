@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(68);
+SELECT plan(70);
 
 INSERT INTO brands (id, name, slug)
 VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
@@ -484,6 +484,50 @@ SELECT is(reason, 'reserved', 'definitive_rejection on sent row does not block s
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000017', 'test@example.org', 0, 3);
 SELECT is(reason, 'uncertain_pending', 'pre-dispatch marker on expired sent resend blocks subsequent manual resend')
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000018', 'test@example.org', 0, 3);
+
+-- complete_payment_attempt clears dispatch_in_progress reconciliation flags while preserving reconciliation_required-only payloads
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
+VALUES
+    ('00000000-0000-4000-8000-000000000019', 'dispatch-clear', 'payment_due', now(), now() + interval '30 minutes', 100),
+    ('00000000-0000-4000-8000-000000000020', 'reconcile-keep', 'payment_due', now(), now() + interval '30 minutes', 100);
+
+WITH a19 AS (
+    SELECT init_payment_attempt('00000000-0000-4000-8000-000000000019', 'mpesa', 100, 'KES') AS id
+)
+UPDATE payment_attempts
+SET raw_payload = '{"reconciliation_required": true, "dispatch_in_progress": true}'::jsonb
+WHERE id = (SELECT id FROM a19);
+
+SELECT complete_payment_attempt(
+    (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000019' AND status = 'initiated'),
+    'mpesa-gw-19'
+);
+
+SELECT ok(
+    raw_payload IS NULL,
+    'complete_payment_attempt clears dispatch_in_progress and reconciliation_required on normal completion'
+)
+FROM payment_attempts
+WHERE order_id = '00000000-0000-4000-8000-000000000019' AND gateway_tx_id = 'mpesa-gw-19';
+
+WITH a20 AS (
+    SELECT init_payment_attempt('00000000-0000-4000-8000-000000000020', 'mpesa', 100, 'KES') AS id
+)
+UPDATE payment_attempts
+SET raw_payload = '{"reconciliation_required": true}'::jsonb
+WHERE id = (SELECT id FROM a20);
+
+SELECT complete_payment_attempt(
+    (SELECT id FROM payment_attempts WHERE order_id = '00000000-0000-4000-8000-000000000020' AND status = 'initiated'),
+    'mpesa-gw-20'
+);
+
+SELECT ok(
+    COALESCE((raw_payload->>'reconciliation_required')::boolean, false) IS TRUE,
+    'complete_payment_attempt preserves raw_payload when only reconciliation_required is set'
+)
+FROM payment_attempts
+WHERE order_id = '00000000-0000-4000-8000-000000000020' AND gateway_tx_id = 'mpesa-gw-20';
 
 SELECT * FROM finish();
 ROLLBACK;
