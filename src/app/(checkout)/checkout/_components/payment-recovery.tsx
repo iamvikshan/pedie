@@ -32,6 +32,7 @@ type PaymentRecoveryProps = {
   contactPhone: string | null
   pendingMpesaExpiresAt?: number | null
   pendingMpesaGatewayTxId?: string | null
+  pendingMpesaReconciliationLocked?: boolean
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
   PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }
@@ -46,6 +47,7 @@ function PaymentRetryForm({
   onError,
   onMpesaError,
   pendingMpesaGatewayTxId,
+  pendingMpesaReconciliationLocked,
   onMpesaStatusChange,
   onPaypalStatusChange,
   onAttemptRefundRequired,
@@ -61,9 +63,10 @@ function PaymentRetryForm({
   onError: (err: string) => void
   onMpesaError: (err: string) => void
   pendingMpesaGatewayTxId?: string | null
+  pendingMpesaReconciliationLocked?: boolean
   onMpesaStatusChange: (status: MpesaCheckoutPhase) => void
   onPaypalStatusChange: (status: PaypalCheckoutPhase) => void
-  onAttemptRefundRequired?: () => void
+  onAttemptRefundRequired?: MpesaPaymentProps["onAttemptRefundRequired"]
   MpesaComponent?: React.ComponentType<MpesaPaymentProps>
   PaypalComponent?: React.ComponentType<PaypalPaymentProps>
 }) {
@@ -74,6 +77,7 @@ function PaymentRetryForm({
         order_id={orderId}
         phone={contactPhone}
         initialCheckoutRequestId={pendingMpesaGatewayTxId ?? null}
+        initialReconciliationLocked={Boolean(pendingMpesaReconciliationLocked)}
         onSuccess={onMpesaSuccess}
         onTerminal={onTerminal}
         onError={onMpesaError}
@@ -177,6 +181,7 @@ export function PaymentRecovery({
   contactPhone,
   pendingMpesaExpiresAt = null,
   pendingMpesaGatewayTxId = null,
+  pendingMpesaReconciliationLocked = false,
   MpesaComponent = MpesaPayment,
   PaypalComponent = PaypalPayment,
 }: PaymentRecoveryProps) {
@@ -196,29 +201,46 @@ export function PaymentRecovery({
   const [selectedMethod, setSelectedMethod] = useState(paymentMethod)
   const [mpesaStatus, setMpesaStatus] = useState<MpesaCheckoutPhase>("idle")
   const [paypalStatus, setPaypalStatus] = useState<PaypalCheckoutPhase>("idle")
+  const [isRefreshingAttempt, setIsRefreshingAttempt] = useState(false)
   const [initialAttemptActive, setInitialAttemptActive] = useState(() =>
-    Boolean(pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()),
+    Boolean(
+      pendingMpesaReconciliationLocked ||
+      (pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()),
+    ),
   )
   const [latchedGatewayTxId, setLatchedGatewayTxId] = useState<string | null>(
     () =>
-      pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now()
+      pendingMpesaReconciliationLocked ||
+      (pendingMpesaExpiresAt && pendingMpesaExpiresAt > Date.now())
         ? pendingMpesaGatewayTxId
         : null,
   )
 
   const activeOrderIdRef = useRef(orderId)
+  const activePaymentMethodRef = useRef(paymentMethod)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (activeOrderIdRef.current === orderId) return
-    activeOrderIdRef.current = orderId
-    setIsCancelling(false)
-    setTerminalMessage("")
-    setShowRetry(false)
-    setSelectedMethod(paymentMethod)
-    setMpesaStatus("idle")
-    setPaypalStatus("idle")
-    setError(null)
+    if (activeOrderIdRef.current !== orderId) {
+      activeOrderIdRef.current = orderId
+      activePaymentMethodRef.current = paymentMethod
+      setIsCancelling(false)
+      setIsRefreshingAttempt(false)
+      setTerminalMessage("")
+      setShowRetry(false)
+      setSelectedMethod(paymentMethod)
+      setMpesaStatus("idle")
+      setPaypalStatus("idle")
+      setError(null)
+      return
+    }
+    if (activePaymentMethodRef.current !== paymentMethod) {
+      activePaymentMethodRef.current = paymentMethod
+      setSelectedMethod(paymentMethod)
+      setMpesaStatus("idle")
+      setPaypalStatus("idle")
+      setIsRefreshingAttempt(false)
+    }
   }, [orderId, paymentMethod])
 
   const showRetryRef = useRef(showRetry)
@@ -227,6 +249,12 @@ export function PaymentRecovery({
   }, [showRetry])
 
   useEffect(() => {
+    setIsRefreshingAttempt(false)
+    if (pendingMpesaReconciliationLocked) {
+      setInitialAttemptActive(true)
+      setLatchedGatewayTxId(pendingMpesaGatewayTxId ?? null)
+      return
+    }
     if (!pendingMpesaExpiresAt) {
       setInitialAttemptActive(false)
       setLatchedGatewayTxId(null)
@@ -247,7 +275,12 @@ export function PaymentRecovery({
     return () => {
       clearTimeout(timer)
     }
-  }, [orderId, pendingMpesaExpiresAt, pendingMpesaGatewayTxId])
+  }, [
+    orderId,
+    pendingMpesaExpiresAt,
+    pendingMpesaGatewayTxId,
+    pendingMpesaReconciliationLocked,
+  ])
 
   const handleMpesaStatusChange = useCallback((status: MpesaCheckoutPhase) => {
     setMpesaStatus(status)
@@ -258,9 +291,13 @@ export function PaymentRecovery({
   }, [])
 
   const handleAttemptRefundRequired = useCallback(() => {
-    setInitialAttemptActive(false)
-    setLatchedGatewayTxId(null)
-    router.refresh()
+    setIsRefreshingAttempt(true)
+    try {
+      router.refresh()
+    } catch (refreshError) {
+      setIsRefreshingAttempt(false)
+      throw refreshError
+    }
   }, [router])
 
   const handleCancel = useCallback(async () => {
@@ -334,12 +371,15 @@ export function PaymentRecovery({
     void handleCancel()
   }, [handleCancel])
 
-  const isBusy = isRecoveryBusy({
-    selectedMethod,
-    mpesaStatus,
-    paypalStatus,
-    initialAttemptActive,
-  })
+  const isBusy =
+    isRefreshingAttempt ||
+    pendingMpesaReconciliationLocked ||
+    isRecoveryBusy({
+      selectedMethod,
+      mpesaStatus,
+      paypalStatus,
+      initialAttemptActive,
+    })
 
   const handleShowRetryFalse = useCallback(() => {
     if (isBusy) return
@@ -440,6 +480,7 @@ export function PaymentRecovery({
             paymentMethod={selectedMethod}
             contactPhone={contactPhone}
             pendingMpesaGatewayTxId={latchedGatewayTxId}
+            pendingMpesaReconciliationLocked={pendingMpesaReconciliationLocked}
             onMpesaSuccess={handleMpesaSuccess}
             onTerminal={setTerminalMessage}
             onError={handlePaymentError}

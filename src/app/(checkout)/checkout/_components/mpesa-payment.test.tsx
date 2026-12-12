@@ -360,7 +360,8 @@ describe("MpesaPayment", () => {
     expect(onAttemptRefundRequired).toHaveBeenCalledTimes(1)
     expect(onSuccess).not.toHaveBeenCalled()
     expect(onTerminal).not.toHaveBeenCalled()
-    expect(setStatus).toHaveBeenCalledWith("failed")
+    expect(setStatus).toHaveBeenCalledWith("polling")
+    expect(setStatus).not.toHaveBeenCalledWith("failed")
   })
 
   test("CuDvh: PAYMENT_RECONCILIATION_REQUIRED with checkoutRequestId transitions to polling instead of allowing another push", async () => {
@@ -520,5 +521,182 @@ describe("MpesaPayment", () => {
     expect(pollRef2.current).toBeNull()
     expect(setStatus2).toHaveBeenCalledWith("terminal")
     expect(onTerminal2).toHaveBeenCalledWith("This order is no longer payable.")
+  })
+
+  test("Brk7k: normal polling timeout keeps retry disabled in terminal state", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+    const onTerminal = mock()
+    let scheduledPoll: (() => void) | undefined
+    const origSetInterval = globalThis.setInterval
+    const intervalSpy = spyOn(globalThis, "setInterval").mockImplementation(((
+      fn: () => void,
+      ms?: number,
+    ) => {
+      if (ms === 5000) {
+        scheduledPoll = fn
+        return setTimeout(() => undefined, 0)
+      }
+      return origSetInterval(fn, ms)
+    }) as typeof setInterval)
+
+    spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json(
+        { CheckoutRequestID: "ws_CO_NORMAL_TIMEOUT" },
+        { status: 200 },
+      ),
+    )
+
+    try {
+      const { unmount } = render(
+        <MpesaPayment
+          amount={2500}
+          order_id='11111111-1111-4111-8111-111111111111'
+          phone='254712345678'
+          onSuccess={mock()}
+          onError={onError}
+          onTerminal={onTerminal}
+          onStatusChange={onStatusChange}
+        />,
+      )
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /pay kes 2,500 with m-pesa/i }),
+      )
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("polling")
+        expect(scheduledPoll).toBeDefined()
+      })
+
+      for (let i = 0; i < 13; i++) {
+        scheduledPoll?.()
+      }
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("terminal")
+      })
+      expect(onTerminal).toHaveBeenCalledTimes(1)
+      expect(
+        screen.queryByRole("button", { name: /retry payment/i }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByRole("button", { name: /payment closed/i }),
+      ).toBeDisabled()
+      unmount()
+    } finally {
+      intervalSpy.mockRestore()
+    }
+  })
+
+  test("C8kcD: preserves lockOnTimeout across mount-effect reruns when callbacks change", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+    const onTerminal = mock()
+    let scheduledPoll: (() => void) | undefined
+    const origSetInterval = globalThis.setInterval
+    const intervalSpy = spyOn(globalThis, "setInterval").mockImplementation(((
+      fn: () => void,
+      ms?: number,
+    ) => {
+      if (ms === 5000) {
+        scheduledPoll = fn
+        return setTimeout(() => undefined, 0)
+      }
+      return origSetInterval(fn, ms)
+    }) as typeof setInterval)
+
+    try {
+      const { rerender, unmount } = render(
+        <MpesaPayment
+          amount={2500}
+          order_id='11111111-1111-4111-8111-111111111111'
+          phone='254712345678'
+          initialCheckoutRequestId='ws_CO_LOCK_RERUN'
+          initialReconciliationLocked={true}
+          onSuccess={mock()}
+          onError={onError}
+          onTerminal={onTerminal}
+          onStatusChange={onStatusChange}
+        />,
+      )
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("polling")
+      })
+
+      // Rerun mount effect with fresh callback identities
+      rerender(
+        <MpesaPayment
+          amount={2500}
+          order_id='11111111-1111-4111-8111-111111111111'
+          phone='254712345678'
+          initialCheckoutRequestId='ws_CO_LOCK_RERUN'
+          initialReconciliationLocked={true}
+          onSuccess={() => undefined}
+          onError={() => undefined}
+          onTerminal={onTerminal}
+          onStatusChange={onStatusChange}
+        />,
+      )
+
+      for (let i = 0; i < 13; i++) {
+        scheduledPoll?.()
+      }
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("terminal")
+      })
+      expect(onTerminal).toHaveBeenCalledWith(
+        "Your payment request is being reconciled. Please do not pay again — refresh to check status.",
+      )
+      unmount()
+    } finally {
+      intervalSpy.mockRestore()
+    }
+  })
+
+  test("CuDuq: falls back to terminal when onAttemptRefundRequired rejects", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const pollRef = { current: setInterval(() => undefined, 60_000) }
+    const consoleSpy = spyOn(console, "error").mockImplementation(
+      () => undefined,
+    )
+
+    try {
+      handleMpesaPollResult(
+        {
+          ResultCode: "0",
+          ResultDesc: "ok",
+          MpesaReceiptNumber: null,
+          order_status: "payment_due",
+          settlement_status: "refund_required",
+        },
+        "ws_CO_REF_ERR",
+        pollRef,
+        {
+          setStatus,
+          setMessage,
+          onSuccess,
+          onError,
+          onTerminal,
+          onAttemptRefundRequired: async () => {
+            await Promise.resolve()
+            throw new Error("refresh failed")
+          },
+        },
+      )
+
+      await waitFor(() => {
+        expect(setStatus).toHaveBeenCalledWith("terminal")
+        expect(onTerminal).toHaveBeenCalledTimes(1)
+      })
+    } finally {
+      consoleSpy.mockRestore()
+    }
   })
 })

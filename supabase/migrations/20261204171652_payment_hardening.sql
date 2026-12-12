@@ -551,7 +551,13 @@ BEGIN
            WHERE pa.order_id = p_order_id
              AND pa.method = 'mpesa'::public.payment_method
              AND pa.status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status)
-             AND pa.updated_at > clock_timestamp() - interval '2 minutes'
+             AND (
+                 pa.updated_at > clock_timestamp() - interval '2 minutes'
+                 OR (
+                     jsonb_typeof(pa.raw_payload) = 'object'
+                     AND COALESCE((pa.raw_payload->>'reconciliation_required')::boolean, false)
+                 )
+             )
        ) THEN
         RAISE LOG 'init_payment_attempt rejected: order=%, method=%, reason=pending_mpesa_attempt', p_order_id, p_method;
         RAISE EXCEPTION 'An M-Pesa payment is already in progress for order %', p_order_id USING ERRCODE = 'PM001';

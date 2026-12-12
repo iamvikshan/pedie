@@ -209,5 +209,6 @@ describe("payment hardening migration", () => {
     expect(migration).toContain(
       "v_status = 'sent'::public.notification_status AND v_last_error IS NOT NULL AND v_resend_reserved_at IS NOT NULL",
     )
+    expect(migration).toContain("pa.raw_payload->>'reconciliation_required'")
   })
 })

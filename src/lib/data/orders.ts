@@ -95,12 +95,16 @@ type LatestAttemptLookup = {
   attempt: NonNullable<ActiveBag["latestAttempt"]> | null
 }
 
-const latestAttemptSchema = publicPaymentAttemptsRowSchema.pick({
-  method: true,
-  status: true,
-  gateway_tx_id: true,
-  updated_at: true,
-})
+const latestAttemptSchema = publicPaymentAttemptsRowSchema
+  .pick({
+    method: true,
+    status: true,
+    gateway_tx_id: true,
+    updated_at: true,
+  })
+  .extend({
+    raw_payload: publicPaymentAttemptsRowSchema.shape.raw_payload.optional(),
+  })
 
 function buildRefundRequiredTotalsFallback(
   order: z.infer<typeof publicOrdersRowSchema>,
@@ -203,10 +207,11 @@ export async function getActiveOrder(
             "payment_attempts",
             supabase
               .from("payment_attempts")
-              .select("method, gateway_tx_id, status, updated_at")
+              .select("method, gateway_tx_id, status, updated_at, raw_payload")
               .eq("order_id", orderId)
               .in("status", ["initiated", "pending_gateway", "failed"])
               .is("refund_required_at", null)
+              .order("created_at", { ascending: false })
               .order("seq", { ascending: false })
               .limit(20),
           ).pipe(
@@ -221,13 +226,34 @@ export async function getActiveOrder(
                   }),
                 )
               }
-              const attempt =
+              const selected =
                 parsed.data.find(
                   a =>
                     a.status === "initiated" || a.status === "pending_gateway",
                 ) ??
                 parsed.data.find(a => a.status === "failed") ??
                 null
+              const rawPayload =
+                selected?.raw_payload &&
+                typeof selected.raw_payload === "object" &&
+                !Array.isArray(selected.raw_payload)
+                  ? (selected.raw_payload as Record<string, unknown>)
+                  : null
+              const attempt: NonNullable<ActiveBag["latestAttempt"]> | null =
+                selected
+                  ? {
+                      method: selected.method,
+                      status: selected.status,
+                      gateway_tx_id: selected.gateway_tx_id,
+                      updated_at: selected.updated_at,
+                      reconciliationRequired:
+                        rawPayload?.reconciliation_required === true,
+                      reconciliationCheckoutRequestId:
+                        typeof rawPayload?.checkout_request_id === "string"
+                          ? rawPayload.checkout_request_id
+                          : null,
+                    }
+                  : null
               return Effect.succeed<LatestAttemptLookup>({
                 unavailable: false,
                 attempt,
@@ -322,6 +348,8 @@ export type ActiveBag = {
     method: z.infer<typeof publicPaymentMethodSchema>
     gateway_tx_id: string | null
     updated_at: z.infer<typeof publicPaymentAttemptsRowSchema>["updated_at"]
+    reconciliationRequired?: boolean
+    reconciliationCheckoutRequestId?: string | null
   } | null
   paymentSummaryUnavailable?: boolean
 }

@@ -239,4 +239,35 @@ describe("CheckoutPage", () => {
 
     expect(screen.getByText("Incomplete Payment Detected")).toBeInTheDocument()
   })
+
+  test("CuDvh: preserves reconciliation lock past 2-minute window across page refresh", async () => {
+    const { default: CheckoutPage, getPendingMpesaRecovery } =
+      await import("./page")
+    const staleAttempt = {
+      method: "mpesa" as const,
+      status: "initiated" as const,
+      gateway_tx_id: null,
+      updated_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
+      reconciliationRequired: true,
+      reconciliationCheckoutRequestId: "ws_CO_STALE_REC",
+    }
+
+    const recovery = getPendingMpesaRecovery(staleAttempt, Date.now())
+    expect(recovery.reconciliationLocked).toBe(true)
+    expect(recovery.gatewayTxId).toBe("ws_CO_STALE_REC")
+
+    mockGetActiveOrder.mockResolvedValue({
+      ...makeOrder(),
+      paymentSummaryUnavailable: false,
+      latestAttempt: staleAttempt,
+    })
+
+    render(
+      await CheckoutPage({
+        searchParams: Promise.resolve({ orderId: ORDER_ID }),
+      }),
+    )
+
+    expect(screen.getByText("Incomplete Payment Detected")).toBeInTheDocument()
+  })
 })

@@ -39,9 +39,6 @@ function formatRefundAmountLabel(order: {
         : ""
     return `${primary}${gatewaySuffix}`
   }
-  if (order.gateway_amount != null && order.gateway_currency) {
-    return `${order.gateway_amount} ${order.gateway_currency}`
-  }
   return "Awaiting verification"
 }
 

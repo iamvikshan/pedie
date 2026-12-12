@@ -32,6 +32,7 @@ export type MpesaPaymentProps = {
   order_id: string
   phone?: string | null
   initialCheckoutRequestId?: string | null
+  initialReconciliationLocked?: boolean
   onSuccess: (receipt_number: string) => void
   onTerminal?: ((message: string) => void) | undefined
   onError?: ((error: string) => void) | undefined
@@ -122,7 +123,7 @@ export function handleMpesaPollResult(
       )
       return
     }
-    callbacks.setStatus("failed")
+    callbacks.setStatus("polling")
     callbacks.setMessage(
       "This payment attempt was flagged for refund. Refreshing your order status...",
     )
@@ -189,6 +190,7 @@ export function MpesaPayment({
   order_id,
   phone: initialPhone,
   initialCheckoutRequestId,
+  initialReconciliationLocked = false,
   onSuccess,
   onTerminal,
   onError,
@@ -209,8 +211,11 @@ export function MpesaPayment({
   const startPolling = useCallback(
     (checkoutRequestId: string, options?: { lockOnTimeout?: boolean }) => {
       stopMpesaPolling(pollRef)
+      const isSameCheckoutId = checkoutIdRef.current === checkoutRequestId
       checkoutIdRef.current = checkoutRequestId
-      reconciliationLockedRef.current = options?.lockOnTimeout ?? false
+      reconciliationLockedRef.current =
+        options?.lockOnTimeout ??
+        (isSameCheckoutId && reconciliationLockedRef.current)
       setStatus("polling")
       setMessage("Check your phone and enter your M-Pesa PIN...")
 
@@ -237,12 +242,19 @@ export function MpesaPayment({
               )
               return
             }
-            stopMpesaPolling(pollRef)
-            setStatus("failed")
-            setMessage(
+            failMpesaPolling(
+              pollRef,
+              {
+                setStatus,
+                setMessage,
+                onSuccess,
+                onTerminal,
+                onError,
+                onAttemptRefundRequired,
+              },
               "We couldn't confirm your payment status yet. If you already entered your M-Pesa PIN, wait a moment and refresh before trying again.",
+              true,
             )
-            onError?.("Payment status still verifying")
             return
           }
 
@@ -285,12 +297,26 @@ export function MpesaPayment({
 
   useEffect(() => {
     if (initialCheckoutRequestId) {
-      startPolling(initialCheckoutRequestId)
+      startPolling(
+        initialCheckoutRequestId,
+        initialReconciliationLocked ? { lockOnTimeout: true } : undefined,
+      )
+    } else if (initialReconciliationLocked) {
+      const msg =
+        "Your payment request is being reconciled. Please refresh before trying again."
+      setStatus("terminal")
+      setMessage(msg)
+      onTerminal?.(msg)
     }
     return () => {
       stopMpesaPolling(pollRef)
     }
-  }, [initialCheckoutRequestId, startPolling])
+  }, [
+    initialCheckoutRequestId,
+    initialReconciliationLocked,
+    onTerminal,
+    startPolling,
+  ])
 
   const handlePay = useCallback(async () => {
     if (!phone.trim()) {

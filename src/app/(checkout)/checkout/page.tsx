@@ -85,24 +85,43 @@ async function resolveAndVerifyOrder(
 
 const MPESA_LOCK_WINDOW_MS = 2 * 60 * 1000
 
-function getPendingMpesaRecovery(
+export function getPendingMpesaRecovery(
   latestAttempt: Awaited<
     ReturnType<typeof resolveAndVerifyOrder>
   >["latestAttempt"],
-): { expiresAt: number | null; gatewayTxId: string | null } {
+  now = Date.now(),
+): {
+  expiresAt: number | null
+  gatewayTxId: string | null
+  reconciliationLocked: boolean
+} {
   if (
     !MPESA_ENABLED ||
     latestAttempt?.method !== "mpesa" ||
     (latestAttempt.status !== "pending_gateway" &&
       latestAttempt.status !== "initiated")
   ) {
-    return { expiresAt: null, gatewayTxId: null }
+    return { expiresAt: null, gatewayTxId: null, reconciliationLocked: false }
+  }
+  if (latestAttempt.reconciliationRequired) {
+    return {
+      expiresAt: now + MPESA_LOCK_WINDOW_MS,
+      gatewayTxId:
+        latestAttempt.gateway_tx_id ??
+        latestAttempt.reconciliationCheckoutRequestId ??
+        null,
+      reconciliationLocked: true,
+    }
   }
   const deadline = Date.parse(latestAttempt.updated_at) + MPESA_LOCK_WINDOW_MS
-  if (!Number.isFinite(deadline) || deadline <= Date.now()) {
-    return { expiresAt: null, gatewayTxId: null }
+  if (!Number.isFinite(deadline) || deadline <= now) {
+    return { expiresAt: null, gatewayTxId: null, reconciliationLocked: false }
   }
-  return { expiresAt: deadline, gatewayTxId: latestAttempt.gateway_tx_id }
+  return {
+    expiresAt: deadline,
+    gatewayTxId: latestAttempt.gateway_tx_id,
+    reconciliationLocked: false,
+  }
 }
 
 export default async function CheckoutPage({
@@ -151,7 +170,8 @@ export default async function CheckoutPage({
             </Alert>
           ) : status === "payment_due" &&
             latestAttempt &&
-            (pendingMpesa.expiresAt !== null ||
+            (pendingMpesa.reconciliationLocked ||
+              pendingMpesa.expiresAt !== null ||
               Boolean(latestAttempt.gateway_tx_id) ||
               latestAttempt.status === "failed") ? (
             <PaymentRecovery
@@ -164,6 +184,9 @@ export default async function CheckoutPage({
               contactPhone={order.contact_phone}
               pendingMpesaExpiresAt={pendingMpesa.expiresAt}
               pendingMpesaGatewayTxId={pendingMpesa.gatewayTxId}
+              pendingMpesaReconciliationLocked={
+                pendingMpesa.reconciliationLocked
+              }
             />
           ) : status === "bag" || status === "payment_due" ? (
             <CheckoutFlow

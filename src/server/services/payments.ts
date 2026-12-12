@@ -117,6 +117,10 @@ export type PaymentServiceDeps = {
     attemptId: string,
     gatewayTxId: string,
   ) => Promise<{ error: { code: string; message: string } | null }>
+  markAttemptReconciliationRequired?: (
+    attemptId: string,
+    checkoutRequestId: string,
+  ) => Promise<void>
   failPaymentAttempt?: (
     attemptId: string,
   ) => Promise<{ error: { code: string; message: string } | null }>
@@ -1128,6 +1132,57 @@ export function assertMpesaRuntimeConfig():
   return { ok: true }
 }
 
+function persistReconciliationLockEffect(
+  deps: Pick<PaymentServiceDeps, "markAttemptReconciliationRequired">,
+  orderId: string,
+  attemptId: string,
+  checkoutRequestId: string,
+) {
+  const customMark = deps.markAttemptReconciliationRequired
+  if (customMark) {
+    return Effect.tryPromise({
+      try: () => customMark(attemptId, checkoutRequestId),
+      catch: markErr =>
+        markErr instanceof Error ? markErr.message : String(markErr),
+    }).pipe(
+      Effect.tapError(markErr =>
+        Effect.sync(() => {
+          console.warn(
+            "[RECONCILIATION] Failed to persist reconciliation lock",
+            { orderId, attemptId, error: markErr },
+          )
+        }),
+      ),
+      Effect.orElseSucceed(() => undefined),
+    )
+  }
+  return queryEffect(
+    "payment_attempts",
+    createAdminClient()
+      .from("payment_attempts")
+      .update({
+        raw_payload: {
+          reconciliation_required: true,
+          checkout_request_id: checkoutRequestId,
+        },
+      })
+      .eq("id", attemptId)
+      .eq("status", "initiated"),
+  ).pipe(
+    Effect.asVoid,
+    Effect.tapError(markErr =>
+      Effect.sync(() => {
+        console.warn("[RECONCILIATION] Failed to persist reconciliation lock", {
+          orderId,
+          attemptId,
+          error: markErr,
+        })
+      }),
+    ),
+    Effect.orElseSucceed(() => undefined),
+  )
+}
+
 export function initiateMpesaStkEffect(
   phone: string,
   orderId: string,
@@ -1262,6 +1317,12 @@ export function initiateMpesaStkEffect(
     )
 
     if (persistError) {
+      yield* persistReconciliationLockEffect(
+        deps,
+        orderId,
+        attemptId,
+        result.CheckoutRequestID,
+      )
       console.error(
         "[RECONCILIATION] M-Pesa attempt persistence failed after STK dispatch",
         {

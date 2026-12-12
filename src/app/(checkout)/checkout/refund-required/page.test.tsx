@@ -103,7 +103,7 @@ describe("RefundRequiredPage", () => {
     expect(screen.queryByText(/4,500/)).not.toBeInTheDocument()
   })
 
-  test("shows Awaiting verification when neither collected_amount nor gateway_amount is available", async () => {
+  test("C8kcQ & C8uHk: shows Awaiting verification when collected_amount is missing even if gateway_amount is present", async () => {
     const { default: RefundRequiredPage } = await import("./page")
     mockGetUser.mockResolvedValue({ id: "user-1" })
     mockGetOrderById.mockResolvedValue({
@@ -112,13 +112,13 @@ describe("RefundRequiredPage", () => {
       sid: null,
       order_number: "PED-2026-011",
       status: "paid_refund_required",
-      payment_method: "mpesa",
-      gateway_transaction_id: "ws_CO_UNKNOWN",
+      payment_method: "paypal",
+      gateway_transaction_id: "PAYPAL_UNKNOWN",
       amount_due_now: 4500,
       collected_amount: null,
       collected_currency: null,
-      gateway_amount: null,
-      gateway_currency: null,
+      gateway_amount: 34.62,
+      gateway_currency: "USD",
     })
 
     render(
@@ -128,6 +128,7 @@ describe("RefundRequiredPage", () => {
     )
 
     expect(screen.getByText("Awaiting verification")).toBeInTheDocument()
+    expect(screen.queryByText(/34\.62/)).not.toBeInTheDocument()
     expect(screen.queryByText(/4,500/)).not.toBeInTheDocument()
   })
 

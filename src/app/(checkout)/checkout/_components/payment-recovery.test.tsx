@@ -569,4 +569,86 @@ describe("PaymentRecovery Component", () => {
     )
     expect(screen.getByTestId("tx-id")).not.toHaveTextContent("ws_CO_EXPIRED")
   })
+
+  test("CuDuq: keeps controls locked until refresh settles and syncs selectedMethod when refreshed paymentMethod changes", async () => {
+    function RefundRequiredStub({
+      onAttemptRefundRequired,
+    }: MpesaPaymentProps) {
+      return (
+        <button
+          type='button'
+          onClick={() => {
+            void onAttemptRefundRequired?.()
+          }}
+        >
+          Trigger Refund Refresh
+        </button>
+      )
+    }
+
+    const { rerender } = render(
+      <PaymentRecovery
+        orderId='ord-cross-tab'
+        orderNumber='PED-CROSS'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+        MpesaComponent={RefundRequiredStub}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    fireEvent.click(
+      screen.getByRole("button", { name: /trigger refund refresh/i }),
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled()
+      expect(
+        screen.getByRole("button", { name: /pay with paypal instead/i }),
+      ).toBeDisabled()
+    })
+
+    rerender(
+      <PaymentRecovery
+        orderId='ord-cross-tab'
+        orderNumber='PED-CROSS'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='paypal'
+        contactPhone='254712345678'
+        MpesaComponent={RefundRequiredStub}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Complete Payment via PayPal"),
+      ).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: /^back$/i })).toBeEnabled()
+    })
+  })
+
+  test("CuDvh: pendingMpesaReconciliationLocked keeps controls locked without pendingMpesaExpiresAt", () => {
+    render(
+      <PaymentRecovery
+        orderId='ord-rec-lock'
+        orderNumber='PED-REC'
+        totalAmount={5000}
+        amountDueNow={5000}
+        paymentMethod='mpesa'
+        contactPhone='254712345678'
+        pendingMpesaExpiresAt={null}
+        pendingMpesaGatewayTxId='ws_CO_LOCKED'
+        pendingMpesaReconciliationLocked={true}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: /retry payment/i }))
+    expect(screen.getByRole("button", { name: /^back$/i })).toBeDisabled()
+    expect(
+      screen.getByRole("button", { name: /pay with paypal instead/i }),
+    ).toBeDisabled()
+  })
 })

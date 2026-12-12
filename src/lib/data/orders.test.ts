@@ -366,8 +366,65 @@ describe("getActiveOrder", () => {
     })
     expect(attemptQueries[0]?.calls).toContainEqual({
       method: "order",
+      args: ["created_at", { ascending: false }],
+    })
+    expect(attemptQueries[0]?.calls).toContainEqual({
+      method: "order",
       args: ["seq", { ascending: false }],
     })
+  })
+
+  test("Brk6n: excludes quarantined refund_required attempts and returns active replacement even with reversed created_at", async () => {
+    tableData.orders = { ...ORDER, status: "payment_due" }
+    const rows = [
+      {
+        seq: 1,
+        created_at: "2026-08-01T02:00:00Z",
+        refund_required_at: "2026-08-01T02:05:00Z",
+        method: "mpesa",
+        status: "succeeded",
+        gateway_tx_id: "ws_CO_QUARANTINED",
+        updated_at: "2026-08-01T02:05:00Z",
+      },
+      {
+        seq: 2,
+        created_at: "2026-08-01T01:00:00Z",
+        refund_required_at: null,
+        method: "paypal",
+        status: "pending_gateway",
+        gateway_tx_id: "PP_REPLACEMENT",
+        updated_at: "2026-08-01T01:00:00Z",
+      },
+    ]
+    tableData.payment_attempts = (
+      calls: Array<{ method: string; args: unknown[] }>,
+    ) => {
+      const hasStatusFilter = calls.some(
+        c =>
+          c.method === "in" &&
+          c.args[0] === "status" &&
+          Array.isArray(c.args[1]) &&
+          c.args[1].includes("pending_gateway"),
+      )
+      const hasRefundNullFilter = calls.some(
+        c =>
+          c.method === "is" &&
+          c.args[0] === "refund_required_at" &&
+          c.args[1] === null,
+      )
+      return rows.filter(
+        r =>
+          (!hasStatusFilter ||
+            ["initiated", "pending_gateway", "failed"].includes(r.status)) &&
+          (!hasRefundNullFilter || r.refund_required_at === null),
+      )
+    }
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+
+    expect(result?.latestAttempt?.method).toBe("paypal")
+    expect(result?.latestAttempt?.gateway_tx_id).toBe("PP_REPLACEMENT")
+    expect(result?.latestAttempt?.status).toBe("pending_gateway")
   })
 
   test("Brk61: getOrderById falls back on payment_attempts lookup or validation errors without dropping the order", async () => {

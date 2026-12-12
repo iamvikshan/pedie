@@ -1584,6 +1584,7 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
   test("CuDvh: initiateMpesaStkEffect fails with PAYMENT_RECONCILIATION_REQUIRED when all 3 completePaymentAttempt writes fail, and recovers on retry", async () => {
     // 1) Pre-commit / all 3 writes fail -> SupabaseQueryError with PAYMENT_RECONCILIATION_REQUIRED
     let attempts = 0
+    const markedReconciliations: Array<[string, string]> = []
     const err = await Effect.runPromise(
       Effect.flip(
         initiateMpesaStkEffect("0712345678", ORDER_ID, {
@@ -1612,11 +1613,16 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
               error: { code: "40001", message: "db write lost" },
             })
           },
+          markAttemptReconciliationRequired: (attemptId, checkoutRequestId) => {
+            markedReconciliations.push([attemptId, checkoutRequestId])
+            return Promise.resolve()
+          },
         }),
       ),
     )
 
     expect(attempts).toBe(3)
+    expect(markedReconciliations).toEqual([[ATTEMPT_ID, "ws_CO_REC_1"]])
     expect(err._tag).toBe("SupabaseQueryError")
     if (err._tag === "SupabaseQueryError") {
       expect(err.code).toBe("PAYMENT_RECONCILIATION_REQUIRED")
