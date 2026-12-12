@@ -143,7 +143,7 @@ Below is the directory tree of tracked files in this repository:
 |   |-- guards.test.ts
 |   |-- guards.ts
 |   |-- migrate.ts
-|   |-- mock-mpesa-callback.ts
+|   |-- mockMpesaCallback.ts
 |   |-- oxlint-plugin-pedie.test.ts
 |   |-- oxlint-plugin-pedie.ts
 |   `-- translate-profiles.ts

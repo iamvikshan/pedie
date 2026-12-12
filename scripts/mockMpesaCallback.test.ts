@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { assertLocalTarget } from "./mock-mpesa-callback"
+import { assertLocalTarget } from "./mockMpesaCallback"
 
 describe("mock-mpesa-callback assertLocalTarget", () => {
   test("allows localhost and 127.0.0.1 URLs", () => {

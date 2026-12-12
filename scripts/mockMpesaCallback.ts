@@ -22,9 +22,7 @@ export function assertLocalTarget(urlString: string, label: string): URL {
 async function main() {
   const orderId = process.argv[2]
   if (!orderId) {
-    console.error(
-      "Usage: bun run scripts/mock-mpesa-callback.ts <order_id_uuid>",
-    )
+    console.error("Usage: bun run scripts/mockMpesaCallback.ts <order_id_uuid>")
     process.exit(1)
   }
 

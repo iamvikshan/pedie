@@ -24,7 +24,7 @@
     "db": "bash scripts/db/supabase.sh",
     "db:reset": "bunx supabase db reset && bun db types",
     "db:mg": "bunx supabase migration new",
-    "mock:mpesa": "bun run scripts/mock-mpesa-callback.ts"
+    "mock:mpesa": "bun run scripts/mockMpesaCallback.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

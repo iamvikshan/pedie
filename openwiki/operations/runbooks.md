@@ -4,7 +4,7 @@ title: Operations and Development Runbooks
 description:
   Detailed walkthroughs for local database syncs, M-Pesa/PayPal integration
   testing, checkout state machines, and testing boundaries.
-resource: /scripts/mock-mpesa-callback.ts
+resource: /scripts/mockMpesaCallback.ts
 tags: [operations, runbook, payments, database, testing, mpesa, paypal]
 ---
 
@@ -81,7 +81,7 @@ bun run mock:mpesa <order_id_uuid>
 ```
 
 _(Alternative alias: `bun run mock:mpesa <id>` maps to
-`scripts/mock-mpesa-callback.ts`)_.
+`scripts/mockMpesaCallback.ts`)_.
 
 The simulation will:
 
@@ -110,6 +110,19 @@ In production (`VERCEL_ENV=production` or `NODE_ENV=production`),
   with `MPESA_CALLBACK_SECRET` (for example via a query/header rewrite at the
   edge).
 
+**Pre-enablement checklist (before enabling M-Pesa in production):**
+
+1. Confirm `MPESA_API_URL`, `MPESA_CALLBACK_URL`, `MPESA_CONSUMER_KEY`,
+   `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, and `MPESA_PASSKEY` belong to the
+   intended Daraja environment.
+2. If `MPESA_CALLBACK_SECRET` is configured, verify that trusted ingress strips
+   any client-supplied `x-callback-secret` / forwarded IP headers and injects
+   the expected `x-callback-secret`.
+3. Execute a controlled end-to-end callback test through production ingress and
+   verify that the attempt settles in `public.payment_attempts` (HTTP
+   `200 Accepted` alone does not confirm settlement, since rejected callbacks
+   also return `Accepted`).
+
 ---
 
 ### Finding charges that require a refund
@@ -136,8 +149,12 @@ transaction ID in the PayPal/Daraja dashboard before issuing a refund.
   (`POST /v2/payments/captures/{capture_id}/refund`):
   - Send an empty JSON body `{}` for a **full refund**, or
     `{ amount: { value, currency_code } }` for a **partial refund**.
-  - Always include a deterministic `PayPal-Request-Id` header so retries are
-    idempotent and cannot double-refund.
+  - Assign a unique `PayPal-Request-Id` header per refund operation and reuse it
+    **only** for retries of that same operation. PayPal only deduplicates refund
+    request IDs within its **45-day** retention window (not indefinitely);
+    before retrying any unresolved refund outside the 45-day retention window,
+    check PayPal's refund history on the capture/order to confirm the prior
+    attempt did not already succeed.
 - **M-Pesa (Daraja)**: Distinguish between `MpesaReceiptNumber` (the settled STK
   Push transaction ID stored in `receipt_number`) and `ConversationID` (returned
   by Daraja B2C / Transaction Reversal APIs). Reconcile the original
