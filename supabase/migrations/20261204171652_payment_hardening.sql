@@ -868,6 +868,12 @@ BEGIN
         UPDATE public.payment_attempts
         SET status = 'pending_gateway'::public.payment_attempt_status,
             gateway_tx_id = p_gateway_tx_id,
+            raw_payload = CASE
+                WHEN jsonb_typeof(raw_payload) = 'object'
+                     AND COALESCE((raw_payload->>'dispatch_in_progress')::boolean, false)
+                THEN NULLIF(raw_payload - 'reconciliation_required' - 'dispatch_in_progress', '{}'::jsonb)
+                ELSE raw_payload
+            END,
             updated_at = now()
         WHERE id = p_attempt_id;
     END IF;

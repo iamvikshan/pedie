@@ -241,5 +241,8 @@ describe("payment hardening migration", () => {
     )
     expect(migration).toContain("AND NOT v_has_replacement_attempt")
     expect(migration).toContain("IF v_row.event_type = 'payment_receipt' THEN")
+    expect(migration).toContain(
+      "NULLIF(raw_payload - 'reconciliation_required' - 'dispatch_in_progress', '{}'::jsonb)",
+    )
   })
 })
