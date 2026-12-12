@@ -10,6 +10,19 @@ import { handlePaypalWebhookEffect } from "../services/payments"
 const paypalWebhookRoute = createRoute({
   method: "post",
   path: "/webhooks/paypal",
+  // Document the headers without changing how the verifier rejects a request.
+  parameters: [
+    "paypal-auth-algo",
+    "paypal-cert-url",
+    "paypal-transmission-id",
+    "paypal-transmission-sig",
+    "paypal-transmission-time",
+  ].map(name => ({
+    in: "header",
+    name,
+    required: true,
+    schema: { type: "string" },
+  })),
   request: {
     body: {
       content: { "application/json": { schema: paypalWebhookSchema } },

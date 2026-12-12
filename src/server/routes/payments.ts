@@ -1,6 +1,6 @@
 import { OpenAPIHono, createRoute } from "@hono/zod-openapi"
 import type { STKCallback } from "@lib/payments/mpesa"
-import { apiErrorResponses } from "@schemas/api"
+import { apiErrorResponses, cookieMutationOriginParameter } from "@schemas/api"
 import {
   mpesaAckResponseSchema,
   mpesaStatusQuerySchema,
@@ -25,6 +25,8 @@ import {
 const paypalCreateRoute = createRoute({
   method: "post",
   path: "/payments/paypal/create",
+  security: [{ sessionCookie: [] }],
+  parameters: [cookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: paypalCreateRequestSchema } },
@@ -43,6 +45,8 @@ const paypalCreateRoute = createRoute({
 const paypalCaptureRoute = createRoute({
   method: "post",
   path: "/payments/paypal/capture",
+  security: [{ sessionCookie: [] }],
+  parameters: [cookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: paypalCaptureRequestSchema } },
@@ -61,6 +65,8 @@ const paypalCaptureRoute = createRoute({
 const mpesaStkPushRoute = createRoute({
   method: "post",
   path: "/payments/mpesa/stkpush",
+  security: [{ sessionCookie: [] }],
+  parameters: [cookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: mpesaStkRequestSchema } },
@@ -79,6 +85,9 @@ const mpesaStkPushRoute = createRoute({
 const mpesaStatusRoute = createRoute({
   method: "get",
   path: "/payments/mpesa/status",
+  description:
+    "Provide the matching guest session cookie or the owning user's signed-in Supabase session cookie to identify the order owner.",
+  security: [{ sessionCookie: [] }],
   request: {
     query: mpesaStatusQuerySchema,
   },

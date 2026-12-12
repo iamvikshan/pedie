@@ -1,8 +1,11 @@
 # Pedie Tech Debt & Follow-Up Ledger
 
-> Tracked after `feat/hono-effect-api` landed on top of `feat/offer-card-ui`
-> (#169). All `bun lint` errors are now at `0` (70 warnings remain) and
-> `runSafe` has been retired.
+> Tracked across Stack #258 (`#168` `feat/offer-card-db` → `#169`
+> `feat/offer-card-ui` → `#454` `feat/hono-effect-api` → `#455`
+> `feat/payment-hardening` → `#456` `chore/ci-contract-gates`). All `bun lint`
+> errors are at `0` (70 warnings remain) and `runSafe` has been retired.
+> Immediate post-merge follow-up scope is specified in
+> `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`.
 
 ## Remaining Debt (Prioritized)
 
@@ -17,15 +20,22 @@
   primitives, then flip those 6 rules from `"warn"` to `"error"` in
   `.oxlintrc.jsonc`.
 
-### 2. Data-Boundary & Layer Injection
+### 2. Data-Boundary, Rate Limiting & Layer Injection
 
+- **Rate limiting (Upstash → Supabase Postgres):** Replace `@upstash/ratelimit`
+  / `@upstash/redis` in `RateLimiterServiceLive` (`src/server/effectHttp.ts`)
+  and `createRateLimiter` (`src/lib/security/rateLimit.ts`) with a Postgres
+  `public.rate_limits` table + `SECURITY DEFINER` `public.check_rate_limit` RPC
+  that fails open on transport errors
+  (`.gossip/POST_STACK_HARDENING_BLUEPRINT.md` §1).
 - **`src/lib/data/offers.ts` (`callRpc`):** Still catches RPC errors and returns
   `null` so callers fall back to `[]`. Migrate callers to `validatedRpcEffect`
   and surface schema/RPC failures as real incidents.
 - **Effect `Layer` wiring in `src/server/services/*`:** `SupabaseAdmin`,
   `RateLimiterService`, and `OrderCallerService` tags exist in
-  `src/lib/effect.ts`; wire `Layer.provide` in `src/server/app.ts` and service
-  functions so tests can inject mock layers without `mock.module` (post-`#456`).
+  `src/lib/effect.ts`; wire `Layer.provide` in `src/server/app.ts` and
+  remaining service functions so tests can inject mock layers without
+  `mock.module` (post-`#456`).
 - **`src/schemas/api.ts` & `src/schemas/payment.ts`:** `newsletter_subscribers`
   is absent from `types/supabase.ts`, requiring a scoped `NewsletterTableClient`
   adapter in `src/server/routes/ops.ts`. Add the table migration and regenerate
@@ -40,6 +50,17 @@
 - **Client-supplied `x-forwarded-for` in `src/server/routes/ops.ts`:** The
   newsletter rate limiter keys on `x-forwarded-for` / `x-real-ip`; relies on the
   edge proxy overwriting `x-forwarded-for` before reaching the app.
+
+### 3b. Database Snapshot CLI & Storefront Polish (`#168` / `#169` Deferments)
+
+- **`scripts/db/snapshot.ts`:** Classify `postal_addresses`, `staff_members`,
+  and `store_config`, and filter stale `carryFromMigrations` DML referencing
+  dropped tables (`collection_items`) or pre-rename columns (`o.price`)
+  (`.gossip/POST_STACK_HARDENING_BLUEPRINT.md` §2).
+- **Storefront follow-ups:** Retire `promise-card.tsx` into `PromoCard`, scope
+  `source`/`source_url` to affiliate/offsite offers with a shared
+  `checkout-module.tsx` CTA handler, and clean up `footer-newsletter.tsx`
+  (`.gossip/POST_STACK_HARDENING_BLUEPRINT.md` §3).
 
 ### 4. Store & Asset Hygiene
 
@@ -60,7 +81,7 @@
   sites lacking `RAISE LOG`. Pay down incrementally by deleting entries as files
   are touched.
 
-## Next Stacked PRs
+## Stack #258 & Next PRs
 
 1. **`feat/payment-hardening`** (active — see
    `.gossip/PAYMENT_HARDENING_BLUEPRINT.md`):
@@ -96,3 +117,5 @@
 3. **Mina Shopper Concierge** (deferred):
    - `pedie-concierge` Cloudflare AI Gateway + pgvector/SQL catalog RPCs +
      search UI integration.
+3. **Post-Stack Hardening (fresh PR off `main` after `[skip release]` merge):**
+   - See `.gossip/POST_STACK_HARDENING_BLUEPRINT.md`.

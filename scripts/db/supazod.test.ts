@@ -286,6 +286,21 @@ describe("publicReserveReceiptResendReturnsSchema", () => {
       },
     ])
   })
+
+  test("generator rewrites raw reserve_receipt_resend output to make reservation_token and retry_after_seconds nullable", () => {
+    const raw = `export const publicReserveReceiptResendReturnsSchema = z.array(
+  z.object({
+    allowed: z.boolean(),
+    reason: z.string(),
+    reservation_token: z.string(),
+    retry_after_seconds: z.number(),
+  }),
+);`
+    const coerced = coerceNumerics(raw)
+    const { src } = coerceUuids(coerced.src)
+    expect(src).toContain("reservation_token: z.string().nullable(),")
+    expect(src).toContain("retry_after_seconds: z.coerce.number().nullable(),")
+  })
 })
 
 describe("nullable RPC return schemas", () => {

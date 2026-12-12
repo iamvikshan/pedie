@@ -40,7 +40,7 @@ bun dev
 ### Run Linting and Type Verification
 
 ```bash
-bun run check
+bun run gates
 ```
 
 ### Execute Tests

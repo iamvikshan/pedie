@@ -68,7 +68,8 @@ export const newsletterRequestSchema = z.object({
     .trim()
     .toLowerCase()
     .max(254)
-    .pipe(z.email({ pattern: z.regexes.html5Email })),
+    .pipe(z.email({ pattern: z.regexes.html5Email }))
+    .openapi({ format: "email" }),
 })
 
 export const newsletterResponseSchema = z.object({
@@ -84,6 +85,15 @@ export const newsletterMutationResultSchema = z.object({
     .nullable(),
 })
 
+export const cookieMutationOriginParameter = {
+  in: "header",
+  name: "Origin",
+  required: false,
+  schema: { type: "string" },
+  description:
+    "Send an allowed Origin with session cookies. Without an Origin header, Sec-Fetch-Site or Referer evidence is accepted instead.",
+} as const
+
 export const revalidateRequestSchema = z
   .object({
     path: z.string().min(1).optional(),
@@ -93,6 +103,7 @@ export const revalidateRequestSchema = z
   .refine(data => Boolean(data.path ?? data.tag), {
     message: "Provide path or tag",
   })
+  .openapi({ anyOf: [{ required: ["path"] }, { required: ["tag"] }] })
 
 export const revalidateResponseSchema = z.object({
   revalidated: z.boolean(),
@@ -114,12 +125,9 @@ export const orderItemIdParamSchema = z.object({
 
 export const addOrderItemRequestSchema = z.object({
   offer_id: publicOrderItemsInsertSchema.shape.offer_id,
-  quantity: publicOrderItemsInsertSchema.shape.quantity
-    .refine(
-      n => Number.isInteger(n) && n > 0,
-      "Quantity must be a positive integer",
-    )
-    .default(1),
+  // INTENTIONAL: JSON request body quantity must be an integer > 0 for OpenAPI exclusiveMinimum.
+  // oxlint-disable-next-line pedie/no-ad-hoc-zod
+  quantity: z.number().int().positive().default(1),
 })
 
 export const applyCouponRequestSchema = z.object({

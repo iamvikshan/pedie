@@ -5,6 +5,7 @@ import {
   applyCouponRequestSchema,
   claimOrdersResponseSchema,
   contactSchema,
+  cookieMutationOriginParameter,
   orderIdParamSchema,
   orderItemIdParamSchema,
   postalAddressSchema,
@@ -27,6 +28,7 @@ import {
 const addOrderItemRoute = createRoute({
   method: "post",
   path: "/orders/items",
+  parameters: [cookieMutationOriginParameter],
   request: {
     body: {
       content: { "application/json": { schema: addOrderItemRequestSchema } },
@@ -45,6 +47,7 @@ const addOrderItemRoute = createRoute({
 const removeOrderItemRoute = createRoute({
   method: "delete",
   path: "/orders/items/{id}",
+  parameters: [cookieMutationOriginParameter],
   request: { params: orderItemIdParamSchema },
   responses: {
     200: {
@@ -58,6 +61,7 @@ const removeOrderItemRoute = createRoute({
 const updateContactRoute = createRoute({
   method: "patch",
   path: "/orders/{id}/contact",
+  parameters: [cookieMutationOriginParameter],
   request: {
     params: orderIdParamSchema,
     body: {
@@ -77,6 +81,7 @@ const updateContactRoute = createRoute({
 const updateShippingRoute = createRoute({
   method: "patch",
   path: "/orders/{id}/shipping",
+  parameters: [cookieMutationOriginParameter],
   request: {
     params: orderIdParamSchema,
     body: {
@@ -96,6 +101,7 @@ const updateShippingRoute = createRoute({
 const applyCouponRoute = createRoute({
   method: "post",
   path: "/orders/{id}/coupon",
+  parameters: [cookieMutationOriginParameter],
   request: {
     params: orderIdParamSchema,
     body: {
@@ -115,6 +121,7 @@ const applyCouponRoute = createRoute({
 const submitOrderRoute = createRoute({
   method: "post",
   path: "/orders/{id}/submit",
+  parameters: [cookieMutationOriginParameter],
   request: { params: orderIdParamSchema },
   responses: {
     200: {
@@ -128,6 +135,7 @@ const submitOrderRoute = createRoute({
 const cancelOrderRoute = createRoute({
   method: "post",
   path: "/orders/{id}/cancel",
+  parameters: [cookieMutationOriginParameter],
   request: { params: orderIdParamSchema },
   responses: {
     200: {
@@ -141,6 +149,18 @@ const cancelOrderRoute = createRoute({
 const claimOrdersRoute = createRoute({
   method: "post",
   path: "/orders/claim",
+  description:
+    "Requires a signed-in Supabase session cookie. Include store_session to identify the guest orders to claim. For cookie-authenticated requests, send origin evidence accepted by the origin guard: an allowed Origin, Sec-Fetch-Site of same-origin or none, or an allowed Referer, in that order.",
+  security: [{ sessionCookie: [] }],
+  parameters: [
+    {
+      in: "header",
+      name: "Origin",
+      required: true,
+      schema: { type: "string" },
+      description: "Origin evidence for clients that set it explicitly.",
+    },
+  ],
   responses: {
     200: {
       description: "Claimed guest orders for signed-in user",
@@ -153,6 +173,7 @@ const claimOrdersRoute = createRoute({
 const resendReceiptRoute = createRoute({
   method: "post",
   path: "/orders/{id}/receipt/resend",
+  parameters: [cookieMutationOriginParameter],
   request: { params: orderIdParamSchema },
   responses: {
     200: {
