@@ -137,13 +137,24 @@ describe("payment hardening migration", () => {
     )
   })
 
-  test("batch 1 qodo CLI fixes: EXECUTE INTO, bag/abandoned discount skip, discounts->offers lock order, claim_notification_send clears resend_reserved_at, and outbox sent reconciliation", () => {
+  test("batch 1 qodo CLI fixes: EXECUTE INTO, bag/abandoned discount skip, discounts->offers lock order, claim_notification_send preserves resend_reserved_at while release_receipt_resend clears it, and outbox sent reconciliation", () => {
     expect(migration).toContain("INTO v_has_unknown;")
     expect(migration).toContain("'bag'::public.order_status,")
     expect(migration).toContain(
       "PERFORM 1 FROM public.discounts WHERE id = v_order.discount_id FOR UPDATE;",
     )
-    expect(migration).toContain("resend_reserved_at = NULL,")
+    const claimStart = migration.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."claim_notification_send"',
+    )
+    const claimEnd = migration.indexOf("$$;", claimStart)
+    const claimBody = migration.slice(claimStart, claimEnd)
+    expect(claimBody).not.toContain("resend_reserved_at = NULL")
+    const releaseStart = migration.indexOf(
+      'CREATE OR REPLACE FUNCTION "public"."release_receipt_resend"',
+    )
+    const releaseEnd = migration.indexOf("$$;", releaseStart)
+    const releaseBody = migration.slice(releaseStart, releaseEnd)
+    expect(releaseBody).toContain("resend_reserved_at = NULL,")
     expect(migration).toContain("WITH already_sent AS (")
   })
 
@@ -203,12 +214,32 @@ describe("payment hardening migration", () => {
     )
   })
 
-  test("DMvrs & C8uIB: M-Pesa backfill dedupes checkout_request_id and reserve_receipt_resend blocks uncertain sent resends", () => {
+  test("DMvrs & C8uIB: M-Pesa backfill dedupes checkout_request_id and reserve_receipt_resend blocks uncertain sent resends while ignoring definitive rejections", () => {
     expect(migration).toContain("unique_mpesa_candidates AS")
     expect(migration).toContain("safe_mpesa_tx_id")
     expect(migration).toContain(
-      "v_status = 'sent'::public.notification_status AND v_last_error IS NOT NULL AND v_resend_reserved_at IS NOT NULL",
+      "v_last_error NOT LIKE 'definitive_rejection:%'",
+    )
+    expect(migration).toContain(
+      "v_status = 'sent'::public.notification_status AND v_resend_reserved_at IS NOT NULL",
     )
     expect(migration).toContain("pa.raw_payload->>'reconciliation_required'")
+  })
+
+  test("SQL hardening: expired order open-attempt check, M-Pesa ResultCode failure handling, replacement quarantine, and outbox receipt lease deferral", () => {
+    expect(migration).toContain(
+      "AND COALESCE(o.expires_at, o.created_at + interval '30 minutes') > clock_timestamp()",
+    )
+    expect(migration).toContain(
+      "(v_unmatched.raw_payload->'Body'->'stkCallback'->>'ResultCode') IS NOT NULL",
+    )
+    expect(migration).toContain(
+      "(p_raw_payload->'Body'->'stkCallback'->>'ResultCode') IS NOT NULL",
+    )
+    expect(migration).toContain(
+      "IF v_attempt.status IN ('superseded'::public.payment_attempt_status, 'failed'::public.payment_attempt_status)",
+    )
+    expect(migration).toContain("AND NOT v_has_replacement_attempt")
+    expect(migration).toContain("IF v_row.event_type = 'payment_receipt' THEN")
   })
 })

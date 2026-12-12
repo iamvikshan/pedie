@@ -600,7 +600,9 @@ CREATE OR REPLACE FUNCTION "public"."order_has_open_payment_attempt"("p_order_id
        AND EXISTS (
            SELECT 1
            FROM public.payment_attempts pa
+           JOIN public.orders o ON o.id = pa.order_id
            WHERE pa.order_id = p_order_id
+             AND COALESCE(o.expires_at, o.created_at + interval '30 minutes') > clock_timestamp()
              AND pa.status IN (
                  'initiated'::public.payment_attempt_status,
                  'pending_gateway'::public.payment_attempt_status
@@ -882,26 +884,36 @@ BEGIN
         SET resolved_at = now()
         WHERE checkout_request_id = p_gateway_tx_id;
 
-        v_amount_valid := (
-            v_unmatched.amount IS NOT NULL
-            AND v_amount_due_now IS NOT NULL
-            AND v_unmatched.amount = ceil(v_amount_due_now)
-        );
-        IF NOT v_amount_valid THEN
-            RAISE LOG '[SECURITY] Early M-Pesa callback amount mismatch on complete_payment_attempt: order=%, expected=%, received=%',
-                v_order_id, ceil(v_amount_due_now), v_unmatched.amount;
-        END IF;
+        IF (v_unmatched.raw_payload->'Body'->'stkCallback'->>'ResultCode') IS NOT NULL
+           AND (v_unmatched.raw_payload->'Body'->'stkCallback'->>'ResultCode') <> '0' THEN
+            UPDATE public.payment_attempts
+            SET status = 'failed'::public.payment_attempt_status,
+                raw_payload = COALESCE(v_unmatched.raw_payload, raw_payload),
+                updated_at = now()
+            WHERE id = p_attempt_id
+              AND status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status);
+        ELSE
+            v_amount_valid := (
+                v_unmatched.amount IS NOT NULL
+                AND v_amount_due_now IS NOT NULL
+                AND v_unmatched.amount = ceil(v_amount_due_now)
+            );
+            IF NOT v_amount_valid THEN
+                RAISE LOG '[SECURITY] Early M-Pesa callback amount mismatch on complete_payment_attempt: order=%, expected=%, received=%',
+                    v_order_id, ceil(v_amount_due_now), v_unmatched.amount;
+            END IF;
 
-        PERFORM public.settle_payment_attempt(
-            p_gateway_tx_id,
-            'mpesa'::public.payment_method,
-            v_unmatched.receipt_number,
-            v_unmatched.raw_payload,
-            v_order_id,
-            false,
-            NOT v_amount_valid,
-            v_unmatched.amount
-        );
+            PERFORM public.settle_payment_attempt(
+                p_gateway_tx_id,
+                'mpesa'::public.payment_method,
+                v_unmatched.receipt_number,
+                v_unmatched.raw_payload,
+                v_order_id,
+                false,
+                NOT v_amount_valid,
+                v_unmatched.amount
+            );
+        END IF;
     END IF;
 END;
 $$;
@@ -1042,7 +1054,26 @@ BEGIN
           AND off.id IS NULL
     ) INTO v_items_available;
 
+    IF v_attempt.status IN ('superseded'::public.payment_attempt_status, 'failed'::public.payment_attempt_status)
+       AND v_order.settled_attempt_id IS NULL
+       AND v_order.status = 'payment_due'::public.order_status
+       AND v_order.stock_restored_at IS NULL
+       AND v_items_available
+       AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp() THEN
+        SELECT EXISTS (
+            SELECT 1
+            FROM public.payment_attempts pa
+            WHERE pa.order_id = v_order.id
+              AND pa.id <> v_attempt.id
+              AND pa.status IN (
+                  'initiated'::public.payment_attempt_status,
+                  'pending_gateway'::public.payment_attempt_status
+              )
+        ) INTO v_has_replacement_attempt;
+    END IF;
+
     IF NOT p_force_quarantine
+       AND NOT v_has_replacement_attempt
        AND v_attempt.status IS DISTINCT FROM 'superseded'::public.payment_attempt_status
        AND v_order.status = 'payment_due'::public.order_status
        AND v_order.settled_attempt_id IS NULL
@@ -1088,24 +1119,6 @@ BEGIN
     IF v_order.status = 'payment_due'::public.order_status THEN
         RAISE LOG 'settle_payment_attempt quarantining: order=%, attempt=%, expires_at=%, items_available=%',
             v_order.id, v_attempt.id, v_order.expires_at, v_items_available;
-    END IF;
-
-    IF v_attempt.status = 'superseded'::public.payment_attempt_status
-       AND v_order.settled_attempt_id IS NULL
-       AND v_order.status = 'payment_due'::public.order_status
-       AND v_order.stock_restored_at IS NULL
-       AND v_items_available
-       AND COALESCE(v_order.expires_at, v_order.created_at + interval '30 minutes') > clock_timestamp() THEN
-        SELECT EXISTS (
-            SELECT 1
-            FROM public.payment_attempts pa
-            WHERE pa.order_id = v_order.id
-              AND pa.id <> v_attempt.id
-              AND pa.status IN (
-                  'initiated'::public.payment_attempt_status,
-                  'pending_gateway'::public.payment_attempt_status
-              )
-        ) INTO v_has_replacement_attempt;
     END IF;
 
     -- Late callback after expiry, cancellation, or refund: quarantine instead of dropping.
@@ -1298,7 +1311,7 @@ BEGIN
         RETURN;
     END IF;
 
-    SELECT po.status, po.next_attempt_at, po.attempts
+    SELECT po.status, po.next_attempt_at, po.attempts, po.event_type, po.order_id
     INTO v_row
     FROM public.payment_outbox po
     WHERE po.id = p_outbox_id
@@ -1317,6 +1330,30 @@ BEGIN
        OR v_row.attempts >= v_max_attempts THEN
         RETURN QUERY SELECT false, v_row.attempts, v_row.next_attempt_at;
         RETURN;
+    END IF;
+
+    IF v_row.event_type = 'payment_receipt' THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public.notification_log nl
+            WHERE nl.dedupe_key = 'payment_confirmation:' || v_row.order_id::text
+              AND nl.status <> 'sent'::public.notification_status
+              AND nl.send_lease_expires_at IS NOT NULL
+              AND nl.send_lease_expires_at > v_now
+        ) THEN
+            UPDATE public.payment_outbox po
+            SET status = 'pending'::public.outbox_status,
+                next_attempt_at = LEAST(
+                    (SELECT nl.send_lease_expires_at + interval '1 second'
+                     FROM public.notification_log nl
+                     WHERE nl.dedupe_key = 'payment_confirmation:' || v_row.order_id::text),
+                    v_now + interval '2 minutes'
+                )
+            WHERE po.id = p_outbox_id;
+
+            RETURN QUERY SELECT false, v_row.attempts, NULL::timestamptz;
+            RETURN;
+        END IF;
     END IF;
 
     v_new_lease := GREATEST(v_now + v_lease, p_expected_lease_at + interval '1 millisecond');
@@ -1373,6 +1410,17 @@ BEGIN
     LIMIT 1;
 
     IF FOUND THEN
+        IF (p_raw_payload->'Body'->'stkCallback'->>'ResultCode') IS NOT NULL
+           AND (p_raw_payload->'Body'->'stkCallback'->>'ResultCode') <> '0' THEN
+            UPDATE public.payment_attempts
+            SET status = 'failed'::public.payment_attempt_status,
+                raw_payload = COALESCE(p_raw_payload, raw_payload),
+                updated_at = now()
+            WHERE gateway_tx_id = p_checkout_request_id
+              AND status IN ('initiated'::public.payment_attempt_status, 'pending_gateway'::public.payment_attempt_status);
+            RETURN;
+        END IF;
+
         v_amount_valid := (
             p_amount IS NOT NULL
             AND v_amount_due_now IS NOT NULL
@@ -1479,8 +1527,12 @@ BEGIN
         RETURN;
     END IF;
 
-    IF (v_status = 'pending'::public.notification_status AND v_last_error IS NOT NULL)
-       OR (v_status = 'sent'::public.notification_status AND v_last_error IS NOT NULL AND v_resend_reserved_at IS NOT NULL) THEN
+    IF v_last_error IS NOT NULL
+       AND v_last_error NOT LIKE 'definitive_rejection:%'
+       AND (
+           v_status = 'pending'::public.notification_status
+           OR (v_status = 'sent'::public.notification_status AND v_resend_reserved_at IS NOT NULL)
+       ) THEN
         RETURN QUERY SELECT false, NULL::integer, 'uncertain_pending'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;

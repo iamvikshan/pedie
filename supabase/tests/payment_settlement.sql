@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(66);
+SELECT plan(68);
 
 INSERT INTO brands (id, name, slug)
 VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
@@ -400,11 +400,14 @@ SET status = 'pending',
     last_error = 'Email provider request timed out',
     send_lease_expires_at = clock_timestamp() - interval '1 second'
 WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+CREATE TEMP TABLE before_uncertain5 AS
+SELECT resend_count FROM notification_log
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 SELECT is(reason, 'uncertain_pending', 'reserve_receipt_resend blocks pending row with uncertain last_error')
 FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 0, 3);
-SELECT is(resend_count, 1, 'uncertain_pending block does not increment resend_count')
-FROM notification_log
-WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+SELECT is(nl.resend_count, b.resend_count, 'uncertain_pending block does not increment resend_count')
+FROM notification_log nl, before_uncertain5 b
+WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 
 -- C8uIB: sent row with uncertain forced-resend last_error and resend_reserved_at is blocked after lease expiry
 INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
@@ -448,6 +451,39 @@ SELECT ok(
      WHERE nl.dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000016'),
     'stale lease_token update leaves active owner row untouched'
 );
+
+-- BL5wr: definitive_rejection: on sent row does not trigger uncertain_pending, whereas pre-dispatch marker does
+INSERT INTO orders (id, sid, status, created_at, expires_at, amount_due_now)
+VALUES ('00000000-0000-4000-8000-000000000017', 'sent-definitive', 'processing', now(), now() + interval '1 hour', 100),
+       ('00000000-0000-4000-8000-000000000018', 'sent-predispatch', 'processing', now(), now() + interval '1 hour', 100);
+INSERT INTO notification_log (dedupe_key, kind, order_id, recipient, status, resend_count, last_error, resend_reserved_at, send_lease_expires_at, lease_token)
+VALUES (
+    'payment_confirmation:00000000-0000-4000-8000-000000000017',
+    'payment_confirmation',
+    '00000000-0000-4000-8000-000000000017',
+    'test@example.org',
+    'sent',
+    1,
+    'definitive_rejection: 422 Unprocessable Entity',
+    clock_timestamp() - interval '5 minutes',
+    clock_timestamp() - interval '3 minutes',
+    NULL
+), (
+    'payment_confirmation:00000000-0000-4000-8000-000000000018',
+    'payment_confirmation',
+    '00000000-0000-4000-8000-000000000018',
+    'test@example.org',
+    'sent',
+    1,
+    'Email dispatch in progress',
+    clock_timestamp() - interval '5 minutes',
+    clock_timestamp() - interval '3 minutes',
+    gen_random_uuid()
+);
+SELECT is(reason, 'reserved', 'definitive_rejection on sent row does not block subsequent manual resend')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000017', 'test@example.org', 0, 3);
+SELECT is(reason, 'uncertain_pending', 'pre-dispatch marker on expired sent resend blocks subsequent manual resend')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000018', 'test@example.org', 0, 3);
 
 SELECT * FROM finish();
 ROLLBACK;
