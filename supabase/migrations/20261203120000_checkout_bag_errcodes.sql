@@ -31,11 +31,13 @@ BEGIN
     END IF;
 
     IF v_status IS DISTINCT FROM 'bag'::public.order_status THEN
+        RAISE LOG 'checkout_bag failed: order=%, reason=not_a_bag, status=%', p_order_id, v_status;
         RAISE EXCEPTION 'Order is not a bag'
             USING ERRCODE = 'P0409';
     END IF;
 
     IF NOT EXISTS (SELECT 1 FROM public.order_items WHERE order_id = p_order_id) THEN
+        RAISE LOG 'checkout_bag failed: order=%, reason=empty_order_items', p_order_id;
         RAISE EXCEPTION 'Cannot checkout an empty order'
             USING ERRCODE = 'P0400';
     END IF;
@@ -50,6 +52,7 @@ BEGIN
         LEFT JOIN public.offers off ON oi.offer_id = off.id AND off.status = 'active'::public.offer_status AND (off.quantity > 0 OR off.offer_type <> 'standard'::public.offer_type)
         WHERE oi.order_id = p_order_id AND off.id IS NULL
     ) THEN
+        RAISE LOG 'checkout_bag failed: order=%, reason=items_unavailable', p_order_id;
         RAISE EXCEPTION 'One or more items in your cart are no longer available'
             USING ERRCODE = 'P0409';
     END IF;
@@ -65,6 +68,7 @@ BEGIN
     WHERE order_id = p_order_id;
 
     IF v_sub = 0 THEN
+        RAISE LOG 'checkout_bag failed: order=%, reason=zero_subtotal', p_order_id;
         RAISE EXCEPTION 'Cannot checkout an empty order'
             USING ERRCODE = 'P0400';
     END IF;

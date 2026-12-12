@@ -2,6 +2,9 @@ import { publicOrdersRowSchema, z } from "@schemas/supazod"
 
 export const paymentErrorResponseSchema = z.object({
   error: z.string().nullable().optional(),
+  code: z.string().nullable().optional(),
+  attemptId: z.string().nullable().optional(),
+  checkoutRequestId: z.string().nullable().optional(),
 })
 
 export const mpesaStkRequestSchema = z.object({
@@ -27,10 +30,19 @@ export const stkPushResponseSchema = z.object({
   _warning: z.string().optional(),
 })
 
+export const mpesaSettlementStatusSchema = z.enum([
+  "pending",
+  "settled",
+  "refund_required",
+  "failed",
+])
+
 export const stkStatusResponseSchema = z.object({
   ResultCode: z.union([z.string(), z.number()]).nullable().optional(),
   MpesaReceiptNumber: z.string().nullable().optional(),
   ResultDesc: z.string().nullable().optional(),
+  order_status: publicOrdersRowSchema.shape.status.optional(),
+  settlement_status: mpesaSettlementStatusSchema.optional(),
 })
 
 export const paypalCreateRequestSchema = z.object({
@@ -63,6 +75,12 @@ export const paypalWebhookSchema = z.object({
   resource: z.object({
     id: z.string().optional(),
     status: z.string().optional(),
+    amount: z
+      .object({
+        currency_code: z.string().optional(),
+        value: z.string().optional(),
+      })
+      .optional(),
     custom_id: z.string().optional(),
     purchase_units: z
       .array(

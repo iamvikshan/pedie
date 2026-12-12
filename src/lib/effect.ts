@@ -84,7 +84,7 @@ export type AdminSupabaseClient = ReturnType<typeof createAdminClient>
 
 export class SupabaseAdmin extends Context.Service<
   SupabaseAdmin,
-  AdminSupabaseClient
+  () => AdminSupabaseClient
 >()("SupabaseAdmin") {}
 
 export type RateLimitWindow = `${number} s` | `${number} m` | `${number} h`
@@ -97,7 +97,7 @@ export class RateLimiterService extends Context.Service<
       key: string,
       requests: number,
       window: RateLimitWindow,
-    ) => Effect.Effect<void, RateLimitError>
+    ) => Effect.Effect<void, RateLimitError | ServiceUnavailableError>
   }
 >()("RateLimiterService") {}
 

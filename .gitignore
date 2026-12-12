@@ -46,7 +46,10 @@ scripts/bootstrap.sh
 .antigravitycli/
 .understand-anything/
 .agents/skills/understand*
-.gossip/
+.gossip/*
+!.gossip/*_BLUEPRINT.md
+!.gossip/TECH_DEBT_LEDGER.md
+!.gossip/OFFER_CARD_UI_CATCHUP.md
 
 # Supabase Local Dev
 supabase/seed.sql

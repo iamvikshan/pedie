@@ -2,33 +2,32 @@ import { Resend } from "resend"
 
 class ConfiguredResend {
   private instance: Resend | null = null
-
-  constructor(apiKey?: string) {
-    if (apiKey && apiKey.trim() !== "") {
-      this.instance = new Resend(apiKey)
-    }
-  }
+  private currentKey: string | undefined
 
   get emails() {
-    if (!this.instance) {
+    const key = process.env.RESEND_API_KEY?.trim()
+    if (!key) {
       throw new Error(
         "Resend email client is not configured. Please ensure RESEND_API_KEY is defined and is a non-empty string in your environment variables.",
       )
+    }
+    if (!this.instance || this.currentKey !== key) {
+      this.instance = new Resend(key)
+      this.currentKey = key
     }
     return this.instance.emails
   }
 }
 
-const apiKey = process.env.RESEND_API_KEY
-
-if (!apiKey || apiKey.trim() === "") {
+if (!process.env.RESEND_API_KEY?.trim()) {
   console.warn(
     "RESEND_API_KEY is not set or is empty. Email functionality will be disabled.",
   )
 }
 
-export const resend = new ConfiguredResend(apiKey)
-export const isEmailConfigured = () => !!apiKey && apiKey.trim() !== ""
+export const resend = new ConfiguredResend()
+export const isEmailConfigured = () =>
+  Boolean(process.env.RESEND_API_KEY?.trim())
 
 export async function sendRawEmail({
   from,

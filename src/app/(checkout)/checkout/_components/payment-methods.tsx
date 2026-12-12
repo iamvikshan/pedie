@@ -10,6 +10,8 @@ export type PaymentMethodsProps = {
   orderId: string
   amount: number
   phone: string | null
+  onTerminal?: ((message: string) => void) | undefined
+  onAttemptRefundRequired?: (() => void) | undefined
   onMpesaSuccess: (receiptNumber: string) => void
 }
 
@@ -49,6 +51,8 @@ export function PaymentMethods({
   orderId,
   amount,
   phone,
+  onTerminal,
+  onAttemptRefundRequired,
   onMpesaSuccess,
 }: PaymentMethodsProps) {
   if (!MPESA_ENABLED && !PAYPAL_ENABLED) {
@@ -101,6 +105,8 @@ export function PaymentMethods({
             order_id={orderId}
             phone={phone}
             onSuccess={onMpesaSuccess}
+            onTerminal={onTerminal}
+            onAttemptRefundRequired={onAttemptRefundRequired}
           />
         </div>
       ) : (

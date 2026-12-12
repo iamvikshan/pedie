@@ -152,18 +152,21 @@ export function OrderSummary({ order, items, totals }: OrderSummaryProps) {
         </div>
 
         {/* Preorder deposit breakdown — only when a balance is owed later */}
-        {balance > 0 && (
-          <div className='rounded-2xl bg-primary/5 border border-primary/10 p-3.5 space-y-2 animate-fadeIn'>
-            <div className='flex justify-between text-primary font-bold text-xs'>
-              <span>Deposit Due Now</span>
-              <span className='font-mono'>{formatPrice(dueNow)}</span>
+        {balance > 0 &&
+          order.status !== "paid_refund_required" &&
+          order.status !== "cancelled" &&
+          order.status !== "refunded" && (
+            <div className='rounded-2xl bg-primary/5 border border-primary/10 p-3.5 space-y-2 animate-fadeIn'>
+              <div className='flex justify-between text-primary font-bold text-xs'>
+                <span>Deposit Due Now</span>
+                <span className='font-mono'>{formatPrice(dueNow)}</span>
+              </div>
+              <div className='flex justify-between text-muted-foreground/80 text-[10px] font-semibold border-t border-primary/10 pt-2 tracking-tight'>
+                <span>Balance to Pay on Delivery</span>
+                <span className='font-mono'>{formatPrice(balance)}</span>
+              </div>
             </div>
-            <div className='flex justify-between text-muted-foreground/80 text-[10px] font-semibold border-t border-primary/10 pt-2 tracking-tight'>
-              <span>Balance to Pay on Delivery</span>
-              <span className='font-mono'>{formatPrice(balance)}</span>
-            </div>
-          </div>
-        )}
+          )}
       </div>
     </div>
   )

@@ -50,6 +50,7 @@ export function CheckoutFlow({
 }: CheckoutFlowProps) {
   const router = useRouter()
   const [showInlineSignIn, setShowInlineSignIn] = useState(false)
+  const [terminalMessage, setTerminalMessage] = useState("")
   const [editingStep, setEditingStep] = useState<StepKey | null>(null)
 
   const isEditable = order.status === "bag"
@@ -98,6 +99,10 @@ export function CheckoutFlow({
     },
     [order.id, router],
   )
+  const handleAttemptRefundRequired = useCallback(() => {
+    router.refresh()
+  }, [router])
+  if (terminalMessage) return <p role='alert'>{terminalMessage}</p>
   const parsedAddressResult = postalAddressSchema
     .partial()
     .safeParse(order.shipping_address)
@@ -174,6 +179,8 @@ export function CheckoutFlow({
             orderId={order.id}
             amount={amountDueNow}
             phone={order.contact_phone}
+            onTerminal={setTerminalMessage}
+            onAttemptRefundRequired={handleAttemptRefundRequired}
             onMpesaSuccess={handleMpesaSuccess}
           />
         </section>

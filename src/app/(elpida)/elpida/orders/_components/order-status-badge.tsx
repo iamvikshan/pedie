@@ -14,6 +14,7 @@ const STATUS_VARIANT: Record<
   fulfilled: "success",
   cancelled: "destructive",
   refunded: "secondary",
+  paid_refund_required: "destructive",
 }
 
 /**
@@ -31,6 +32,7 @@ export const STATUS_DOT: Record<PublicOrdersRow["status"], string> = {
   fulfilled: "bg-success",
   cancelled: "bg-destructive",
   refunded: "bg-secondary-foreground",
+  paid_refund_required: "bg-destructive",
 }
 
 /** Order status pill, shared by the orders list and the order detail. */

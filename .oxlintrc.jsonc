@@ -68,7 +68,7 @@
           },
           {
             "name": "effect",
-            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/runSafe from @lib/effect, never from effect. See AGENTS.md.",
+            "message": "Three-layer import map: import Effect, tagged errors, queryEffect/rpcEffect/validatedRpcEffect from @lib/effect, never from effect. See AGENTS.md.",
           },
           {
             "name": "lucide-react",
@@ -226,6 +226,7 @@
     // radio inside a 32px colour swatch left the colour a 20px strip.
     "pedie/no-sr-only-control": "error",
     "pedie/no-double-assertion": "error",
+    "pedie/no-handwritten-db-type": "error",
 
     // Inline imposters: hand-rolled elements duplicating a primitive the store
     // already owns. components/ui and src/emails are exempted in `overrides`.

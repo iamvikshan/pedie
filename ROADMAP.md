@@ -82,10 +82,11 @@ coercion. Stacked on `#169`, `feat/hono-effect-api` unifies the backend on
 
 ## Priority 1 — Multi-Client Hono API, Effect Services & Payment Hardening
 
-Blueprints & debt tracking: `.gossip/HONO_EFFECT_API_BLUEPRINT.md` and
+Blueprints & debt tracking: `.gossip/PAYMENT_HARDENING_BLUEPRINT.md` and
 `.gossip/TECH_DEBT_LEDGER.md`.
 
-- [x] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`)**
+- [x] **Hono + Effect Core & Duplicate Cleanup (`feat/hono-effect-api`, PR
+      #454)**
   - Expanded `src/lib/effect.ts` with domain `Data.TaggedError`s, `Context.Tag`
     dependency injection (`SupabaseAdmin`, `OrderCallerService`,
     `RateLimiterService`), and `validatedRpcEffect`; retired `runSafe` across
@@ -103,7 +104,7 @@ Blueprints & debt tracking: `.gossip/HONO_EFFECT_API_BLUEPRINT.md` and
     `src/lib/catalog/resolveOffer.ts`, relocated
     `supabase/migrations/offerCards.test.ts` to `tests/offerCards.test.ts`, and
     deleted `src/app/_account/` and `types/banned/`.
-- [ ] **Checkout & Payment Hardening (`feat/payment-hardening`)**
+- [~] **Checkout & Payment Hardening (`feat/payment-hardening`)**
   - Add PayPal webhook signature verification (`PAYPAL-TRANSMISSION-SIG`) and
     fix `order.id` (`reference_id`) lookup.
   - Introduce `payment_attempts` ledger and atomic two-phase Postgres RPCs
