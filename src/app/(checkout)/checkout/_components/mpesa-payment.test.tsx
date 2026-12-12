@@ -399,4 +399,126 @@ describe("MpesaPayment", () => {
     expect(onError).not.toHaveBeenCalled()
     unmount()
   })
+
+  test("C8kcD & CuDvh: PAYMENT_RECONCILIATION_REQUIRED polling timeout locks into terminal state instead of enabling Retry", async () => {
+    const { MpesaPayment } = await import("./mpesa-payment")
+    const onStatusChange = mock()
+    const onTerminal = mock()
+    let scheduledPoll: (() => void) | undefined
+    const origSetInterval = globalThis.setInterval
+    const intervalSpy = spyOn(globalThis, "setInterval").mockImplementation(((
+      fn: () => void,
+      ms?: number,
+    ) => {
+      if (ms === 5000) {
+        scheduledPoll = fn
+        return setTimeout(() => undefined, 0)
+      }
+      return origSetInterval(fn, ms)
+    }) as typeof setInterval)
+
+    spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json(
+        {
+          error: "Persistence failed",
+          code: "PAYMENT_RECONCILIATION_REQUIRED",
+          attemptId: "44444444-4444-4444-8444-444444444444",
+          checkoutRequestId: "ws_CO_REC_TIMEOUT",
+        },
+        { status: 500 },
+      ),
+    )
+
+    try {
+      const { unmount } = render(
+        <MpesaPayment
+          amount={2500}
+          order_id='11111111-1111-4111-8111-111111111111'
+          phone='254712345678'
+          onSuccess={mock()}
+          onError={onError}
+          onTerminal={onTerminal}
+          onStatusChange={onStatusChange}
+        />,
+      )
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /pay kes 2,500 with m-pesa/i }),
+      )
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("polling")
+        expect(scheduledPoll).toBeDefined()
+      })
+
+      for (let i = 0; i < 13; i++) {
+        scheduledPoll?.()
+      }
+
+      await waitFor(() => {
+        expect(onStatusChange).toHaveBeenCalledWith("terminal")
+      })
+      expect(onTerminal).toHaveBeenCalledTimes(1)
+      expect(onError).not.toHaveBeenCalled()
+      expect(
+        screen.queryByRole("button", { name: /retry payment/i }),
+      ).not.toBeInTheDocument()
+      expect(
+        screen.getByRole("button", { name: /payment closed/i }),
+      ).toBeDisabled()
+      unmount()
+    } finally {
+      intervalSpy.mockRestore()
+    }
+  })
+
+  test("Brk7k: pending -> refund_required without refresh callback locks terminal, and pending -> failed stops polling", async () => {
+    const { handleMpesaPollResult } = await import("./mpesa-payment")
+    const setStatus = mock()
+    const setMessage = mock()
+    const onSuccess = mock()
+    const onTerminal = mock()
+    const pollRef = { current: setInterval(() => undefined, 60_000) }
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "ok",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
+        settlement_status: "refund_required",
+      },
+      "ws_CO_PENDING_TO_REFUND",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
+    )
+    expect(pollRef.current).toBeNull()
+    expect(setStatus).toHaveBeenCalledWith("terminal")
+    expect(onTerminal).toHaveBeenCalledTimes(1)
+
+    const setStatus2 = mock()
+    const onTerminal2 = mock()
+    const pollRef2 = { current: setInterval(() => undefined, 60_000) }
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "ok",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
+        settlement_status: "failed",
+      },
+      "ws_CO_PENDING_TO_FAILED",
+      pollRef2,
+      {
+        setStatus: setStatus2,
+        setMessage: mock(),
+        onSuccess,
+        onError,
+        onTerminal: onTerminal2,
+      },
+    )
+    expect(pollRef2.current).toBeNull()
+    expect(setStatus2).toHaveBeenCalledWith("terminal")
+    expect(onTerminal2).toHaveBeenCalledWith("This order is no longer payable.")
+  })
 })

@@ -20,6 +20,31 @@ function formatMethodLabel(method: string | null): string | null {
   return null
 }
 
+function formatRefundAmountLabel(order: {
+  collected_amount?: number | null
+  collected_currency?: string | null
+  gateway_amount: number | null
+  gateway_currency: string | null
+}): string {
+  if (order.collected_amount != null && order.collected_currency) {
+    const primary =
+      order.collected_currency === "KES"
+        ? formatPrice(order.collected_amount)
+        : `${order.collected_amount} ${order.collected_currency}`
+    const gatewaySuffix =
+      order.gateway_amount != null &&
+      order.gateway_currency &&
+      order.gateway_currency !== order.collected_currency
+        ? ` (${order.gateway_amount} ${order.gateway_currency})`
+        : ""
+    return `${primary}${gatewaySuffix}`
+  }
+  if (order.gateway_amount != null && order.gateway_currency) {
+    return `${order.gateway_amount} ${order.gateway_currency}`
+  }
+  return "Awaiting verification"
+}
+
 async function loadOwnedRefundOrder(
   rawOrderId: string | string[] | undefined,
 ): Promise<RefundOrderDetails | null> {
@@ -38,15 +63,11 @@ async function loadOwnedRefundOrder(
     (sessionId != null && order.sid === sessionId)
   if (!owns) return null
 
-  const gatewayInfo =
-    order.gateway_amount != null && order.gateway_currency
-      ? ` (${order.gateway_amount} ${order.gateway_currency})`
-      : ""
   return {
     reference: order.order_number ?? order.id,
     methodLabel: formatMethodLabel(order.payment_method),
     gatewayRef: order.gateway_transaction_id,
-    amountLabel: `${formatPrice(order.amount_due_now)}${gatewayInfo}`,
+    amountLabel: formatRefundAmountLabel(order),
   }
 }
 

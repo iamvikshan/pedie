@@ -34,6 +34,7 @@ function builderFor(relation: string) {
     "is",
     "or",
     "order",
+    "not",
     "maybeSingle",
     "limit",
   ]) {
@@ -221,9 +222,19 @@ describe("getActiveOrder", () => {
     ) => {
       const idFilter = calls.find(c => c.method === "eq" && c.args[0] === "id")
       if (idFilter?.args[1] === settledAttemptId) {
-        return { method: "mpesa", gateway_tx_id: "ws_CO_SETTLED" }
+        return {
+          method: "mpesa",
+          gateway_tx_id: "ws_CO_SETTLED",
+          collected_amount: 100,
+          currency: "KES",
+        }
       }
-      return { method: "paypal", gateway_tx_id: "PP_NEWEST" }
+      return {
+        method: "paypal",
+        gateway_tx_id: "PP_NEWEST",
+        collected_amount: 100,
+        currency: "KES",
+      }
     }
 
     tableData.orders = {
@@ -258,7 +269,7 @@ describe("getActiveOrder", () => {
     })
     expect(unpaidAttemptQuery?.calls).toContainEqual({
       method: "order",
-      args: ["created_at", { ascending: false }],
+      args: ["seq", { ascending: false }],
     })
     expect(unpaidAttemptQuery?.calls).toContainEqual({
       method: "limit",
@@ -319,52 +330,70 @@ describe("getActiveOrder", () => {
     expect(result?.paymentSummaryUnavailable).toBe(true)
   })
 
-  test("Brk6n: filters active initiated/pending_gateway attempts before ordering by created_at DESC, seq DESC even with reversed timestamps", async () => {
+  test("Brk6n & C8uHt: fetches open and failed attempts in one seq-ordered snapshot and ranks open before failed", async () => {
     tableData.orders = { ...ORDER, status: "payment_due" }
-    tableData.payment_attempts = (
-      calls: Array<{ method: string; args: unknown[] }>,
-    ) => {
-      const inCall = calls.find(c => c.method === "in")
-      if (
-        inCall &&
-        Array.isArray(inCall.args[1]) &&
-        inCall.args[1].includes("initiated")
-      ) {
-        return {
-          method: "mpesa",
-          status: "initiated",
-          gateway_tx_id: null,
-          updated_at: "2026-08-01T00:00:00Z",
-        }
-      }
-      return {
+    tableData.payment_attempts = [
+      {
         method: "paypal",
         status: "failed",
-        gateway_tx_id: "PP_OLD_FAILED",
+        gateway_tx_id: "PP_NEW_FAILED",
         updated_at: "2026-08-01T01:00:00Z",
-      }
-    }
+      },
+      {
+        method: "mpesa",
+        status: "initiated",
+        gateway_tx_id: null,
+        updated_at: "2026-08-01T00:00:00Z",
+      },
+    ]
 
     const result = await getActiveOrder(ORDER_ID, "a-session-id")
 
     expect(result?.paymentSummaryUnavailable).toBe(false)
     expect(result?.latestAttempt?.status).toBe("initiated")
     expect(result?.latestAttempt?.method).toBe("mpesa")
-    const attemptQuery = recordedQueries.find(
+    const attemptQueries = recordedQueries.filter(
       q => q.relation === "payment_attempts",
     )
-    expect(attemptQuery?.calls).toContainEqual({
+    expect(attemptQueries).toHaveLength(1)
+    expect(attemptQueries[0]?.calls).toContainEqual({
       method: "in",
-      args: ["status", ["initiated", "pending_gateway"]],
+      args: ["status", ["initiated", "pending_gateway", "failed"]],
     })
-    expect(attemptQuery?.calls).toContainEqual({
+    expect(attemptQueries[0]?.calls).toContainEqual({
       method: "is",
       args: ["refund_required_at", null],
     })
-    expect(attemptQuery?.calls).toContainEqual({
+    expect(attemptQueries[0]?.calls).toContainEqual({
       method: "order",
       args: ["seq", { ascending: false }],
     })
+  })
+
+  test("Brk61: getOrderById falls back on payment_attempts lookup or validation errors without dropping the order", async () => {
+    tableData.orders = {
+      ...ORDER,
+      status: "paid_refund_required",
+      settled_attempt_id: null,
+    }
+    tableData.vw_order_items = []
+    tableErrors.payment_attempts = { code: "08006", message: "db timeout" }
+
+    const onErrorResult = await getOrderById(ORDER_ID)
+    expect(onErrorResult).not.toBeNull()
+    expect(onErrorResult?.id).toBe(ORDER_ID)
+    expect(onErrorResult?.payment_method).toBeNull()
+    expect(onErrorResult?.paymentSummaryUnavailable).toBe(true)
+
+    tableErrors.payment_attempts = undefined
+    tableData.payment_attempts = {
+      method: "invalid-gateway",
+      gateway_tx_id: 123,
+    }
+    const onInvalidResult = await getOrderById(ORDER_ID)
+    expect(onInvalidResult).not.toBeNull()
+    expect(onInvalidResult?.payment_method).toBeNull()
+    expect(onInvalidResult?.paymentSummaryUnavailable).toBe(true)
   })
 
   test("Brk6w: builds ActiveOrderTotals fallback from order columns for paid_refund_required when vw_bag_totals has no row", async () => {

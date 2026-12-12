@@ -200,15 +200,17 @@ export function MpesaPayment({
   const [message, setMessage] = useState("")
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const checkoutIdRef = useRef<string>("")
+  const reconciliationLockedRef = useRef(false)
 
   useEffect(() => {
     onStatusChange?.(status)
   }, [status, onStatusChange])
 
   const startPolling = useCallback(
-    (checkoutRequestId: string) => {
+    (checkoutRequestId: string, options?: { lockOnTimeout?: boolean }) => {
       stopMpesaPolling(pollRef)
       checkoutIdRef.current = checkoutRequestId
+      reconciliationLockedRef.current = options?.lockOnTimeout ?? false
       setStatus("polling")
       setMessage("Check your phone and enter your M-Pesa PIN...")
 
@@ -217,6 +219,24 @@ export function MpesaPayment({
         void (async () => {
           attempts++
           if (attempts > 12) {
+            if (reconciliationLockedRef.current) {
+              const msg =
+                "Your payment request is being reconciled. Please do not pay again — refresh to check status."
+              failMpesaPolling(
+                pollRef,
+                {
+                  setStatus,
+                  setMessage,
+                  onSuccess,
+                  onTerminal,
+                  onError,
+                  onAttemptRefundRequired,
+                },
+                msg,
+                true,
+              )
+              return
+            }
             stopMpesaPolling(pollRef)
             setStatus("failed")
             setMessage(
@@ -307,7 +327,9 @@ export function MpesaPayment({
           parsedError.data.code === "PAYMENT_RECONCILIATION_REQUIRED"
         ) {
           if (parsedError.data.checkoutRequestId) {
-            startPolling(parsedError.data.checkoutRequestId)
+            startPolling(parsedError.data.checkoutRequestId, {
+              lockOnTimeout: true,
+            })
             setMessage("M-Pesa request sent — verifying your payment status...")
             return
           }

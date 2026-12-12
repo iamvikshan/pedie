@@ -57,6 +57,8 @@ describe("RefundRequiredPage", () => {
       payment_method: "paypal",
       gateway_transaction_id: "PAYPAL-ORDER-9",
       amount_due_now: 4500,
+      collected_amount: 34.62,
+      collected_currency: "USD",
       gateway_amount: 34.62,
       gateway_currency: "USD",
     })
@@ -71,6 +73,62 @@ describe("RefundRequiredPage", () => {
     expect(screen.getByText("PayPal")).toBeInTheDocument()
     expect(screen.getByText("PAYPAL-ORDER-9")).toBeInTheDocument()
     expect(screen.getByText(/34\.62 USD/)).toBeInTheDocument()
+  })
+
+  test("C8kcQ & C8uHk: shows collected_amount instead of expected amount_due_now on mismatched payments", async () => {
+    const { default: RefundRequiredPage } = await import("./page")
+    mockGetUser.mockResolvedValue({ id: "user-1" })
+    mockGetOrderById.mockResolvedValue({
+      id: ORDER_ID,
+      user_id: "user-1",
+      sid: null,
+      order_number: "PED-2026-010",
+      status: "paid_refund_required",
+      payment_method: "mpesa",
+      gateway_transaction_id: "ws_CO_MISMATCH",
+      amount_due_now: 4500,
+      collected_amount: 4000,
+      collected_currency: "KES",
+      gateway_amount: null,
+      gateway_currency: null,
+    })
+
+    render(
+      await RefundRequiredPage({
+        searchParams: Promise.resolve({ orderId: ORDER_ID }),
+      }),
+    )
+
+    expect(screen.getByText(/4,000/)).toBeInTheDocument()
+    expect(screen.queryByText(/4,500/)).not.toBeInTheDocument()
+  })
+
+  test("shows Awaiting verification when neither collected_amount nor gateway_amount is available", async () => {
+    const { default: RefundRequiredPage } = await import("./page")
+    mockGetUser.mockResolvedValue({ id: "user-1" })
+    mockGetOrderById.mockResolvedValue({
+      id: ORDER_ID,
+      user_id: "user-1",
+      sid: null,
+      order_number: "PED-2026-011",
+      status: "paid_refund_required",
+      payment_method: "mpesa",
+      gateway_transaction_id: "ws_CO_UNKNOWN",
+      amount_due_now: 4500,
+      collected_amount: null,
+      collected_currency: null,
+      gateway_amount: null,
+      gateway_currency: null,
+    })
+
+    render(
+      await RefundRequiredPage({
+        searchParams: Promise.resolve({ orderId: ORDER_ID }),
+      }),
+    )
+
+    expect(screen.getByText("Awaiting verification")).toBeInTheDocument()
+    expect(screen.queryByText(/4,500/)).not.toBeInTheDocument()
   })
 
   test("does not expose order details to a non-owner", async () => {
