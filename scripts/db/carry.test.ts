@@ -57,10 +57,11 @@ $$;`
   /** A semicolon inside a string is not a statement boundary. */
   test("a semicolon inside a string does not split", () => {
     const { statements } = collectTopLevelDml(
-      `insert into t (a) values ('a;b') on conflict do nothing;`,
+      `insert into t (a, b) values ('a;b', E'esc\\';still') on conflict do nothing;`,
     )
     expect(statements).toHaveLength(1)
     expect(statements[0]).toContain("'a;b'")
+    expect(statements[0]).toContain("on conflict do nothing")
   })
 
   /** `$1` is a positional parameter, not a dollar-quote tag. */
@@ -141,5 +142,63 @@ describe("renderCarry", () => {
     const { block, needsReview } = renderCarry(["insert into t (a) values (1)"])
     expect(needsReview).toHaveLength(1)
     expect(block).toContain("REVIEW")
+  })
+})
+
+describe("DO blocks are carried", () => {
+  /**
+   * The migrations end with `DO $$ ... raise exception ... $$` proof blocks.
+   * Collecting only INSERT/UPDATE/DELETE dropped every one of them, so a
+   * squashed baseline kept the schema and lost the checks on it.
+   */
+  test("collects a top-level DO block", () => {
+    const sql = `
+      insert into t (a) values (1) on conflict do nothing;
+      do $$ begin
+        if (select count(*) from t) = 0 then raise exception 'empty'; end if;
+      end $$;
+    `
+    const { statements, kinds } = collectTopLevelDml(sql)
+    expect(kinds).toEqual(["insert", "do"])
+    expect(statements[1]).toContain("raise exception")
+  })
+
+  /** A read-only DO block has no conflict target, so it is not flagged for review. */
+  test("does not demand ON CONFLICT of a read-only DO block", () => {
+    const { block, needsReview } = renderCarry([
+      "do $$ begin perform 1; end $$",
+    ])
+    expect(needsReview).toEqual([])
+    expect(block).not.toContain("REVIEW")
+  })
+
+  /** A DO block containing DML is still flagged for replay review. */
+  test("flags a DO block containing DML for review", () => {
+    const { needsReview } = renderCarry([
+      "do $$ begin insert into t (a) values (1); end $$",
+    ])
+    expect(needsReview).toHaveLength(1)
+  })
+
+  /** An INSERT without ON CONFLICT is still flagged — the guard still works. */
+  test("still flags an unguarded insert", () => {
+    const { needsReview } = renderCarry(["insert into t (a) values (1)"])
+    expect(needsReview).toHaveLength(1)
+  })
+
+  /** A DO block inside a function body is a definition, not a statement. */
+  test("ignores a DO-like body nested in a function", () => {
+    const sql = `
+      create function f() returns void language plpgsql as $fn$
+      begin
+        do $inner$
+        begin
+          insert into audit (x) values (1);
+        end
+        $inner$;
+      end
+      $fn$;
+    `
+    expect(collectTopLevelDml(sql).statements).toEqual([])
   })
 })

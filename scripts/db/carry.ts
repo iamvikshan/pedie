@@ -17,7 +17,17 @@
  * and is not used.
  */
 
-const DML = /^(insert|update|delete)\b/i
+/**
+ * What a schema-only dump loses and the baseline has to keep.
+ *
+ * `do` is here because a proof block is not decoration. The migrations in this
+ * repo end with `DO $$ ... raise exception ...$$` blocks that assert the
+ * invariants they just established, and a snapshot that drops them produces a
+ * baseline nobody checks. Collecting only INSERT/UPDATE/DELETE also silently
+ * lost any DATA MIGRATION written procedurally, which is a correctness bug
+ * rather than a missing nicety.
+ */
+const CARRIED = /^(insert|update|delete|do)\b/i
 
 type Scan = {
   /** The statements found at depth zero, trimmed, without the semicolon. */
@@ -83,42 +93,109 @@ export function collectTopLevelDml(sql: string): Scan {
  * returns `i`, meaning "ordinary character, handle it in the caller". Pulling
  * the four region kinds out here keeps the scan loop's branch count sane.
  */
-function skipRegion(sql: string, i: number): number {
+function isSqlIdentChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[A-Za-z0-9_$]/.test(ch)
+}
+
+function findContinuationQuote(sql: string, start: number): number | null {
+  let j = start
+  let sawNewline = false
+  while (j < sql.length) {
+    const commentEnd = skipComment(sql, j)
+    if (commentEnd > j) {
+      if (sql.slice(j, commentEnd).includes("\n")) sawNewline = true
+      j = commentEnd
+      continue
+    }
+    if (/\s/.test(sql[j] as string)) {
+      if (sql[j] === "\n") sawNewline = true
+      j += 1
+      continue
+    }
+    break
+  }
+  return sawNewline && sql[j] === "'" ? j : null
+}
+
+function skipSingleQuoted(
+  sql: string,
+  quoteStart: number,
+  escapeBackslash: boolean,
+): number {
+  const n = sql.length
+  let j = quoteStart + 1
+  while (j < n) {
+    if (escapeBackslash && sql[j] === "\\") {
+      if (j + 1 >= n) return n
+      j += 2
+      continue
+    }
+    if (sql[j] === "'") {
+      if (sql[j + 1] === "'") {
+        j += 2
+        continue
+      }
+      const nextQuote = findContinuationQuote(sql, j + 1)
+      if (nextQuote !== null) {
+        j = nextQuote + 1
+        continue
+      }
+      return j + 1
+    }
+    j++
+  }
+  return n
+}
+
+function skipDoubleQuoted(sql: string, quoteStart: number): number {
+  const n = sql.length
+  let j = quoteStart + 1
+  while (j < n) {
+    if (sql[j] === '"') {
+      if (sql[j + 1] === '"') {
+        j += 2
+        continue
+      }
+      return j + 1
+    }
+    j++
+  }
+  return n
+}
+
+function skipComment(sql: string, i: number): number {
   const n = sql.length
   const c = sql[i]
   const next = sql[i + 1]
-
   if (c === "-" && next === "-") {
     const end = sql.indexOf("\n", i)
     return end === -1 ? n : end
   }
-
   if (c === "/" && next === "*") {
     const end = sql.indexOf("*/", i + 2)
     return end === -1 ? n : end + 2
   }
+  return i
+}
 
-  if (c === "'") {
-    let j = i + 1
-    while (j < n) {
-      if (sql[j] === "'" && sql[j + 1] === "'") {
-        j += 2
-        continue
-      }
-      if (sql[j] === "'") break
-      j++
-    }
-    return j + 1
+function skipRegion(sql: string, i: number): number {
+  const commentEnd = skipComment(sql, i)
+  if (commentEnd > i) return commentEnd
+
+  const c = sql[i]
+  const prev = i > 0 ? sql[i - 1] : undefined
+  if ((c === "e" || c === "E") && sql[i + 1] === "'" && !isSqlIdentChar(prev)) {
+    return skipSingleQuoted(sql, i + 1, true)
   }
-
-  if (c === "$") {
+  if (c === "'") return skipSingleQuoted(sql, i, false)
+  if (c === '"') return skipDoubleQuoted(sql, i)
+  if (c === "$" && !isSqlIdentChar(prev)) {
     const tag = matchDollarTag(sql, i)
     if (tag !== null) {
       const close = sql.indexOf(tag, i + tag.length)
-      return close === -1 ? n : close + tag.length
+      return close === -1 ? sql.length : close + tag.length
     }
   }
-
   return i
 }
 
@@ -141,7 +218,7 @@ function matchDollarTag(sql: string, i: number): string | null {
 function pushIfDml(raw: string, statements: string[], kinds: string[]): void {
   const trimmed = stripLeadingNoise(raw).trim()
   if (trimmed.length === 0) return
-  const m = DML.exec(trimmed)
+  const m = CARRIED.exec(trimmed)
   if (!m) return
   statements.push(trimmed)
   kinds.push((m[1] as string).toLowerCase())
@@ -182,6 +259,11 @@ export function renderCarry(statements: string[]): {
   const needsReview: string[] = []
   const body = statements
     .map(s => {
+      // A DO block is procedural and has no conflict target to name; replay
+      // safety is the block's own business. Demanding ON CONFLICT of one would
+      // flag every proof block in the repo as suspect.
+      if (/^do\b/i.test(s.trim()) && !/\b(insert|update|delete)\b/i.test(s))
+        return `${s};`
       if (/on\s+conflict/i.test(s)) return `${s};`
       needsReview.push(s)
       return `-- REVIEW: no ON CONFLICT — confirm this is safe to replay\n${s};`

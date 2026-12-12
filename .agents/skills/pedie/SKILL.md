@@ -105,8 +105,8 @@ elpida-forward.
   so joins run under the staff caller's RLS. Resolve **critical display columns
   from immutable, staff-readable data**, never live catalog/profile RLS:
   `vw_order_items` COALESCEs the order-item snapshot
-  (`order_items.product_name`/`sku`) before the live catalog, so name +
-  SKU resolve even for delisted offers; `vw_order_receipts` COALESCEs customer
+  (`order_items.product_name`/`sku`) before the live catalog, so name + SKU
+  resolve even for delisted offers; `vw_order_receipts` COALESCEs customer
   contact from the order's own columns before `profiles`. Only cosmetic
   join-only extras (`offer_images`, `customer_avatar_url`) may be null for staff
   — by design; do NOT grant broad catalog/profile RLS to resolve a thumbnail.
@@ -174,37 +174,6 @@ What the linter cannot see lives in `scripts/guards.ts`: colocated tests, raw
 filesystem/multi-file questions. It ratchets against
 `scripts/guards.baseline.json` — known violations pass, anything new fails. Pay
 debt down by deleting baseline entries, never by regenerating on a whim.
-
-### If and only if `bun lint` exits 134 (allocator preload)
-
-Cause, measured: the panic fires **only when `jsPlugins` is configured** (this
-repo configures them) because JS plugins use oxc's raw-transfer arena, which
-wants a **2 GiB block aligned to 4 GiB** (`BLOCK_SIZE=2147483632`,
-`BLOCK_ALIGN=4294967296`). Rust routes that alignment to glibc
-`aligned_alloc`/`posix_memalign`, which need **committed** memory and return
-`ENOMEM` on a small box; the same geometry via `mmap(..., MAP_NORESERVE)`
-succeeds. It is commit accounting, not a blocked syscall — so satisfy the
-allocation rather than hiding the crash:
-
-```bash
-sudo dnf install -y gcc   # or the local package manager
-gcc -shared -fPIC -O2 -o /tmp/shimalloc.so \
-  .agents/skills/pedie/shimalloc.c -ldl -lpthread
-LD_PRELOAD=/tmp/shimalloc.so bun lint
-```
-
-`shimalloc.c` sits next to this file. It interposes
-`aligned_alloc`/`memalign`/`posix_memalign`, routing alignment >= 2 GiB to
-`mmap(MAP_NORESERVE)`, and **tracks those pointers** so `free`/`realloc`
-`munmap` them — omit the tracking and glibc aborts with
-`double free or corruption`. Verify both directions: a known violation reports
-`file:line:col` and exits **1**; clean input exits **0**. Export `LD_PRELOAD`
-for the session so git hooks inherit it.
-
-Two traps: don't test the shim through Python `ctypes` (it binds libc directly
-and bypasses `LD_PRELOAD` interposition) — test the real `oxlint`. And when
-spawning oxlint from `bun test`, invoke **node** explicitly: under bun
-`process.execPath` is bun, which cannot host oxlint's native binding.
 
 ### Supabase (MCP) — prod is READ-ONLY, eph is the target
 
@@ -289,6 +258,76 @@ fully-qualify, `RAISE LOG` before each raise, grant EXECUTE to the intended
 role + revoke public/anon. Staff write = RPC, not table policy. eph applies via
 `execute_sql` (no migration-history rows → deleting a not-yet-merged migration
 file is safe).
+
+### Changing a column: what Postgres protects and what it does not
+
+**Views are safe; functions are not.** A view holds a PARSED tree keyed on
+column NUMBER, so it survives a rename by itself and blocks a drop it depends
+on. A `LANGUAGE sql/plpgsql` body is stored as TEXT and re-parsed on call, so
+Postgres lets you drop a column out from under one and the failure surfaces at
+the first call — possibly a customer's checkout. After any drop or rename:
+**call every read-only function that touched it** (and inspect or exercise side-effecting functions like `checkout_bag` and `apply_bag_coupon` in a rolled-back transaction—`pg_get_functiondef` only returns source text without parsing). Cost of learning this:
+`get_filtered_products` and `get_facet_counts` broken for hours behind a comment
+saying they'd be checked.
+
+Renaming does NOT move a view's own output column name (`select o.price` stored
+`price` at creation). Rename those too or the schema half-speaks the old
+vocabulary. Drive it off `pg_attribute` so none is missed.
+
+`create view` does not inherit reloptions — **drop + recreate silently loses
+`security_invoker = true`**, which makes the view read past RLS. Re-add it
+explicitly in the same statement.
+
+### Applying to eph without the CLI, with a truthful ledger
+
+Wire protocol is severed in the sandbox (TCP connects, TLS to a non-HTTP
+endpoint dies), so `supabase db push` cannot run. Apply via `execute_sql` AND
+append the ledger row yourself, keyed to the filename, so repo and ledger agree (and delete that row if the file is ever removed)
+and no MCP-stamped version drifts:
+
+Verify the expected live objects first (`information_schema.columns`, `pg_proc`, `pg_views`) before touching the ledger—never overwrite an existing ledger row blindly with `on conflict ... do update`, because `schema_migrations` tracks applied history in version order:
+
+```sql
+-- 1. Confirm every DDL object from <14-digit>_<name>.sql is live first.
+-- 2. Only when re-applying a corrected file (or repairing a partial run),
+--    delete the stale ledger row and re-insert after verification:
+delete from supabase_migrations.schema_migrations where version = '<14-digit>';
+insert into supabase_migrations.schema_migrations (version, name, statements)
+values ('<14-digit>', '<name>', array[$mig$<the file>$mig$]);
+```
+
+If a manual or partial run left `schema_migrations` out of sync with the live schema, recover with `bunx supabase migration repair --status <applied|reverted> <version>` rather than guessing. Build the payload with a script + `paramsFile`; never inline large SQL.
+
+### Measure as the client, not as the definer
+
+MCP `execute_sql` runs as `postgres` and sees past RLS. The storefront runs as
+`anon`. A row-count taken through the MCP can be right while the site is wrong —
+that is how a policy enforcing `quantity > 0` on every offer type hid affiliate
+and offsite offers from the entire storefront, invisible to every check made so
+far. Verify with `curl $NEXT_PUBLIC_SUPABASE_URL/rest/v1/<view>` + the
+publishable key.
+
+### Proof discipline (all learned the hard way, in one branch)
+
+- **A proof that exercises a subset is not a proof.** A verification block
+  passed while `get_offer_siblings` was broken because it only called the grid.
+- **`a = b` passes at `0 = 0`.** Assert non-emptiness first, then compare by
+  IDENTITY (`not exists (...)`) rather than by count.
+- **Never compare a capped number to an uncapped one.** `page = rail` aborts the
+  day a collection exceeds `max_items` — a proof that fails on success.
+- **Read the original before "restoring" or dismissing.** Pagination clamps and
+  empty-array normalisation were dropped in a rewrite and then argued to have
+  never existed; they were in the baseline all along.
+- **Mutation-test every new test**: break the thing, watch it fail, restore.
+- Migration proof blocks are `DO $$ ... raise exception`. Guard them for the
+  empty-catalogue case or a fresh `db reset` aborts (seed runs AFTER
+  migrations).
+
+### POSIX regex is not PCRE
+
+Word boundary is `\m` / `\M` / `\y`, **not `\b`** (which is backspace, and
+matches nothing — producing a query that reports "no problems found" and is
+simply vacuous). Bit me on a `reviews` dependency scan.
 
 ## Git / PR / release
 

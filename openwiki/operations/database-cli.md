@@ -269,7 +269,9 @@ Each step leaves the repo working.
 4. `carry.ts` + `repair.ts` planner, both pure, both tested. Validate the repair
    plan against the live eph ledger.
 5. `inventory.ts` + the committed fixture.
-6. `snapshot.ts`, and the `repair` executor.
+6. `snapshot.ts` (aborts if the local DB container is running, hashes source
+   migrations before reset, and preserves carried non-configuration SQL via
+   explicit markers across squashes), and the `repair` executor.
 7. Delete `scripts/db/supabase.sh`; grep CI, docs, `.devcontainer`.
 8. Add the `db` alias to the devcontainer as one guarded line.
 
@@ -283,3 +285,18 @@ Each step leaves the repo working.
    no migration owns. Do we adopt them into the baseline preamble (making the
    repo the full truth) or leave them platform-owned and documented? Leaning
    adopt, so a fresh project is reproducible without dashboard steps.
+
+## Schema verification before publish
+
+Before writing the baseline into `supabase/migrations/` or deleting source
+migrations, `snapshot.ts` verifies that `supabase/.temp/project-ref` matches
+`NEXT_PUBLIC_SUPABASE_URL` and runs
+`supabase db diff --workdir <tmp> --remote=<ref> --schema public` against a
+scratch directory containing only the candidate baseline. Any non-zero exit or
+unexpected SQL diff on `stdout` (without the `"No schema changes found."`
+notice) aborts without modifying `supabase/migrations/`. `--skip-verify` writes
+an unverified draft to `supabase/.temp/unverified_baseline_schema.sql` (leaving
+`supabase/migrations/` and the remote ledger untouched, and forbidden when
+`CI=true`); the CI clean apply and `supabase test db` gate lands upstack on
+`chore/ci-contract-gates` (`#456`). Concurrent migration edits while a snapshot
+runs are out of scope (single-operator workflow).

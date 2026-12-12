@@ -657,12 +657,24 @@ Below is the directory tree of tracked files in this repository:
 |-- supabase
 |   |-- config.toml
 |   `-- migrations
-|       `-- 20260805055626_baseline_schema.sql
+|       |-- 20260805055626_baseline_schema.sql
+|       |-- 20260805124452_rename_condition_new_to_brand_new.sql
+|       |-- 20260805124552_collections_offer_level_membership.sql
+|       |-- 20260805124652_plp_per_offer_type.sql
+|       |-- 20260805191029_views_security_invoker.sql
+|       |-- 20260805191129_offer_listability_one_definition.sql
+|       |-- 20260805195559_plp_functions_follow_the_card.sql
+|       |-- 20260805231414_price_becomes_sale_price.sql
+|       |-- 20260805233714_retire_compare_at_and_storefront_plp.sql
+|       |-- 20260806005154_review_corrections.sql
+|       `-- 20260806013834_facets_describe_the_displayed_card.sql
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
 |   |-- payment_identity_and_guest_claims.test.ts
 |   |-- setup.ts
+|   |-- sql
+|   |   `-- offer_cards.sql
 |   `-- utils.tsx
 |-- tsconfig.json
 `-- types
@@ -680,5 +692,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-115 directories, 554 files
+116 directories, 565 files
 ```
