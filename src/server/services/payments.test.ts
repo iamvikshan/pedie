@@ -15,6 +15,7 @@ import type {
 import {
   assertMpesaRuntimeConfig,
   capturePayPalApiEffect,
+  capturePayPalRedirectUrl,
   checkCaptureBinding,
   createPayPalCheckoutEffect,
   getCallbackClientIp,
@@ -35,6 +36,7 @@ const SID = "guest-session-123"
 type OrderWithPaymentSummary = PublicOrdersRow & {
   items: []
   payment_method: PublicPaymentAttemptsRow["method"] | null
+  attempt_status?: PublicPaymentAttemptsRow["status"]
   settled_gateway_tx_id: string | null
   settled_receipt_number?: string | null
   gateway_transaction_id: string | null
@@ -1357,6 +1359,35 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     expect(res.order_status).toBe("payment_due")
   })
 
+  test("7DNpyc: getMpesaStatusEffect reports settlement_status=failed when attempt_status is failed on payment_due order", async () => {
+    const res = await Effect.runPromise(
+      getMpesaStatusEffect("ws_CO_ATTEMPT_FAILED", {
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: null }),
+        getOrderByPaymentRef: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: USER_ID,
+              status: "payment_due",
+              attempt_status: "failed",
+            }),
+          ),
+        querySTKStatus: () =>
+          Promise.resolve({
+            ResponseCode: "0",
+            ResponseDescription: "ok",
+            MerchantRequestID: "mr-fail-1",
+            CheckoutRequestID: "ws_CO_ATTEMPT_FAILED",
+            ResultCode: "0",
+            ResultDesc: "The service request is processed successfully.",
+          }),
+      }),
+    )
+
+    expect(res.order_status).toBe("payment_due")
+    expect(res.settlement_status).toBe("failed")
+  })
+
   test("handleMpesaCallback marks open attempt failed on !result.success and retries boundedly", async () => {
     const prevDarajaEnv = process.env.DARAJA_ENV
     const prevCallbackSecret = process.env.MPESA_CALLBACK_SECRET
@@ -1419,6 +1450,47 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
     }[] = []
 
     // 1) Malformed numeric suffix + non-string currency -> forceQuarantine=true, collectedAmount=undefined, no TypeError
+    const prevSecret = process.env.PAYPAL_CLIENT_SECRET
+    process.env.PAYPAL_CLIENT_SECRET = "test-paypal-secret"
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        (input: string | URL | Request) => {
+          const url =
+            typeof input === "string"
+              ? input
+              : input instanceof URL
+                ? input.toString()
+                : input.url
+          if (url.endsWith("/v1/oauth2/token")) {
+            return Promise.resolve(Response.json({ access_token: "tok-test" }))
+          }
+          return Promise.resolve(
+            Response.json({
+              id: "PP-BAD-SUFFIX",
+              status: "COMPLETED",
+              purchase_units: [
+                {
+                  reference_id: ORDER_ID,
+                  payments: {
+                    captures: [
+                      {
+                        id: "CAP-BAD-1",
+                        status: "COMPLETED",
+                        amount: {
+                          currency_code: 123,
+                          value: "35.00abc",
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+          )
+        },
+        { preconnect: () => undefined },
+      ),
+    )
     const err = await Effect.runPromise(
       Effect.flip(
         capturePayPalApiEffect("PP-BAD-SUFFIX", ORDER_ID, {
@@ -1434,29 +1506,6 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
                 payment_method: "paypal",
               }),
             ),
-          capturePayPalPayment: () =>
-            Promise.resolve({
-              id: "PP-BAD-SUFFIX",
-              status: "COMPLETED",
-              purchase_units: [
-                {
-                  reference_id: ORDER_ID,
-                  payments: {
-                    captures: [
-                      {
-                        id: "CAP-BAD-1",
-                        status: "COMPLETED",
-                        amount: {
-                          // INTENTIONAL: simulate malformed non-string PayPal JSON currency_code
-                          currency_code: 123 as unknown as string,
-                          value: "35.00abc",
-                        },
-                      },
-                    ],
-                  },
-                },
-              ],
-            }),
           fetchPayPalAttempts: () =>
             Promise.resolve([
               { id: ATTEMPT_ID, gateway_tx_id: "PP-BAD-SUFFIX" },
@@ -1473,13 +1522,128 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
           },
         }),
       ),
-    )
+    ).finally(() => {
+      fetchSpy.mockRestore()
+      if (prevSecret === undefined) {
+        Reflect.deleteProperty(process.env, "PAYPAL_CLIENT_SECRET")
+      } else {
+        process.env.PAYPAL_CLIENT_SECRET = prevSecret
+      }
+    })
 
     expect(err._tag).toBe("ConflictError")
     expect(err.message).toBe("refund_required")
     expect(captureCalls).toEqual([
       { collectedAmount: undefined, forceQuarantine: true },
     ])
+
+    // 1b) Zero capture ("0.00") preserves collectedAmount: 0 while forcing quarantine
+    const zeroCalls: Array<{
+      collectedAmount: number | undefined
+      forceQuarantine: boolean | undefined
+    }> = []
+    const zeroErr = await Effect.runPromise(
+      Effect.flip(
+        capturePayPalApiEffect("PP-ZERO", ORDER_ID, {
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: null }),
+          getOrderById: () =>
+            Promise.resolve(
+              makeOrderRow({
+                user_id: USER_ID,
+                gateway_amount: 35,
+                gateway_currency: "USD",
+                gateway_transaction_id: "PP-ZERO",
+                payment_method: "paypal",
+              }),
+            ),
+          capturePayPalPayment: () =>
+            Promise.resolve({
+              id: "PP-ZERO",
+              status: "COMPLETED",
+              purchase_units: [
+                {
+                  reference_id: ORDER_ID,
+                  payments: {
+                    captures: [
+                      {
+                        id: "CAP-ZERO-1",
+                        status: "COMPLETED",
+                        amount: { currency_code: "USD", value: "0.00" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+          fetchPayPalAttempts: () =>
+            Promise.resolve([{ id: ATTEMPT_ID, gateway_tx_id: "PP-ZERO" }]),
+          settlePayPalCapture: input => {
+            zeroCalls.push({
+              collectedAmount: input.collectedAmount,
+              forceQuarantine: input.forceQuarantine,
+            })
+            return Promise.resolve({
+              outcome: "quarantined_refund_required",
+              order_status: "paid_refund_required",
+            })
+          },
+        }),
+      ),
+    )
+    expect(zeroErr._tag).toBe("ConflictError")
+    expect(zeroErr.message).toBe("refund_required")
+    expect(zeroCalls).toEqual([{ collectedAmount: 0, forceQuarantine: true }])
+
+    // 1c) capturePayPalRedirectUrl preserves orderId on refund_required redirect
+    const redirectUrl = await capturePayPalRedirectUrl(
+      "https://pedie.co.ke/api/paypal/capture",
+      "PP-ZERO",
+      ORDER_ID,
+      {
+        resolveOrderCaller: () =>
+          Promise.resolve({ userId: USER_ID, sessionId: null }),
+        getOrderById: () =>
+          Promise.resolve(
+            makeOrderRow({
+              user_id: USER_ID,
+              gateway_amount: 35,
+              gateway_currency: "USD",
+              gateway_transaction_id: "PP-ZERO",
+              payment_method: "paypal",
+            }),
+          ),
+        capturePayPalPayment: () =>
+          Promise.resolve({
+            id: "PP-ZERO",
+            status: "COMPLETED",
+            purchase_units: [
+              {
+                reference_id: ORDER_ID,
+                payments: {
+                  captures: [
+                    {
+                      id: "CAP-ZERO-2",
+                      status: "COMPLETED",
+                      amount: { currency_code: "USD", value: "0.00" },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        fetchPayPalAttempts: () =>
+          Promise.resolve([{ id: ATTEMPT_ID, gateway_tx_id: "PP-ZERO" }]),
+        settlePayPalCapture: () =>
+          Promise.resolve({
+            outcome: "quarantined_refund_required",
+            order_status: "paid_refund_required",
+          }),
+      },
+    )
+    expect(redirectUrl).toBe(
+      `https://pedie.co.ke/checkout/refund-required?orderId=${encodeURIComponent(ORDER_ID)}`,
+    )
 
     // 2) Webhook already settled the attempt in processing while direct capture omits amount/currency -> succeeds cleanly
     const ok = await Effect.runPromise(
@@ -1582,8 +1746,45 @@ describe("M-Pesa callback IP extraction and order lookup retries", () => {
 
 describe("Batch 3C M-Pesa reconciliation, config validation, and callback hardening", () => {
   test("CuDvh: initiateMpesaStkEffect fails with PAYMENT_RECONCILIATION_REQUIRED when all 3 completePaymentAttempt writes fail, and recovers on retry", async () => {
-    // 1) Pre-commit / all 3 writes fail -> SupabaseQueryError with PAYMENT_RECONCILIATION_REQUIRED
+    // 0) Pre-STK dispatch lock failure fails attempt and aborts before initiateSTKPush
+    let abortedStkCalls = 0
+    const failedIdsPreStk: string[] = []
+    const preStkErr = await Effect.runPromise(
+      Effect.flip(
+        initiateMpesaStkEffect("0712345678", ORDER_ID, {
+          mpesaEnabled: true,
+          rateLimiter: allowRateLimit,
+          resolveOrderCaller: () =>
+            Promise.resolve({ userId: USER_ID, sessionId: null }),
+          fetchOrderRow: () =>
+            Promise.resolve({
+              data: makeOrderRow({ user_id: USER_ID }),
+              error: null,
+            }),
+          initPaymentAttempt: () =>
+            Promise.resolve({ data: ATTEMPT_ID, error: null }),
+          markAttemptDispatchInProgress: () =>
+            Promise.resolve({
+              error: { code: "57P01", message: "dispatch lock write failed" },
+            }),
+          failPaymentAttempt: id => {
+            failedIdsPreStk.push(id)
+            return Promise.resolve({ error: null })
+          },
+          initiateSTKPush: () => {
+            abortedStkCalls += 1
+            return Promise.reject(new Error("must not dispatch STK"))
+          },
+        }),
+      ),
+    )
+    expect(preStkErr._tag).toBe("SupabaseQueryError")
+    expect(abortedStkCalls).toBe(0)
+    expect(failedIdsPreStk).toEqual([ATTEMPT_ID])
+
+    // 1) Pre-STK lock succeeds before STK push, then all 3 completePaymentAttempt writes fail -> PAYMENT_RECONCILIATION_REQUIRED
     let attempts = 0
+    const events: string[] = []
     const markedReconciliations: Array<[string, string]> = []
     const err = await Effect.runPromise(
       Effect.flip(
@@ -1599,14 +1800,20 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
             }),
           initPaymentAttempt: () =>
             Promise.resolve({ data: ATTEMPT_ID, error: null }),
-          initiateSTKPush: () =>
-            Promise.resolve({
+          markAttemptDispatchInProgress: () => {
+            events.push("dispatch_lock")
+            return Promise.resolve({ error: null })
+          },
+          initiateSTKPush: () => {
+            events.push("stk_push")
+            return Promise.resolve({
               MerchantRequestID: "MR-REC-1",
               CheckoutRequestID: "ws_CO_REC_1",
               ResponseCode: "0",
               ResponseDescription: "Success",
               CustomerMessage: "Success",
-            }),
+            })
+          },
           completePaymentAttempt: () => {
             attempts += 1
             return Promise.resolve({
@@ -1621,6 +1828,7 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
       ),
     )
 
+    expect(events).toEqual(["dispatch_lock", "stk_push"])
     expect(attempts).toBe(3)
     expect(markedReconciliations).toEqual([[ATTEMPT_ID, "ws_CO_REC_1"]])
     expect(err._tag).toBe("SupabaseQueryError")
@@ -1892,8 +2100,8 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
         expect(failedIds).toEqual([ATTEMPT_ID])
       }
 
-      // 2) Unmatched failed callback does not record unmatched or fail
-      let unmatchedRecorded = false
+      // 2) Unmatched failed callback persists unmatched record for later completion reconciliation
+      const unmatchedDeclines: string[] = []
       const unmatchedAck = await handleMpesaCallback(
         new Headers(),
         {
@@ -1909,14 +2117,14 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
         {
           getOrderByPaymentRef: () => Promise.resolve(null),
           sleep: () => Promise.resolve(),
-          recordUnmatchedCallback: () => {
-            unmatchedRecorded = true
+          recordUnmatchedCallback: input => {
+            unmatchedDeclines.push(input.checkoutRequestId)
             return Promise.resolve()
           },
         },
       )
       expect(unmatchedAck).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
-      expect(unmatchedRecorded).toBe(false)
+      expect(unmatchedDeclines).toEqual(["ws_CO_UNMATCHED_FAIL"])
 
       // 3) Terminal states short-circuit without touching attempts
       for (const status of [

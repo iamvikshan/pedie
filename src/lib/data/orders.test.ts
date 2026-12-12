@@ -366,12 +366,67 @@ describe("getActiveOrder", () => {
     })
     expect(attemptQueries[0]?.calls).toContainEqual({
       method: "order",
+      args: ["status", { ascending: true }],
+    })
+    expect(attemptQueries[0]?.calls).toContainEqual({
+      method: "order",
       args: ["created_at", { ascending: false }],
     })
     expect(attemptQueries[0]?.calls).toContainEqual({
       method: "order",
       args: ["seq", { ascending: false }],
     })
+  })
+
+  test("C8uHt: prioritizes open attempt ahead of >20 newer failed attempts via status ordering before limit(20)", async () => {
+    tableData.orders = { ...ORDER, status: "payment_due" }
+    const failedRows = Array.from({ length: 25 }, (_, i) => ({
+      seq: i + 1,
+      created_at: `2026-08-01T01:${String(i).padStart(2, "0")}:00Z`,
+      refund_required_at: null,
+      method: "mpesa",
+      status: "failed",
+      gateway_tx_id: `ws_CO_FAIL_${i}`,
+      updated_at: `2026-08-01T01:${String(i).padStart(2, "0")}:00Z`,
+    }))
+    const openRow = {
+      seq: 0,
+      created_at: "2026-08-01T00:00:00Z",
+      refund_required_at: null,
+      method: "mpesa",
+      status: "initiated",
+      gateway_tx_id: null,
+      updated_at: "2026-08-01T00:00:00Z",
+    }
+    const allRows = [...failedRows, openRow]
+    const statusRank = (s: string) =>
+      s === "initiated" ? 0 : s === "pending_gateway" ? 1 : 2
+    tableData.payment_attempts = (
+      calls: Array<{ method: string; args: unknown[] }>,
+    ) => {
+      const hasStatusAsc = calls.some(
+        c =>
+          c.method === "order" &&
+          c.args[0] === "status" &&
+          (c.args[1] as { ascending?: boolean }).ascending === true,
+      )
+      const sorted = [...allRows].sort((a, b) => {
+        if (hasStatusAsc) {
+          const rankDiff = statusRank(a.status) - statusRank(b.status)
+          if (rankDiff !== 0) return rankDiff
+        }
+        return b.created_at.localeCompare(a.created_at)
+      })
+      const limitCall = calls.find(c => c.method === "limit")
+      const limit =
+        typeof limitCall?.args[0] === "number"
+          ? limitCall.args[0]
+          : sorted.length
+      return sorted.slice(0, limit)
+    }
+
+    const result = await getActiveOrder(ORDER_ID, "a-session-id")
+    expect(result?.latestAttempt?.status).toBe("initiated")
   })
 
   test("Brk6n: excludes quarantined refund_required attempts and returns active replacement even with reversed created_at", async () => {
@@ -494,6 +549,7 @@ describe("getOrderByPaymentRef", () => {
             Response.json([
               {
                 method: "mpesa",
+                status: "succeeded",
                 gateway_tx_id: "ws_CO_123",
                 refund_required_at: "2026-12-04T01:00:00Z",
                 order: {

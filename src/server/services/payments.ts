@@ -118,6 +118,9 @@ export type PaymentServiceDeps = {
     attemptId: string,
     gatewayTxId: string,
   ) => Promise<{ error: { code: string; message: string } | null }>
+  markAttemptDispatchInProgress?: (
+    attemptId: string,
+  ) => Promise<{ error: { code: string; message: string } | null }>
   markAttemptReconciliationRequired?: (
     attemptId: string,
     checkoutRequestId: string,
@@ -329,7 +332,7 @@ function parseFiniteCaptureAmount(
   const trimmed = captureValue.trim()
   if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return undefined
   const parsed = Number(trimmed)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
 async function settlePaypalCaptureAttempt(
@@ -382,6 +385,7 @@ function validateCaptureAmountAndCurrency(
       : undefined
   const amountValid =
     collectedAmount !== undefined &&
+    collectedAmount > 0 &&
     Math.abs(collectedAmount - expectedUsd) <= AMOUNT_TOLERANCE_USD
   const currencyValid =
     Boolean(receivedCurrency) && receivedCurrency === expectedCurrency
@@ -931,7 +935,10 @@ export async function capturePayPalRedirectUrl(
     const outcome = await processCapture(order, result, token, deps)
     if (!outcome.ok) {
       if (outcome.error === "refund_required")
-        return new URL("/checkout/refund-required", requestUrl).toString()
+        return new URL(
+          `/checkout/refund-required?orderId=${encodeURIComponent(orderId)}`,
+          requestUrl,
+        ).toString()
       return new URL(`/checkout?error=${outcome.error}`, requestUrl).toString()
     }
     return new URL(
@@ -1158,6 +1165,66 @@ export function assertMpesaRuntimeConfig():
   return { ok: true }
 }
 
+function markAttemptDispatchInProgressEffect(
+  deps: Pick<
+    PaymentServiceDeps,
+    "initPaymentAttempt" | "markAttemptDispatchInProgress"
+  >,
+  orderId: string,
+  attemptId: string,
+): Effect.Effect<void, NotFoundError | SupabaseQueryError> {
+  const customMark = deps.markAttemptDispatchInProgress
+  if (!customMark && deps.initPaymentAttempt) {
+    return Effect.void
+  }
+  const runWrite = customMark
+    ? Effect.tryPromise({
+        try: () => customMark(attemptId),
+        catch: err =>
+          new SupabaseQueryError({
+            table: "payment_attempts",
+            code: "DISPATCH_LOCK_FAILED",
+            message: err instanceof Error ? err.message : String(err),
+          }),
+      }).pipe(
+        Effect.flatMap(({ error }) =>
+          error
+            ? Effect.fail(
+                new SupabaseQueryError({
+                  table: "payment_attempts",
+                  code: error.code,
+                  message: error.message,
+                }),
+              )
+            : Effect.void,
+        ),
+      )
+    : queryEffect(
+        "payment_attempts",
+        createAdminClient()
+          .from("payment_attempts")
+          .update({
+            raw_payload: {
+              reconciliation_required: true,
+              dispatch_in_progress: true,
+            },
+          })
+          .eq("id", attemptId)
+          .eq("status", "initiated"),
+      ).pipe(Effect.asVoid)
+
+  return runWrite.pipe(
+    Effect.tapError(err =>
+      Effect.sync(() => {
+        console.error(
+          "[RECONCILIATION] Failed to persist pre-STK dispatch lock",
+          { orderId, attemptId, error: err },
+        )
+      }),
+    ),
+  )
+}
+
 function persistReconciliationLockEffect(
   deps: Pick<PaymentServiceDeps, "markAttemptReconciliationRequired">,
   orderId: string,
@@ -1313,6 +1380,10 @@ export function initiateMpesaStkEffect(
       p_currency: parsed.data.currency,
     })
 
+    yield* markAttemptDispatchInProgressEffect(deps, orderId, attemptId).pipe(
+      Effect.tapError(() => failAttemptSilently(deps, attemptId)),
+    )
+
     const result = yield* Effect.tryPromise({
       try: () => sendStkPush({ phone, amount: amount_due_now, orderId }),
       catch: err =>
@@ -1388,6 +1459,7 @@ async function findOrderByCheckoutRequestId(
 function deriveMpesaSettlementState(
   currentOrder: {
     status: Database["public"]["Enums"]["order_status"]
+    attempt_status?: Database["public"]["Enums"]["payment_attempt_status"]
     settled_gateway_tx_id: string | null
     settled_receipt_number?: string | null
     attempt_refund_required_at?: string | null
@@ -1407,6 +1479,7 @@ function deriveMpesaSettlementState(
   const isTerminalNonSettled =
     currentOrder.status === "cancelled" ||
     currentOrder.status === "refunded" ||
+    currentOrder.attempt_status === "failed" ||
     (isOrderSettled && currentOrder.settled_gateway_tx_id !== checkoutRequestId)
 
   if (isSettledForAttempt) {
@@ -1773,37 +1846,32 @@ export async function handleMpesaCallback(
       deps.sleep,
     )
     if (!order) {
-      if (result.success) {
-        console.warn(
-          "[SECURITY][MPESA] Successful callback arrived before CheckoutRequestID was recorded; persisting for reconciliation",
-          result.checkoutRequestId,
+      console.warn(
+        result.success
+          ? "[SECURITY][MPESA] Successful callback arrived before CheckoutRequestID was recorded; persisting for reconciliation"
+          : "[SECURITY][MPESA] Failed callback arrived before CheckoutRequestID was recorded; persisting for reconciliation",
+        result.checkoutRequestId,
+      )
+      try {
+        await persistUnmatchedMpesaCallback(
+          {
+            checkoutRequestId: result.checkoutRequestId,
+            receiptNumber,
+            amount: result.amount,
+            rawPayload,
+          },
+          deps.recordUnmatchedCallback,
         )
-        try {
-          await persistUnmatchedMpesaCallback(
-            {
-              checkoutRequestId: result.checkoutRequestId,
-              receiptNumber,
-              amount: result.amount,
-              rawPayload,
-            },
-            deps.recordUnmatchedCallback,
-          )
-        } catch (persistErr) {
-          console.error(
-            "[SECURITY][MPESA] Failed to persist unmatched callback",
-            {
-              error: persistErr,
-              checkoutRequestId: result.checkoutRequestId,
-              receiptNumber,
-            },
-          )
-          throw persistErr
-        }
-      } else {
-        console.warn(
-          "M-Pesa callback: no order found for CheckoutRequestID",
-          result.checkoutRequestId,
+      } catch (persistErr) {
+        console.error(
+          "[SECURITY][MPESA] Failed to persist unmatched callback",
+          {
+            error: persistErr,
+            checkoutRequestId: result.checkoutRequestId,
+            receiptNumber,
+          },
         )
+        throw persistErr
       }
       return { ResultCode: 0, ResultDesc: "Accepted" }
     }

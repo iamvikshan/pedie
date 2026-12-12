@@ -487,6 +487,21 @@ describe("MpesaPayment", () => {
         ResultDesc: "ok",
         MpesaReceiptNumber: null,
         order_status: "payment_due",
+        settlement_status: "pending",
+      },
+      "ws_CO_PENDING_TO_REFUND",
+      pollRef,
+      { setStatus, setMessage, onSuccess, onError, onTerminal },
+    )
+    expect(pollRef.current).not.toBeNull()
+    expect(onSuccess).not.toHaveBeenCalled()
+
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "ok",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
         settlement_status: "refund_required",
       },
       "ws_CO_PENDING_TO_REFUND",
@@ -495,11 +510,32 @@ describe("MpesaPayment", () => {
     )
     expect(pollRef.current).toBeNull()
     expect(setStatus).toHaveBeenCalledWith("terminal")
+    expect(onSuccess).not.toHaveBeenCalled()
     expect(onTerminal).toHaveBeenCalledTimes(1)
 
     const setStatus2 = mock()
     const onTerminal2 = mock()
     const pollRef2 = { current: setInterval(() => undefined, 60_000) }
+    handleMpesaPollResult(
+      {
+        ResultCode: "0",
+        ResultDesc: "ok",
+        MpesaReceiptNumber: null,
+        order_status: "payment_due",
+        settlement_status: "pending",
+      },
+      "ws_CO_PENDING_TO_FAILED",
+      pollRef2,
+      {
+        setStatus: setStatus2,
+        setMessage: mock(),
+        onSuccess,
+        onError,
+        onTerminal: onTerminal2,
+      },
+    )
+    expect(pollRef2.current).not.toBeNull()
+
     handleMpesaPollResult(
       {
         ResultCode: "0",
@@ -520,6 +556,7 @@ describe("MpesaPayment", () => {
     )
     expect(pollRef2.current).toBeNull()
     expect(setStatus2).toHaveBeenCalledWith("terminal")
+    expect(onSuccess).not.toHaveBeenCalled()
     expect(onTerminal2).toHaveBeenCalledWith("This order is no longer payable.")
   })
 

@@ -83,6 +83,7 @@ type OrderByPaymentRef = Pick<
   | "gateway_currency"
 > &
   OrderPaymentSummary & {
+    attempt_status?: z.infer<typeof publicPaymentAttemptsRowSchema>["status"]
     settled_gateway_tx_id: string | null
     settled_receipt_number?: string | null
     attempt_refund_required_at?: string | null
@@ -211,6 +212,7 @@ export async function getActiveOrder(
               .eq("order_id", orderId)
               .in("status", ["initiated", "pending_gateway", "failed"])
               .is("refund_required_at", null)
+              .order("status", { ascending: true })
               .order("created_at", { ascending: false })
               .order("seq", { ascending: false })
               .limit(20),
@@ -247,7 +249,9 @@ export async function getActiveOrder(
                       gateway_tx_id: selected.gateway_tx_id,
                       updated_at: selected.updated_at,
                       reconciliationRequired:
-                        rawPayload?.reconciliation_required === true,
+                        rawPayload?.reconciliation_required === true &&
+                        (selected.status === "initiated" ||
+                          typeof rawPayload.checkout_request_id === "string"),
                       reconciliationCheckoutRequestId:
                         typeof rawPayload?.checkout_request_id === "string"
                           ? rawPayload.checkout_request_id
@@ -613,7 +617,7 @@ export async function getOrderByPaymentRef(
       supabase
         .from("payment_attempts")
         .select(
-          "method, gateway_tx_id, refund_required_at, order:orders!payment_attempts_order_id_fkey(*,settled:payment_attempts!orders_settled_attempt_id_fkey(gateway_tx_id, receipt_number))",
+          "method, status, gateway_tx_id, refund_required_at, order:orders!payment_attempts_order_id_fkey(*,settled:payment_attempts!orders_settled_attempt_id_fkey(gateway_tx_id, receipt_number))",
         )
         .eq("gateway_tx_id", paymentRef)
         .maybeSingle(),
@@ -624,6 +628,7 @@ export async function getOrderByPaymentRef(
             const row = publicPaymentAttemptsRowSchema
               .pick({
                 method: true,
+                status: true,
                 gateway_tx_id: true,
                 refund_required_at: true,
               })
@@ -644,6 +649,7 @@ export async function getOrderByPaymentRef(
               status: o.status,
               created_at: o.created_at,
               payment_method: row.method,
+              attempt_status: row.status,
               subtotal_amount: o.subtotal_amount,
               shipping_amount: o.shipping_amount,
               total_amount: o.total_amount,
