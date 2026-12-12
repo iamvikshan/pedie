@@ -642,9 +642,14 @@ function readNotificationLogRow(
   )
 }
 
+const PRE_DISPATCH_MARKER = "Email dispatch in progress"
+const DEFINITIVE_REJECTION_PREFIX = "definitive_rejection: "
+
 function isUncertainResendBlocked(existing: NotificationLogRow): boolean {
   const hasUncertainError =
-    typeof existing?.last_error === "string" && existing.last_error.length > 0
+    typeof existing?.last_error === "string" &&
+    existing.last_error.length > 0 &&
+    !existing.last_error.startsWith(DEFINITIVE_REJECTION_PREFIX)
   if (!hasUncertainError) return false
   if (existing.status === "pending") return true
   return existing.status === "sent" && Boolean(existing.resend_reserved_at)
@@ -673,8 +678,12 @@ async function claimReservedResendSlot(
   const claimedAt = new Date().toISOString()
   const claimPatch =
     existing?.status === "sent"
-      ? { updated_at: claimedAt }
-      : { status: "pending" as const, updated_at: claimedAt }
+      ? { last_error: PRE_DISPATCH_MARKER, updated_at: claimedAt }
+      : {
+          status: "pending" as const,
+          last_error: PRE_DISPATCH_MARKER,
+          updated_at: claimedAt,
+        }
   try {
     const claimedRows = await Effect.runPromise(
       queryEffect(
@@ -859,6 +868,17 @@ function buildOutcomeStatusPatch(args: {
   }
 }
 
+function formatOutcomeLastError(
+  lastError: string | null,
+  succeeded: boolean,
+  uncertain: boolean,
+): string | null {
+  if (lastError === null || succeeded || uncertain) return lastError
+  return lastError.startsWith(DEFINITIVE_REJECTION_PREFIX)
+    ? lastError
+    : `${DEFINITIVE_REJECTION_PREFIX}${lastError}`
+}
+
 function buildOutcomeUpdateValues(args: {
   succeeded: boolean
   uncertain?: boolean | undefined
@@ -898,7 +918,11 @@ function buildOutcomeUpdateValues(args: {
     ...resendPatch,
     ...reservationPatch,
     ...leasePatch,
-    last_error: args.lastError,
+    last_error: formatOutcomeLastError(
+      args.lastError,
+      args.succeeded,
+      uncertain,
+    ),
     updated_at: args.finishedAt,
   }
 }

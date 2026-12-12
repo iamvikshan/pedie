@@ -12,7 +12,6 @@ import {
   validatedRpcEffect,
 } from "@lib/effect"
 import { SITE_DOMAIN } from "@/config"
-import { isEmailConfigured } from "@lib/email/client"
 import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
 import {
   EmailSendUncertainError,
@@ -529,18 +528,6 @@ function readReceiptPayload(payload: PublicPaymentOutboxRow["payload"]) {
 async function defaultSendLatePaymentAlert(
   row: PublicPaymentOutboxRow,
 ): Promise<void> {
-  if (!isEmailConfigured()) {
-    console.warn(
-      "[SECURITY][OUTBOX] Email not configured; late payment alert logged only",
-      {
-        outboxId: row.id,
-        orderId: row.order_id,
-        attemptId: row.attempt_id,
-      },
-    )
-    return
-  }
-
   const gatewayTxId =
     row.payload &&
     typeof row.payload === "object" &&
@@ -593,6 +580,30 @@ async function dispatchOutboxEvent(
   }
 
   throw new Error(`Unsupported outbox event_type: ${row.event_type}`)
+}
+
+function logLateAlertFailureIfExhausted(
+  row: PublicPaymentOutboxRow,
+  status: "pending" | "failed",
+  claimAttempts: number,
+  message: string,
+) {
+  if (
+    status !== "failed" ||
+    row.event_type !== "late_payment_refund_required"
+  ) {
+    return
+  }
+  console.error(
+    "[SECURITY][OUTBOX] Late payment refund alert exhausted retries and moved to failed",
+    {
+      outboxId: row.id,
+      orderId: row.order_id,
+      attemptId: row.attempt_id,
+      attempts: claimAttempts,
+      error: message,
+    },
+  )
 }
 
 async function processOutboxRow(
@@ -694,6 +705,7 @@ async function processOutboxRow(
     if (claimLost) {
       return { ok: false, claimLost: true }
     }
+    logLateAlertFailureIfExhausted(row, status, claimAttempts, message)
     console.error("[OUTBOX] Failed to process payment_outbox job", {
       outboxId: row.id,
       orderId: row.order_id,
@@ -701,7 +713,9 @@ async function processOutboxRow(
       nextStatus: status,
       error: message,
     })
-    return persistenceError ? { ok: false, persistenceError } : { ok: false }
+    return persistenceError !== undefined
+      ? { ok: false, persistenceError }
+      : { ok: false }
   }
 
   try {
@@ -752,7 +766,7 @@ export function drainPaymentOutboxEffect(
         if (result.skipped || result.claimLost) continue
         if (result.ok) {
           if (result.marked) sent += 1
-          else if (!result.persistenceError)
+          else if (result.persistenceError === undefined)
             console.warn(
               "[OUTBOX] markSent matched no row; outbox claim lost",
               {
@@ -763,7 +777,7 @@ export function drainPaymentOutboxEffect(
         } else {
           failed += 1
         }
-        if (result.persistenceError) {
+        if (result.persistenceError !== undefined) {
           persistenceErrors.push(result.persistenceError)
         }
         if (result.startError !== undefined) {
@@ -793,4 +807,40 @@ export function drainPaymentOutboxEffect(
         message: err instanceof Error ? err.message : String(err),
       }),
   })
+}
+
+export function requeueFailedLatePaymentAlertsEffect(
+  limit = 50,
+): Effect.Effect<number, SupabaseQueryError> {
+  const admin = createAdminClient()
+  return queryEffect(
+    "payment_outbox",
+    admin
+      .from("payment_outbox")
+      .select("id")
+      .eq("event_type", "late_payment_refund_required")
+      .eq("status", "failed")
+      .order("created_at", { ascending: true })
+      .limit(limit),
+  ).pipe(
+    Effect.flatMap(rows => {
+      if (rows.length === 0) return Effect.succeed(0)
+      const ids = rows.map(row => row.id)
+      return queryEffect(
+        "payment_outbox",
+        admin
+          .from("payment_outbox")
+          .update({
+            status: "pending",
+            attempts: 0,
+            next_attempt_at: new Date().toISOString(),
+            last_error: null,
+          })
+          .in("id", ids)
+          .eq("status", "failed")
+          .select("id"),
+      ).pipe(Effect.map(updated => updated.length))
+    }),
+    Effect.catchTag("NotFoundError", () => Effect.succeed(0)),
+  )
 }

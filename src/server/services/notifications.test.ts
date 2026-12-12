@@ -957,6 +957,75 @@ describe("drainPaymentOutboxEffect", () => {
       expect(retries[0]?.id).toBe("row-late-fail")
       expect(retries[0]?.status).toBe("pending")
       expect(retries[0]?.lastError).toContain("Resend rejected alert")
+
+      Reflect.deleteProperty(process.env, "RESEND_API_KEY")
+      const unconfiguredRetries: Array<{
+        id: string
+        status: "pending" | "failed"
+        nextAttemptAt: string
+        claimAttempts: number
+        lastError: string
+      }> = []
+      const unconfiguredSentIds: string[] = []
+
+      const unconfiguredRetryRes = await Effect.runPromise(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({
+                id: "row-late-nokey-1",
+                event_type: "late_payment_refund_required",
+                attempts: 0,
+                payload: { gateway_tx_id: "ws_CO_NOKEY_1" },
+              }),
+              makeOutboxRow({
+                id: "row-late-nokey-cap",
+                event_type: "late_payment_refund_required",
+                attempts: 4,
+                payload: { gateway_tx_id: "ws_CO_NOKEY_CAP" },
+              }),
+            ]),
+          startAttempt: id =>
+            Promise.resolve({
+              started: true,
+              attempts: id === "row-late-nokey-cap" ? 5 : 1,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
+          markSent: id => {
+            unconfiguredSentIds.push(id)
+            return Promise.resolve(true)
+          },
+          markRetryOrFailed: (
+            id,
+            status,
+            nextAttemptAt,
+            lastError,
+            claimAttempts,
+          ) => {
+            unconfiguredRetries.push({
+              id,
+              status,
+              nextAttemptAt,
+              claimAttempts,
+              lastError,
+            })
+            return Promise.resolve(true)
+          },
+        }),
+      )
+
+      expect(unconfiguredRetryRes).toEqual({ claimed: 2, sent: 0, failed: 2 })
+      expect(unconfiguredSentIds).toHaveLength(0)
+      expect(unconfiguredRetries[0]?.status).toBe("pending")
+      expect(unconfiguredRetries[0]?.claimAttempts).toBe(1)
+      expect(
+        Date.parse(unconfiguredRetries[0]?.nextAttemptAt ?? ""),
+      ).toBeGreaterThan(Date.now())
+      expect(unconfiguredRetries[0]?.lastError).toContain(
+        "Email is not configured",
+      )
+      expect(unconfiguredRetries[1]?.status).toBe("failed")
+      expect(unconfiguredRetries[1]?.claimAttempts).toBe(5)
     } finally {
       resendSpy.mockRestore()
       globalThis.fetch = originalFetch
@@ -964,5 +1033,55 @@ describe("drainPaymentOutboxEffect", () => {
         Reflect.deleteProperty(process.env, "RESEND_API_KEY")
       else process.env.RESEND_API_KEY = originalResendKey
     }
+  })
+
+  test("drainPaymentOutboxEffect surfaces persistence errors even when error message is empty", async () => {
+    const retryErr = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([makeOutboxRow({ id: "row-empty-retry-err" })]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: () => Promise.reject(new Error("send failed")),
+        markRetryOrFailed: () => Promise.reject(new Error("")),
+      }).pipe(Effect.flip),
+    )
+    expect(retryErr.code).toBe("OUTBOX_DRAIN")
+    expect(retryErr.message).toContain("Outbox persistence failed")
+
+    const sentErr = await Effect.runPromise(
+      drainPaymentOutboxEffect(10, {
+        claimOutbox: () =>
+          Promise.resolve([makeOutboxRow({ id: "row-empty-sent-err" })]),
+        startAttempt: () =>
+          Promise.resolve({
+            started: true,
+            attempts: 1,
+            lease_expires_at: NEW_LEASE_AT,
+          }),
+        fetchOrder: id =>
+          Promise.resolve({
+            id,
+            user_id: null,
+            contact_email: "buyer@example.com",
+            amount_due_now: 4500,
+          }),
+        sendConfirmation: () => Promise.resolve(),
+        markSent: () => Promise.reject(new Error("")),
+      }).pipe(Effect.flip),
+    )
+    expect(sentErr.code).toBe("OUTBOX_DRAIN")
+    expect(sentErr.message).toContain("Outbox persistence failed")
   })
 })

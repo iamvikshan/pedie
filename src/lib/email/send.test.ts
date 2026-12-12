@@ -217,7 +217,7 @@ describe("send.ts resendReserved handling", () => {
         expect(updates[0]).not.toHaveProperty("resend_reserved_at")
         expect(updates[0]).toMatchObject({
           status: "failed",
-          last_error: "Resend down",
+          last_error: "definitive_rejection: Resend down",
           send_lease_expires_at: null,
           lease_token: null,
         })
@@ -659,7 +659,7 @@ describe("send.ts resendReserved handling", () => {
     expect(updates[1]).not.toHaveProperty("sent_at")
     expect(updates[1]).toMatchObject({
       attempts: 1,
-      last_error: "Definitive bounce",
+      last_error: "definitive_rejection: Definitive bounce",
       send_lease_expires_at: null,
       lease_token: null,
     })
@@ -913,11 +913,240 @@ describe("send.ts resendReserved handling", () => {
     expect((err as Error).message).toContain("uncertain")
   })
 
-  test("send deadline plus recordOutcome retry budget fits well inside the 2-minute lease", () => {
-    const sendBudgetMs = 25_000
-    const outcomeRetryBackoffMs = 100 + 250 + 500
-    const leaseMs = 120_000
-    expect(sendBudgetMs + outcomeRetryBackoffMs).toBeLessThan(leaseMs)
+  test("controlled clock blocks send when lease deadline expires before dispatch and recordOutcome fails on lease takeover", async () => {
+    let clockMs = 1_000_000
+    let sendCalled = false
+    const timeoutErr = await retrySend(
+      "buyer@example.com",
+      "Receipt",
+      React.createElement("div"),
+      "payment_confirmation:ord-clock",
+      25_000,
+      {
+        now: () => {
+          const current = clockMs
+          clockMs += 26_000
+          return current
+        },
+        sendEmail: () => {
+          sendCalled = true
+          return Promise.resolve({ data: { id: "msg-never" }, error: null })
+        },
+      },
+    ).catch((e: unknown) => e)
+
+    expect(sendCalled).toBe(false)
+    expect(timeoutErr).toBeInstanceOf(EmailSendUncertainError)
+    expect((timeoutErr as EmailSendUncertainError).code).toBe("send_timeout")
+
+    const { admin } = makeFakeAdmin(
+      {
+        id: "log-1",
+        status: "pending",
+        resend_count: 0,
+        last_attempt_at: "2026-12-05T12:00:00.000Z",
+      },
+      [],
+    )
+    const leaseLostErr = await recordOutcome(admin, {
+      dedupeKey: "payment_confirmation:ord-clock",
+      succeeded: true,
+      finishedAt: "2026-12-05T12:03:00.000Z",
+      messageId: "msg-late",
+      lastError: null,
+      attemptsUsed: 1,
+      existing: null,
+      force: false,
+      reservationToken: null,
+      leaseToken: "expired-lease-token",
+    }).catch((e: unknown) => e)
+
+    expect(leaseLostErr).toBeInstanceOf(EmailSendUncertainError)
+    expect((leaseLostErr as EmailSendUncertainError).code).toBe("lease_lost")
+  })
+
+  test("claimPendingSlot stamps pre-dispatch marker, blocks after outcome failure, and allows retry after definitive rejection", async () => {
+    const { admin: claimAdmin, updates: claimUpdates } = makeFakeAdmin({
+      id: "log-1",
+      status: "sent",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:55:00.000Z",
+      last_error: null,
+      resend_reserved_at: "2026-12-05T12:00:00.000Z",
+    })
+    const claimed = await claimPendingSlot(claimAdmin, {
+      dedupeKey: "payment_confirmation:ord-marker",
+      kind: "payment_confirmation",
+      orderId: "ord-marker",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: "2026-12-05T12:00:00.000Z",
+      leaseToken: "lease-marker-1",
+    })
+    expect(claimed.claimed).toBe(true)
+    expect(claimUpdates[0]).toMatchObject({
+      last_error: "Email dispatch in progress",
+    })
+
+    const { admin: failClaimAdmin } = makeFakeAdmin(
+      {
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: null,
+        resend_reserved_at: "2026-12-05T12:00:00.000Z",
+      },
+      [],
+      { code: "PGRST500", message: "db write failed" },
+    )
+    const claimErr = await claimPendingSlot(failClaimAdmin, {
+      dedupeKey: "payment_confirmation:ord-marker",
+      kind: "payment_confirmation",
+      orderId: "ord-marker",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: "2026-12-05T12:00:00.000Z",
+      leaseToken: "lease-marker-1",
+    }).catch((e: unknown) => e)
+    expect(claimErr).toBeInstanceOf(Error)
+    expect((claimErr as Error).message).toContain("Failed to claim email slot")
+
+    const { admin: outcomeFailAdmin } = makeFakeAdmin(
+      {
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: "Email dispatch in progress",
+        resend_reserved_at: "2026-12-05T12:00:00.000Z",
+      },
+      [],
+      { code: "PGRST500", message: "outcome write failed" },
+    )
+    const outcomeErr = await dispatchAndRecordEmail(
+      outcomeFailAdmin,
+      {
+        to: "buyer@example.com",
+        subject: "Receipt",
+        react: React.createElement("div"),
+        kind: "payment_confirmation",
+        dedupeKey: "payment_confirmation:ord-marker",
+        orderId: "ord-marker",
+        force: true,
+        reservationToken: "2026-12-05T12:00:00.000Z",
+      },
+      {
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: "Email dispatch in progress",
+        resend_reserved_at: "2026-12-05T12:00:00.000Z",
+      },
+      "lease-marker-1",
+      {
+        sendEmail: () =>
+          Promise.resolve({ data: { id: "msg-accepted" }, error: null }),
+      },
+    ).catch((e: unknown) => e)
+    expect(outcomeErr).toBeInstanceOf(EmailSendUncertainError)
+    expect((outcomeErr as EmailSendUncertainError).code).toBe(
+      "record_outcome_failed",
+    )
+
+    const blockedAfterCrash = await claimPendingSlot(
+      makeFakeAdmin({
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: "Email dispatch in progress",
+        resend_reserved_at: "2026-12-05T12:00:00.000Z",
+      }).admin,
+      {
+        dedupeKey: "payment_confirmation:ord-marker",
+        kind: "payment_confirmation",
+        orderId: "ord-marker",
+        to: "buyer@example.com",
+        force: true,
+        resendReserved: true,
+        reservationToken: "2026-12-05T12:05:00.000Z",
+        leaseToken: "lease-marker-2",
+      },
+    ).catch((e: unknown) => e)
+    expect(blockedAfterCrash).toBeInstanceOf(Error)
+    expect((blockedAfterCrash as Error).message).toContain("uncertain")
+
+    const { admin: defAdmin, updates: defUpdates } = makeFakeAdmin({
+      id: "log-1",
+      status: "sent",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:55:00.000Z",
+      last_error: "Email dispatch in progress",
+      resend_reserved_at: "2026-12-05T12:00:00.000Z",
+    })
+    const defErr = await dispatchAndRecordEmail(
+      defAdmin,
+      {
+        to: "buyer@example.com",
+        subject: "Receipt",
+        react: React.createElement("div"),
+        kind: "payment_confirmation",
+        dedupeKey: "payment_confirmation:ord-marker",
+        orderId: "ord-marker",
+        force: true,
+        reservationToken: "2026-12-05T12:00:00.000Z",
+      },
+      {
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: "Email dispatch in progress",
+        resend_reserved_at: "2026-12-05T12:00:00.000Z",
+      },
+      "lease-marker-1",
+      {
+        sendEmail: () =>
+          Promise.resolve({
+            data: null,
+            error: {
+              name: "validation_error",
+              message: "Bad recipient",
+              statusCode: 422,
+            },
+          }),
+      },
+    ).catch((e: unknown) => e)
+    expect(defErr).toBeInstanceOf(Error)
+    expect(defUpdates[0]).toMatchObject({
+      last_error: "definitive_rejection: validation_error: Bad recipient",
+    })
+
+    const allowedAfterDefinitive = await claimPendingSlot(
+      makeFakeAdmin({
+        id: "log-1",
+        status: "sent",
+        resend_count: 1,
+        last_attempt_at: "2026-12-05T11:55:00.000Z",
+        last_error: "definitive_rejection: validation_error: Bad recipient",
+        resend_reserved_at: "2026-12-05T12:05:00.000Z",
+      }).admin,
+      {
+        dedupeKey: "payment_confirmation:ord-marker",
+        kind: "payment_confirmation",
+        orderId: "ord-marker",
+        to: "buyer@example.com",
+        force: true,
+        resendReserved: true,
+        reservationToken: "2026-12-05T12:05:00.000Z",
+        leaseToken: "lease-marker-2",
+      },
+    )
+    expect(allowedAfterDefinitive.claimed).toBe(true)
   })
 
   test("sendLatePaymentRefundAlert sends alert email and throws on provider rejection", async () => {
