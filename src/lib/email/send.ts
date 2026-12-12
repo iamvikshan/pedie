@@ -181,6 +181,7 @@ type SendArgs = {
   force?: boolean
   reservationToken?: string | null
   leaseToken?: string | null
+  throwOnFailure?: boolean
 }
 
 type RetryResult = {
@@ -533,7 +534,7 @@ export async function dispatchAndRecordEmail(
         attempts: sendResult.attemptsUsed,
       },
     })
-    if (args.kind === "payment_confirmation") {
+    if (args.kind === "payment_confirmation" || args.throwOnFailure) {
       throw new Error(sendResult.lastError)
     }
   }
@@ -546,6 +547,7 @@ async function sendProjectEmail(args: SendArgs): Promise<void> {
     )
     if (args.kind === "payment_confirmation")
       throw new Error("Receipt email is not configured")
+    if (args.throwOnFailure) throw new Error("Email is not configured")
     return
   }
 
@@ -631,7 +633,9 @@ function readNotificationLogRow(
             .maybeSingle()
         : createAdminClient()
             .from("notification_log")
-            .select("id, status, resend_count, last_attempt_at, last_error")
+            .select(
+              "id, status, resend_count, last_attempt_at, last_error, resend_reserved_at",
+            )
             .eq("dedupe_key", dedupeKey)
             .maybeSingle(),
     ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
@@ -1170,5 +1174,6 @@ export async function sendLatePaymentRefundAlert(args: {
     kind: "refund_confirmation",
     dedupeKey: `late_payment_refund_alert:${args.attemptId ?? args.orderId}`,
     orderId: args.orderId,
+    throwOnFailure: true,
   })
 }

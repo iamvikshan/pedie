@@ -322,10 +322,9 @@ unique_mpesa_candidates AS (
              AND count(*) OVER (PARTITION BY mc.candidate_tx_id) = 1
              AND NOT EXISTS (
                  SELECT 1
-                 FROM public.orders o2
-                 WHERE o2.payment_method = 'mpesa'
-                   AND o2.gateway_transaction_id = mc.candidate_tx_id
-                   AND o2.id <> mc.order_id
+                 FROM taken_refs tr
+                 WHERE tr.tx_id = mc.candidate_tx_id
+                   AND tr.order_id <> mc.order_id
              )
             THEN mc.candidate_tx_id
         END AS safe_mpesa_tx_id

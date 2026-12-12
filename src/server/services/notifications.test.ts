@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
+import { resend } from "@lib/email/client"
 import { ConflictError, Effect, RateLimitError } from "@lib/effect"
 import { EmailSendUncertainError } from "@lib/email/send"
 import type { PublicPaymentOutboxRow } from "@schemas/supazod"
@@ -822,6 +823,142 @@ describe("drainPaymentOutboxEffect", () => {
         "Notification send lease declined",
       )
     } finally {
+      globalThis.fetch = originalFetch
+      if (originalResendKey === undefined)
+        Reflect.deleteProperty(process.env, "RESEND_API_KEY")
+      else process.env.RESEND_API_KEY = originalResendKey
+    }
+  })
+
+  test("defaultSendLatePaymentAlert sends staff email and retries outbox on provider rejection", async () => {
+    const originalFetch = globalThis.fetch
+    const originalResendKey = process.env.RESEND_API_KEY
+    process.env.RESEND_API_KEY = "re_test_key"
+
+    let resendResult: {
+      data: { id: string } | null
+      error: { name?: string; message?: string; statusCode?: number } | null
+    } = { data: { id: "msg-late-1" }, error: null }
+    const resendSpy = spyOn(resend.emails, "send").mockImplementation(() =>
+      Promise.resolve(resendResult as never),
+    )
+    const sentIds: string[] = []
+    const retries: Array<{
+      id: string
+      status: "pending" | "failed"
+      lastError: string
+    }> = []
+
+    globalThis.fetch = Object.assign(
+      (input: string | URL | Request) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url
+        if (url.includes("/rest/v1/notification_log")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: "log-late-1",
+                status: "pending",
+                resend_count: 0,
+                last_attempt_at: null,
+                last_error: null,
+                resend_reserved_at: null,
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        if (url.includes("/rest/v1/rpc/claim_notification_send")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([{ claimed: true, lease_token: "lease-late-1" }]),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        return Promise.resolve(new Response("{}", { status: 200 }))
+      },
+      { preconnect: originalFetch.preconnect },
+    )
+
+    try {
+      const okRes = await Effect.runPromise(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({
+                id: "row-late-ok",
+                event_type: "late_payment_refund_required",
+                payload: { gateway_tx_id: "ws_CO_LATE_OK" },
+              }),
+            ]),
+          startAttempt: () =>
+            Promise.resolve({
+              started: true,
+              attempts: 1,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
+          markSent: id => {
+            sentIds.push(id)
+            return Promise.resolve(true)
+          },
+          markRetryOrFailed: (id, status, _nextAttemptAt, lastError) => {
+            retries.push({ id, status, lastError })
+            return Promise.resolve(true)
+          },
+        }),
+      )
+
+      expect(okRes).toEqual({ claimed: 1, sent: 1, failed: 0 })
+      expect(sentIds).toEqual(["row-late-ok"])
+      expect(retries).toHaveLength(0)
+
+      resendResult = {
+        data: null,
+        error: {
+          name: "validation_error",
+          message: "Resend rejected alert",
+          statusCode: 400,
+        },
+      }
+      const failRes = await Effect.runPromise(
+        drainPaymentOutboxEffect(10, {
+          claimOutbox: () =>
+            Promise.resolve([
+              makeOutboxRow({
+                id: "row-late-fail",
+                event_type: "late_payment_refund_required",
+                payload: { gateway_tx_id: "ws_CO_LATE_FAIL" },
+              }),
+            ]),
+          startAttempt: () =>
+            Promise.resolve({
+              started: true,
+              attempts: 1,
+              lease_expires_at: NEW_LEASE_AT,
+            }),
+          markSent: id => {
+            sentIds.push(id)
+            return Promise.resolve(true)
+          },
+          markRetryOrFailed: (id, status, _nextAttemptAt, lastError) => {
+            retries.push({ id, status, lastError })
+            return Promise.resolve(true)
+          },
+        }),
+      )
+
+      expect(failRes).toEqual({ claimed: 1, sent: 0, failed: 1 })
+      expect(retries).toHaveLength(1)
+      expect(retries[0]?.id).toBe("row-late-fail")
+      expect(retries[0]?.status).toBe("pending")
+      expect(retries[0]?.lastError).toContain("Resend rejected alert")
+    } finally {
+      resendSpy.mockRestore()
       globalThis.fetch = originalFetch
       if (originalResendKey === undefined)
         Reflect.deleteProperty(process.env, "RESEND_API_KEY")

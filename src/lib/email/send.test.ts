@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
+import { resend } from "@lib/email/client"
 import React from "react"
 import {
   claimPendingSlot,
@@ -7,6 +8,7 @@ import {
   isDefinitiveResendRejection,
   recordOutcome,
   retrySend,
+  sendLatePaymentRefundAlert,
   type NotificationLogAdminClient,
 } from "./send"
 
@@ -916,5 +918,99 @@ describe("send.ts resendReserved handling", () => {
     const outcomeRetryBackoffMs = 100 + 250 + 500
     const leaseMs = 120_000
     expect(sendBudgetMs + outcomeRetryBackoffMs).toBeLessThan(leaseMs)
+  })
+
+  test("sendLatePaymentRefundAlert sends alert email and throws on provider rejection", async () => {
+    const originalFetch = globalThis.fetch
+    const originalResendKey = process.env.RESEND_API_KEY
+    process.env.RESEND_API_KEY = "re_test_key"
+
+    let resendResult: {
+      data: { id: string } | null
+      error: { name?: string; message?: string; statusCode?: number } | null
+    } = { data: { id: "msg-alert-1" }, error: null }
+    const resendSpy = spyOn(resend.emails, "send").mockImplementation(() =>
+      Promise.resolve(resendResult as never),
+    )
+
+    globalThis.fetch = Object.assign(
+      (input: string | URL | Request) => {
+        const url =
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url
+        if (url.includes("/rest/v1/notification_log")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                id: "log-alert-1",
+                status: "pending",
+                resend_count: 0,
+                last_attempt_at: null,
+                last_error: null,
+                resend_reserved_at: null,
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        if (url.includes("/rest/v1/rpc/claim_notification_send")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify([{ claimed: true, lease_token: "lease-alert-1" }]),
+              { status: 200, headers: { "Content-Type": "application/json" } },
+            ),
+          )
+        }
+        return Promise.resolve(new Response("{}", { status: 200 }))
+      },
+      { preconnect: originalFetch.preconnect },
+    )
+
+    try {
+      await sendLatePaymentRefundAlert({
+        to: "refund-support@example.com",
+        orderId: "11111111-1111-4111-8111-111111111111",
+        attemptId: "22222222-2222-4222-8222-222222222222",
+        gatewayTxId: "ws_CO_LATE_1",
+      })
+
+      resendResult = {
+        data: null,
+        error: {
+          name: "validation_error",
+          message: "Invalid recipient",
+          statusCode: 400,
+        },
+      }
+      const rejectErr = await sendLatePaymentRefundAlert({
+        to: "refund-support@example.com",
+        orderId: "11111111-1111-4111-8111-111111111111",
+        attemptId: "22222222-2222-4222-8222-222222222222",
+        gatewayTxId: "ws_CO_LATE_2",
+      }).catch((e: unknown) => e)
+      expect(rejectErr).toBeInstanceOf(Error)
+      expect((rejectErr as Error).message).toContain("Invalid recipient")
+
+      Reflect.deleteProperty(process.env, "RESEND_API_KEY")
+      const unconfiguredErr = await sendLatePaymentRefundAlert({
+        to: "refund-support@example.com",
+        orderId: "11111111-1111-4111-8111-111111111111",
+        attemptId: "22222222-2222-4222-8222-222222222222",
+        gatewayTxId: "ws_CO_LATE_3",
+      }).catch((e: unknown) => e)
+      expect(unconfiguredErr).toBeInstanceOf(Error)
+      expect((unconfiguredErr as Error).message).toContain(
+        "Email is not configured",
+      )
+    } finally {
+      resendSpy.mockRestore()
+      globalThis.fetch = originalFetch
+      if (originalResendKey === undefined)
+        Reflect.deleteProperty(process.env, "RESEND_API_KEY")
+      else process.env.RESEND_API_KEY = originalResendKey
+    }
   })
 })
