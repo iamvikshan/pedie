@@ -1,0 +1,165 @@
+import { describe, expect, test } from "bun:test"
+import { coerceNumerics } from "./supazod"
+
+describe("coerceNumerics", () => {
+  /**
+   * `msrp` is money and matches no money-ish word, which is why coercion cannot
+   * be driven by names: the string PostgREST sends would fail to parse, and the
+   * fetcher's catch would render an empty grid rather than raise.
+   */
+  test("coerces msrp, which the name heuristic missed", () => {
+    const out = coerceNumerics("  msrp: z.number().nullable(),")
+    expect(out.src).toContain("msrp: pgNonnegativeNumber()")
+    expect(out.src).toContain(".nullable()")
+  })
+
+  test("still constrains money fields as non-negative", () => {
+    expect(coerceNumerics("  sale_price: z.number(),").src).toContain(
+      "sale_price: pgNonnegativeNumber(),",
+    )
+  })
+
+  /**
+   * The point of coercing by shape: a numeric column with no money-ish name is
+   * still a string on the wire.
+   */
+  test("coerces an ordinary number field too", () => {
+    expect(coerceNumerics("  battery_health: z.number(),").src).toContain(
+      "battery_health: pgNumber(),",
+    )
+  })
+
+  /**
+   * `.nullable()` wraps the coercion, so null short-circuits instead of
+   * coercing to 0. Without that ordering every optional numeric would arrive as
+   * a zero.
+   */
+  test("preserves nullable and optional wrappers", () => {
+    const out = coerceNumerics(
+      "  landed_cost: z.number().optional().nullable(),",
+    )
+    expect(out.src).toBe(
+      "  landed_cost: pgNonnegativeNumber().optional().nullable(),",
+    )
+  })
+
+  test("leaves non-number fields alone", () => {
+    const src = "  slug: z.string(),\n  is_active: z.boolean(),"
+    expect(coerceNumerics(src).src).toBe(src)
+  })
+
+  /** Idempotent: re-running must not stack `.coerce` or double-count. */
+  test("is idempotent", () => {
+    const once = coerceNumerics("  quantity: z.number(),").src
+    const twice = coerceNumerics(once).src
+    expect(twice).toBe(once)
+
+    const moneyOnce = coerceNumerics("  sale_price: z.number().nullable(),")
+    const moneyTwice = coerceNumerics(moneyOnce.src)
+    expect(moneyTwice.src).toBe(moneyOnce.src)
+    expect(moneyTwice.count).toBe(0)
+  })
+
+  test("counts what it changed", () => {
+    const out = coerceNumerics(
+      "  sale_price: z.number(),\n  quantity: z.number(),\n  slug: z.string(),",
+    )
+    expect(out.count).toBe(2)
+  })
+})
+
+test("preserves value-suffixed text fields and wrappers", () => {
+  const source =
+    "  option_value: z.string(),\n  text_value: z.string().optional().nullable(),"
+  expect(coerceNumerics(source).src).toBe(source)
+})
+
+test("generated attribute schemas preserve text on Row, Insert and Update", async () => {
+  const schemas = await import("@schemas/supazod")
+  for (const schema of [
+    schemas.publicAttributeOptionsRowSchema,
+    schemas.publicAttributeOptionsInsertSchema,
+    schemas.publicAttributeOptionsUpdateSchema,
+  ]) {
+    expect(
+      schema.pick({ option_value: true }).parse({ option_value: "128 GB" }),
+    ).toEqual({ option_value: "128 GB" })
+  }
+  for (const schema of [
+    schemas.publicProductAttributeValuesRowSchema,
+    schemas.publicProductAttributeValuesInsertSchema,
+    schemas.publicProductAttributeValuesUpdateSchema,
+  ]) {
+    expect(
+      schema.pick({ text_value: true }).parse({ text_value: "Midnight" }),
+    ).toEqual({ text_value: "Midnight" })
+  }
+})
+
+describe("generated pgNumber and pgNonnegativeNumber runtime validation", () => {
+  test("pgNumber (quantity) accepts numbers and numeric strings, rejects blanks/booleans/non-finite", async () => {
+    const { publicOffersUpdateSchema } = await import("@schemas/supazod")
+    const qty = publicOffersUpdateSchema.shape.quantity
+
+    for (const valid of [12.5, "12.5", "1e5", 0, -3, undefined]) {
+      expect(qty.safeParse(valid).success).toBe(true)
+    }
+    for (const invalid of [
+      "1e309",
+      "12abc",
+      Number.NaN,
+      "",
+      "   ",
+      true,
+      false,
+      null,
+    ]) {
+      expect(qty.safeParse(invalid).success).toBe(false)
+    }
+  })
+
+  test("pgNonnegativeNumber (sale_price) also rejects negatives", async () => {
+    const { publicOffersUpdateSchema } = await import("@schemas/supazod")
+    const price = publicOffersUpdateSchema.shape.sale_price
+
+    for (const valid of [12.5, "12.5", "1e5", 0, undefined]) {
+      expect(price.safeParse(valid).success).toBe(true)
+    }
+    for (const invalid of [
+      -1,
+      "-1",
+      "1e309",
+      "12abc",
+      Number.NaN,
+      "",
+      "   ",
+      true,
+      false,
+      null,
+    ]) {
+      expect(price.safeParse(invalid).success).toBe(false)
+    }
+  })
+
+  test("publicVwOfferCardsRowSchema preserves nullable wrappers on numeric fields", async () => {
+    const { publicVwOfferCardsRowSchema } = await import("@schemas/supazod")
+    const slice = publicVwOfferCardsRowSchema.pick({
+      sale_price: true,
+      quantity: true,
+    })
+
+    expect(slice.parse({ sale_price: null, quantity: null })).toEqual({
+      sale_price: null,
+      quantity: null,
+    })
+    expect(slice.parse({ sale_price: "80499.00", quantity: "3" })).toEqual({
+      sale_price: 80499,
+      quantity: 3,
+    })
+    expect(slice.safeParse({ sale_price: "", quantity: 1 }).success).toBe(false)
+    expect(slice.safeParse({ sale_price: -5, quantity: 1 }).success).toBe(false)
+    expect(slice.safeParse({ sale_price: 100, quantity: true }).success).toBe(
+      false,
+    )
+  })
+})

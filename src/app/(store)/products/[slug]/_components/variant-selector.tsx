@@ -27,6 +27,7 @@ type VariantSelectorProps = {
 // good = sky, acceptable = amber, for_parts = slate). Grades not in this map
 // sort to the end so unknown enum values remain visible.
 const CONDITION_QUALITY_ORDER: Record<string, number> = {
+  "brand new": 0,
   brand_new: 0,
   new: 0,
   like_new: 1,
@@ -174,7 +175,7 @@ function useVariantSelection({
     if (!selectedOffer) return []
     return variantOffers
       .filter(o => o.condition === selectedOffer.condition)
-      .sort((a, b) => a.price - b.price)
+      .sort((a, b) => a.sale_price - b.sale_price)
   }, [variantOffers, selectedOffer])
 
   const handleConditionValueChange = useCallback(
@@ -409,7 +410,7 @@ function ConditionButton({ offer, disabled }: ConditionButtonProps) {
         {offer.condition.replace(/_/g, " ")}
       </span>
       <span className='mt-0.5 font-mono text-[11px] leading-none tracking-tight text-muted-foreground'>
-        from {formatPrice(offer.price)}
+        from {formatPrice(offer.sale_price)}
       </span>
     </Label>
   )

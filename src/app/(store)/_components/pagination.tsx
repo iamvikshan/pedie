@@ -70,8 +70,12 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
   )
 
   const handlePrev = useCallback(() => {
-    handlePageChange(currentPage - 1)
-  }, [currentPage, handlePageChange])
+    const prevPage = Math.max(
+      1,
+      Math.min(currentPage - 1, Math.max(1, totalPages)),
+    )
+    handlePageChange(prevPage)
+  }, [currentPage, totalPages, handlePageChange])
 
   const handleNext = useCallback(() => {
     handlePageChange(currentPage + 1)
@@ -84,15 +88,17 @@ export function Pagination({ currentPage, totalPages }: PaginationProps) {
   // search that trims the results — then throws "Rendered more hooks than
   // during the previous render". The lint config carries no react-hooks plugin,
   // so `pagination.test.tsx` is what holds this.
+  const effectiveTotalPages =
+    totalPages <= 1 && currentPage > 1 ? 1 : totalPages
   const pages = useMemo(
-    () => pageList(currentPage, totalPages),
-    [currentPage, totalPages],
+    () => pageList(currentPage, effectiveTotalPages),
+    [currentPage, effectiveTotalPages],
   )
 
-  if (totalPages <= 1) return null
+  if (totalPages <= 1 && currentPage <= 1) return null
 
   const atStart = currentPage === 1
-  const atEnd = currentPage === totalPages
+  const atEnd = currentPage >= totalPages
 
   return (
     <PaginationNav className='mt-12'>

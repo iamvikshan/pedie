@@ -270,7 +270,7 @@ function OfferFace({ offer, className }: { offer: Offer; className?: string }) {
             reason is already in the box contents and the origin. */}
         <span className='flex flex-wrap items-baseline gap-x-2'>
           <span className='font-mono text-base font-extrabold text-foreground'>
-            {formatPrice(offer.price)}
+            {formatPrice(offer.sale_price)}
           </span>
           {offer.deposit != null && offer.deposit > 0 && (
             <span className='font-mono text-xs font-semibold text-primary'>
@@ -500,7 +500,7 @@ function PageButton({
 export function announce(offer: Offer, position: string): string {
   const origin = originOf(offer)
   return [
-    formatPrice(offer.price),
+    formatPrice(offer.sale_price),
     offer.deposit != null && offer.deposit > 0
       ? `${formatPrice(offer.deposit)} deposit`
       : null,

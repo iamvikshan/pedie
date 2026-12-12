@@ -30,7 +30,7 @@ function offer(over: Partial<Offer> & { sku: string }): Offer {
     condition: "acceptable",
     battery_health: 79,
     list_price: 90000,
-    price: 84399,
+    sale_price: 84399,
     msrp: 100000,
     inventory_level: 1,
     images: [],
@@ -49,11 +49,11 @@ function offer(over: Partial<Offer> & { sku: string }): Offer {
   }
 }
 
-const inStock = offer({ sku: "in-stock", price: 80499 })
+const inStock = offer({ sku: "in-stock", sale_price: 80499 })
 const preorder = offer({
   sku: "preorder",
   offer_type: "preorder",
-  price: 89299,
+  sale_price: 89299,
   deposit: 8930,
   includes: ["Cable", "Brick"],
   cta: {
@@ -68,7 +68,7 @@ const preorder = offer({
 const affiliate = offer({
   sku: "affiliate",
   offer_type: "affiliate",
-  price: 78000,
+  sale_price: 78000,
   cta: {
     kind: "external",
     bag_type: null,
@@ -80,11 +80,11 @@ const affiliate = offer({
 /** Seven, matching the seeded ladder, so paging is exercised at 4 + 3. */
 const seven = [
   inStock,
-  offer({ sku: "b", price: 81000 }),
-  offer({ sku: "c", price: 82000 }),
-  offer({ sku: "d", price: 83000 }),
-  offer({ sku: "e", price: 84000 }),
-  offer({ sku: "f", price: 85000 }),
+  offer({ sku: "b", sale_price: 81000 }),
+  offer({ sku: "c", sale_price: 82000 }),
+  offer({ sku: "d", sale_price: 83000 }),
+  offer({ sku: "e", sale_price: 84000 }),
+  offer({ sku: "f", sale_price: 85000 }),
   preorder,
 ]
 
@@ -256,7 +256,7 @@ describe("OfferStack", () => {
     // Also seven, so page two still EXISTS after the swap — otherwise the
     // clamp in `pageBounds` would rescue the test and prove nothing.
     const other = Array.from({ length: 7 }, (_, i) =>
-      offer({ sku: `x${i.toString()}`, price: 60000 + i * 1000 }),
+      offer({ sku: `x${i.toString()}`, sale_price: 60000 + i * 1000 }),
     )
     const { rerender } = renderStack({
       siblings: seven,

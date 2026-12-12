@@ -84,6 +84,17 @@ export const PAYPAL_ENABLED = config.paypalEnabled
 export const SITE_DOMAIN = new URL(SITE_URL).hostname
 export const SUPABASE_HOSTNAME = new URL(SUPABASE_URL).hostname
 export const CDN_HOSTNAME = new URL(CDN_URL).hostname
+export const IMAGE_REMOTE_PATTERNS = [
+  {
+    protocol: "https" as const,
+    hostname: SUPABASE_HOSTNAME,
+    pathname: "/storage/v1/object/public/**",
+  },
+  {
+    protocol: "https" as const,
+    hostname: CDN_HOSTNAME,
+  },
+]
 
 export function getSiteUrl(): string {
   if (typeof window !== "undefined") {

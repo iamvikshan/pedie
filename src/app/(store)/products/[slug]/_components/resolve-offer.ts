@@ -27,7 +27,7 @@
  * come in WILL move the grade, because the alternative is the dead chip this
  * replaces. The chips visibly move, so the trade is legible rather than silent.
  *
- * THE OTHER CLIENTS MUST MATCH. The Flutter app and the WhatsApp flow read the
+ * THE OTHER CLIENTS MUST MATCH. The KMP app and the WhatsApp flow read the
  * same catalogue, so this rule is a shared contract, not a web detail. It lives
  * in the client rather than in Postgres only because it needs to know which
  * control was tapped, which is a fact about a gesture, not about the goods.
@@ -51,7 +51,7 @@ type Configurable = {
   // undefined, which is exactly what the schema produces.
   storage?: string | null | undefined
   color?: string | null | undefined
-  price: number
+  sale_price: number
 }
 
 type Wanted = Partial<Record<Axis, string | null | undefined>>
@@ -82,7 +82,9 @@ export function resolveOffer<T extends Configurable>(
       .filter(offer => matches(offer, required))
       .reduce<T | undefined>(
         (best, offer) =>
-          best === undefined || offer.price < best.price ? offer : best,
+          best === undefined || offer.sale_price < best.sale_price
+            ? offer
+            : best,
         undefined,
       )
     if (found !== undefined) return found

@@ -137,6 +137,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- snapshot.test.ts
 |   |   |-- snapshot.ts
 |   |   |-- supabase.sh
+|   |   |-- supazod.test.ts
 |   |   `-- supazod.ts
 |   |-- guards.baseline.json
 |   |-- guards.test.ts
@@ -219,7 +220,6 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- bag-summary.tsx
 |   |   |   |   |-- beta-warning.tsx
 |   |   |   |   |-- breadcrumbs.tsx
-|   |   |   |   |-- catalog-card.tsx
 |   |   |   |   |-- catalog-carousel.tsx
 |   |   |   |   |-- catalog-grid.tsx
 |   |   |   |   |-- catalog-page-layout.tsx
@@ -228,7 +228,10 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- category-nav.tsx
 |   |   |   |   |-- category-scroller.tsx
 |   |   |   |   |-- category-showcase.tsx
-|   |   |   |   |-- collection-section.tsx
+|   |   |   |   |-- collection-rail-section.test.tsx
+|   |   |   |   |-- collection-rail-section.tsx
+|   |   |   |   |-- collection-rail.test.tsx
+|   |   |   |   |-- collection-rail.tsx
 |   |   |   |   |-- condition-badge.tsx
 |   |   |   |   |-- countdown-timer.tsx
 |   |   |   |   |-- filter-checkbox.tsx
@@ -251,6 +254,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- mobile-drawer.tsx
 |   |   |   |   |-- mobile-menu-controller.tsx
 |   |   |   |   |-- mobile-menu-server.tsx
+|   |   |   |   |-- offer-card.test.tsx
+|   |   |   |   |-- offer-card.tsx
 |   |   |   |   |-- pagination.test.tsx
 |   |   |   |   |-- pagination.tsx
 |   |   |   |   |-- pedie-promise.tsx
@@ -264,6 +269,8 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |   |-- product-stack.test.tsx
 |   |   |   |   |-- product-stack.tsx
 |   |   |   |   |-- promise-card.tsx
+|   |   |   |   |-- promo-card.test.tsx
+|   |   |   |   |-- promo-card.tsx
 |   |   |   |   |-- range-slider.tsx
 |   |   |   |   |-- search-bar.tsx
 |   |   |   |   |-- section.tsx
@@ -443,6 +450,9 @@ Below is the directory tree of tracked files in this repository:
 |   |   |-- particles
 |   |   |   |-- animated-tab-slider.test.tsx
 |   |   |   |-- animated-tab-slider.tsx
+|   |   |   |-- card.spec.ts
+|   |   |   |-- card.test.tsx
+|   |   |   |-- card.tsx
 |   |   |   |-- carousel-indicator.test.tsx
 |   |   |   |-- carousel-indicator.tsx
 |   |   |   |-- carousel.test.tsx
@@ -582,6 +592,7 @@ Below is the directory tree of tracked files in this repository:
 |   |   |   |-- collections.test.ts
 |   |   |   |-- collections.ts
 |   |   |   |-- filters.ts
+|   |   |   |-- offers.test.ts
 |   |   |   |-- offers.ts
 |   |   |   |-- orders.test.ts
 |   |   |   |-- orders.ts
@@ -667,7 +678,10 @@ Below is the directory tree of tracked files in this repository:
 |       |-- 20260805231414_price_becomes_sale_price.sql
 |       |-- 20260805233714_retire_compare_at_and_storefront_plp.sql
 |       |-- 20260806005154_review_corrections.sql
-|       `-- 20260806013834_facets_describe_the_displayed_card.sql
+|       |-- 20260806013834_facets_describe_the_displayed_card.sql
+|       |-- 20260806034044_finish_the_rename_and_add_sitemap_view.sql
+|       |-- 20261118145857_public_offer_destinations.sql
+|       `-- offerCards.test.ts
 |-- tests
 |   |-- e2eUtils.ts
 |   |-- globalSetup.ts
@@ -692,5 +706,5 @@ Below is the directory tree of tracked files in this repository:
         |-- navigation.ts
         `-- store.ts
 
-116 directories, 565 files
+116 directories, 579 files
 ```

@@ -12,7 +12,7 @@ function sibling(id: string): OfferSibling {
     condition: "good",
     battery_health: 92,
     list_price: 110000,
-    price: 98000,
+    sale_price: 98000,
     msrp: 130000,
     inventory_level: 2,
     images: ["products/offer.webp"],

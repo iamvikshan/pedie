@@ -6,14 +6,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@components/ui/empty"
-import { CatalogCard } from "@/app/(store)/_components/catalog-card"
+import { OfferCard } from "@/app/(store)/_components/offer-card"
 import { PromiseCard } from "@/app/(store)/_components/promise-card"
 import { promises } from "@/config/promises"
 import { IconSearch } from "@tabler/icons-react"
-import type { PublicVwStorefrontPlpRow } from "@schemas/supazod"
+import type { PublicVwOfferCardsRow } from "@schemas/supazod"
 
 export type CatalogGridProps = {
-  rows: PublicVwStorefrontPlpRow[]
+  rows: PublicVwOfferCardsRow[]
   emptyTitle?: string
   emptyDescription?: string
   showPromises?: boolean
@@ -28,12 +28,12 @@ export type RenderedEntryPromise = {
 export type RenderedEntryItem = {
   type: "item"
   key: string
-  data: PublicVwStorefrontPlpRow
+  data: PublicVwOfferCardsRow
 }
 
 type RenderedEntry = RenderedEntryPromise | RenderedEntryItem
 
-function seedFromItems(list: PublicVwStorefrontPlpRow[]): number {
+function seedFromItems(list: PublicVwOfferCardsRow[]): number {
   let h = 0
   for (const item of list) {
     const id = item.product_id ?? ""
@@ -55,7 +55,7 @@ function mulberry32(seed: number) {
 }
 
 function getRenderedItemsWithPromises(
-  rows: PublicVwStorefrontPlpRow[],
+  rows: PublicVwOfferCardsRow[],
   promisesList: PromiseData[],
 ): RenderedEntry[] {
   const renderedItems: RenderedEntry[] = []
@@ -100,7 +100,10 @@ function getRenderedItemsWithPromises(
     if (item) {
       renderedItems.push({
         type: "item",
-        key: `item-${item.product_id}`,
+        // Keyed by OFFER. A product contributes one card per offer type now, so
+        // `product_id` repeats within the grid and React would reconcile two
+        // different cards as the same node.
+        key: `item-${item.offer_id}`,
         data: item,
       })
     }
@@ -142,7 +145,10 @@ export function CatalogGrid({
       ? getRenderedItemsWithPromises(rows, promises)
       : rows.map(item => ({
           type: "item",
-          key: `item-${item.product_id}`,
+          // Keyed by OFFER. A product contributes one card per offer type now, so
+          // `product_id` repeats within the grid and React would reconcile two
+          // different cards as the same node.
+          key: `item-${item.offer_id}`,
           data: item,
         }))
 
@@ -157,7 +163,7 @@ export function CatalogGrid({
           )
         }
         return (
-          <CatalogCard key={entry.key} row={entry.data} priority={index < 4} />
+          <OfferCard key={entry.key} offer={entry.data} priority={index < 4} />
         )
       })}
     </div>

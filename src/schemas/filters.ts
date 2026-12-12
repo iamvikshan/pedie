@@ -36,7 +36,7 @@ export const availableFiltersSchema = z
       min: z.number(),
       max: z.number(),
     }),
-    total: z.number(),
+    total: z.number().int().nonnegative(),
   })
   .strict()
 
