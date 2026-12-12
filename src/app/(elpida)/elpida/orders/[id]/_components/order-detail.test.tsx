@@ -29,6 +29,8 @@ function makeReceipt(
     id: "order-1",
     order_number: "PED-0001",
     payment_method: "mpesa",
+    gateway_tx_id: null,
+    receipt_number: null,
     shipping_address: null,
     shipping_cost: 0,
     status: "processing",

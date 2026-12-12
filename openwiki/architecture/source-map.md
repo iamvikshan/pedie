@@ -120,7 +120,7 @@ Utility automation and local pipeline tooling:
 
 - **`migrate.ts`**: The Cloudflare R2 workspace backup, state synchronization,
   and restore utility (`bun run mg`).
-- **`mock-mpesa-callback.ts`**: Local tester mocking callback responses for
+- **`mockMpesaCallback.ts`**: Local tester mocking callback responses for
   Safaricom STK push hooks.
 - **`supabase.sh`**: Interface orchestrating local database containers, schema
   generation, and seed loads.

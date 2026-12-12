@@ -91,6 +91,48 @@ const mpesaStatusRoute = createRoute({
   },
 })
 
+function isValidCallbackItem(item: unknown): boolean {
+  if (!item || typeof item !== "object") return false
+  return "Name" in item && typeof item.Name === "string"
+}
+
+function isValidCallbackMetadata(stk: object): boolean {
+  if (!("CallbackMetadata" in stk)) return true
+  const { CallbackMetadata: metadata } = stk
+  if (metadata === undefined || metadata === null) return true
+  if (typeof metadata !== "object") return false
+  if (!("Item" in metadata) || metadata.Item === undefined) return true
+  return (
+    Array.isArray(metadata.Item) && metadata.Item.every(isValidCallbackItem)
+  )
+}
+
+function isValidMpesaCallbackPayload(rawBody: unknown): rawBody is STKCallback {
+  if (!rawBody || typeof rawBody !== "object" || !("Body" in rawBody)) {
+    return false
+  }
+  const { Body: body } = rawBody
+  if (!body || typeof body !== "object" || !("stkCallback" in body)) {
+    return false
+  }
+  const { stkCallback: stk } = body
+  if (
+    !stk ||
+    typeof stk !== "object" ||
+    !("ResultCode" in stk) ||
+    typeof stk.ResultCode !== "number" ||
+    !Number.isInteger(stk.ResultCode)
+  ) {
+    return false
+  }
+  return (
+    "CheckoutRequestID" in stk &&
+    typeof stk.CheckoutRequestID === "string" &&
+    stk.CheckoutRequestID.trim().length > 0 &&
+    isValidCallbackMetadata(stk)
+  )
+}
+
 export function createPaymentRoutes() {
   const router = new OpenAPIHono({
     defaultHook: validationDefaultHook,
@@ -122,14 +164,24 @@ export function createPaymentRoutes() {
 
   // Safaricom Daraja callback (raw Daraja payload, always acks 200)
   router.post("/payments/mpesa/callback", async c => {
+    let rawBody: unknown
     try {
-      const body = (await c.req.json()) as STKCallback
-      const ack = await handleMpesaCallback(c.req.raw.headers, body)
-      return c.json(mpesaAckResponseSchema.parse(ack), 200)
+      rawBody = await c.req.json()
     } catch (error) {
-      console.error("Callback error:", error)
+      console.error("Invalid M-Pesa callback JSON:", error)
       return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
     }
+
+    if (!isValidMpesaCallbackPayload(rawBody)) {
+      console.error("Malformed M-Pesa callback payload")
+      return c.json({ ResultCode: 0, ResultDesc: "Accepted" }, 200)
+    }
+
+    const ack = await handleMpesaCallback(
+      c.req.raw.headers,
+      rawBody as STKCallback,
+    )
+    return c.json(mpesaAckResponseSchema.parse(ack), 200)
   })
 
   return router

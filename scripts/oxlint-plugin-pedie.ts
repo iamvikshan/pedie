@@ -1071,12 +1071,71 @@ const noDoubleAssertion = {
   },
 }
 
+type EffectCallNode = Node & {
+  callee?: { type?: string; name?: string }
+  typeArguments?: { params?: Node[] }
+  typeParameters?: { params?: Node[] }
+}
+
+function containsTsTypeLiteral(node: unknown): boolean {
+  if (!node || typeof node !== "object") return false
+  if (Array.isArray(node)) return node.some(containsTsTypeLiteral)
+  const record = node as Record<string, unknown>
+  if (record.type === "TSTypeLiteral") return true
+  for (const [key, value] of Object.entries(record)) {
+    if (
+      key === "parent" ||
+      key === "loc" ||
+      key === "range" ||
+      key === "tokens" ||
+      key === "comments"
+    ) {
+      continue
+    }
+    if (containsTsTypeLiteral(value)) return true
+  }
+  return false
+}
+
+const noHandwrittenDbType = {
+  meta: {
+    docs: {
+      description:
+        "Disallow inline object type literals on queryEffect/rpcEffect; use SupaZod schemas or generated row types instead.",
+    },
+  },
+  create(context: Context) {
+    return {
+      CallExpression(node: EffectCallNode) {
+        if (
+          node.callee?.type !== "Identifier" ||
+          (node.callee.name !== "queryEffect" &&
+            node.callee.name !== "rpcEffect")
+        ) {
+          return
+        }
+        const typeParams =
+          node.typeArguments?.params ?? node.typeParameters?.params
+        if (!typeParams?.some(containsTsTypeLiteral)) {
+          return
+        }
+        context.report({
+          message:
+            "Do not pass an inline object type to `queryEffect` or `rpcEffect`. Let Supabase infer the row type or compose/validate with a SupaZod schema from @schemas/supazod.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
     "no-archaeology": noArchaeology,
     "no-sr-only-control": noSrOnlyControl,
     "no-double-assertion": noDoubleAssertion,
+    "no-handwritten-db-type": noHandwrittenDbType,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,

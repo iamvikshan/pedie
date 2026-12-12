@@ -21,6 +21,8 @@
  * `--update-baseline` when a batch of debt is genuinely paid down.
  */
 
+import { parse } from "@babel/parser"
+import { isFunction, traverse } from "@babel/types"
 import { readFileSync, writeFileSync, existsSync } from "node:fs"
 import { basename, join } from "node:path"
 
@@ -147,16 +149,31 @@ function guardColocatedTests(): Finding[] {
  */
 const EFFECT_EXEMPT = ["src/lib/effect.ts", "src/lib/supabase/"]
 
-/**
- * Flags `.rpc(` calls that are not lexically inside an `rpcEffect`/`queryEffect`
- * callback. Effect is the data boundary: an RPC that bypasses it loses the
- * tagged-error handling and the structured log annotation.
- *
- * Deliberately lexical, not type-aware: it looks for a wrapper call opening
- * before the `.rpc(` within the same function body. That is enough to separate
- * "wrapped" from "raw" without a type checker, and it is what a reviewer scans
- * for anyway.
- */
+const QUERY_METHODS = new Set(["from", "rpc"])
+const NON_SUPABASE_FROM = new Set([
+  "Array",
+  "Buffer",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int8Array",
+  "Uint16Array",
+  "Int16Array",
+  "Uint32Array",
+  "Int32Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "Float16Array",
+])
+
+const EFFECT_WRAPPERS = new Set([
+  "rpcEffect",
+  "validatedRpcEffect",
+  "queryEffect",
+])
+
+/** Flags raw .rpc() and .from() calls using syntax, without type checking. */
 function guardEffectBoundary(): Finding[] {
   const files = trackedFiles("src").filter(
     f => IS_SOURCE.test(f) && !IS_TEST.test(f),
@@ -166,28 +183,69 @@ function guardEffectBoundary(): Finding[] {
   for (const file of files) {
     if (EFFECT_EXEMPT.some(p => file.startsWith(p))) continue
     const source = readFileSync(file, "utf8")
-    if (!source.includes(".rpc(")) continue
+    if (!/\b(?:from|rpc)\b/.test(source)) continue
+    const ast = parse(source, {
+      sourceType: "unambiguous",
+      plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
+    })
 
-    const lines = source.split("\n")
-    for (const [index, line] of lines.entries()) {
-      if (!line.includes(".rpc(")) continue
+    traverse(
+      // @babel/parser bundles its own @babel/types copy whose File node differs structurally from @babel/types Node
+      ast as Parameters<typeof traverse>[0],
+      (call, ancestors) => {
+        if (
+          call.type !== "CallExpression" &&
+          call.type !== "OptionalCallExpression"
+        )
+          return
+        const member = call.callee
+        if (
+          member.type !== "MemberExpression" &&
+          member.type !== "OptionalMemberExpression"
+        )
+          return
+        if (member.computed || member.property.type !== "Identifier") return
+        const method = member.property.name
+        if (!QUERY_METHODS.has(method)) return
+        if (
+          method === "from" &&
+          member.object.type === "Identifier" &&
+          NON_SUPABASE_FROM.has(member.object.name)
+        )
+          return
 
-      // Look back for an Effect wrapper opening in the enclosing statement or
-      // function. A wrapper on a nearby preceding line means this call is
-      // already inside its callback.
-      const before = lines.slice(Math.max(0, index - 12), index).join("\n")
-      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(before))
-        continue
-      if (/\b(?:rpcEffect|validatedRpcEffect|queryEffect)\s*\(/.test(line))
-        continue
+        const wrapped = ancestors.some(({ node, key, index }) => {
+          if (
+            node.type !== "CallExpression" ||
+            node.callee.type !== "Identifier" ||
+            key !== "arguments" ||
+            index === undefined
+          )
+            return false
+          const name = node.callee.name
+          if (!EFFECT_WRAPPERS.has(name)) return false
+          const argument = node.arguments[index]
+          // queryEffect(table, builder) takes a query directly as argument two.
+          if (
+            name === "queryEffect" &&
+            index === 1 &&
+            !isFunction(node.arguments[0])
+          )
+            return true
+          return index === 0 && isFunction(argument)
+        })
+        if (wrapped) return
 
-      findings.push({
-        file,
-        line: index + 1,
-        message:
-          "Raw .rpc() outside Effect: wrap the call in rpcEffect (or queryEffect) from @lib/effect and bridge with runSafe, so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
-      })
-    }
+        findings.push({
+          file,
+          line: member.property.loc?.start.line ?? 1,
+          message:
+            method === "rpc"
+              ? "Raw .rpc() outside Effect: wrap the call in rpcEffect or validatedRpcEffect from @lib/effect (and run at HTTP boundaries via runEffectOrThrow from @server/effectHttp), so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS."
+              : "Raw .from() outside Effect: wrap the query in queryEffect from @lib/effect (and run at HTTP boundaries via runEffectOrThrow from @server/effectHttp), so failures become tagged errors with structured context instead of an unhandled rejection. See AGENTS.md, Error Handling with Effect-TS.",
+        })
+      },
+    )
   }
   return findings
 }

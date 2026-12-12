@@ -50,7 +50,7 @@ src/lib/effect.ts          ← Effect primitives, tagged errors, supabase helper
 | ------------------------------------------------------------ | ------------------------------------------------ | -------------------------------- |
 | RPC arguments and return types                               | `types/supabase`                                 | `@supabase/supabase-js`          |
 | Zod schemas for parsing/validating                           | `@schemas/supazod`                               | `zod`                            |
-| Effect, tagged errors, `queryEffect`, `rpcEffect`, `runSafe` | `@lib/effect`                                    | `effect`                         |
+| Effect, tagged errors, `queryEffect`, `rpcEffect`, `validatedRpcEffect` | `@lib/effect`                                    | `effect`                         |
 | Supabase client instance                                     | `@lib/supabase/server` or `@lib/supabase/static` | `@supabase/supabase-js` directly |
 
 **Banned imports (enforced):**
@@ -149,16 +149,16 @@ export function getProduct(slug: string) {
 **Server action pattern (bridge to plain results):**
 
 ```typescript
-import { rpcEffect, runSafe } from "@/lib/effect"
+import { Cause, Effect, Exit, rpcEffect } from "@lib/effect"
 
 export async function addOrderItem(orderId: string, offerId: string) {
-  const result = await runSafe(
+  const exit = await Effect.runPromiseExit(
     rpcEffect(supabase, "add_to_draft_order", {/* args from types/supabase */}),
   )
-  if (!result.ok) {
-    return { success: false, error: result.error.message }
+  if (Exit.isFailure(exit)) {
+    return { success: false, error: Cause.pretty(exit.cause) }
   }
-  return { success: true, data: result.data }
+  return { success: true, data: exit.value }
 }
 ```
 
@@ -211,7 +211,7 @@ unless context7, exa, and tavily all fail. If they do:
 | Architecture question        | (direct)                           | Read wiki first. Answer with citations.                                    |
 | Git operations               | `commit` / `publish` / `flow`      | Conventional commits. Lowercase only. `/flow` supports `Release-As:`.      |
 | Code audit                   | `ponytail-audit` + `ponytail-debt` | Identify waste. Fix what exists.                                           |
-| Data fetcher/server action   | `ponytail` + Effect-TS             | Use `@lib/effect`. Tagged errors. `runSafe()` for plain results.           |
+| Data fetcher/server action   | `ponytail` + Effect-TS             | Use `@lib/effect`. Tagged errors. `Effect.runPromiseExit()` or `runEffectOrThrow` at boundaries.           |
 | Bug investigation            | `ponytail` + logging               | Root cause analysis. Never band-aid. Structured logging at failure points. |
 
 ## The Invariants

@@ -5,20 +5,41 @@ import { submitOrder } from "@lib/api/orders"
 import { PaypalMark } from "@components/ui/brand-logos"
 import { getPaymentError, paypalCreateResponseSchema } from "@schemas/payment"
 import { IconLoader2 } from "@tabler/icons-react"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 
 // INTENTIONAL: Transient local UI button state machine, not a database domain model.
-type PaypalCheckoutPhase = "idle" | "creating" | "redirecting" | "failed"
+export type PaypalCheckoutPhase = "idle" | "creating" | "redirecting" | "failed"
 
 export type PaypalPaymentProps = {
   order_id: string
   onError?: ((error: string) => void) | undefined
+  onStatusChange?: ((status: PaypalCheckoutPhase) => void) | undefined
 }
 
-export function PaypalPayment({ order_id, onError }: PaypalPaymentProps) {
+export function PaypalPayment({
+  order_id,
+  onError,
+  onStatusChange,
+}: PaypalPaymentProps) {
   const [status, setStatus] = useState<PaypalCheckoutPhase>("idle")
   const [message, setMessage] = useState("")
+
+  useEffect(() => {
+    onStatusChange?.(status)
+  }, [status, onStatusChange])
+
+  useEffect(() => {
+    const resetOnRestore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return
+      setStatus("idle")
+      setMessage("")
+    }
+    window.addEventListener("pageshow", resetOnRestore)
+    return () => {
+      window.removeEventListener("pageshow", resetOnRestore)
+    }
+  }, [])
 
   const handlePay = useCallback(async () => {
     setStatus("creating")

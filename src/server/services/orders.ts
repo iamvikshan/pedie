@@ -8,6 +8,7 @@ import {
   SupabaseRPCError,
   UnauthorizedError,
   type OrderCaller,
+  queryEffect,
   rpcEffect,
 } from "@lib/effect"
 import {
@@ -16,7 +17,7 @@ import {
   getSessionId,
 } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
-import type { PublicOrdersRow } from "@schemas/supazod"
+import { publicOrdersRowSchema, type PublicOrdersRow } from "@schemas/supazod"
 import type { z } from "@schemas/supazod"
 import type { postalAddressSchema } from "@schemas/checkout"
 
@@ -235,34 +236,19 @@ export function updateDraftContactEffect(
 ): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
-    const result = yield* Effect.tryPromise({
-      try: () =>
-        supabase
-          .from("orders")
-          .update({
-            contact_email: contactEmail,
-            contact_phone: contactPhone,
-          })
-          .eq("id", orderId)
-          .eq("status", "bag")
-          .select("id"),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "orders",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
-    if (result.error) {
-      return yield* Effect.fail(
-        new SupabaseQueryError({
-          table: "orders",
-          code: result.error.code,
-          message: result.error.message,
-        }),
-      )
-    }
-    if (result.data.length === 0) {
+    const rows = yield* queryEffect(
+      "orders",
+      supabase
+        .from("orders")
+        .update({
+          contact_email: contactEmail,
+          contact_phone: contactPhone,
+        })
+        .eq("id", orderId)
+        .eq("status", "bag")
+        .select("id"),
+    )
+    if (rows.length === 0) {
       return yield* Effect.fail(
         new NotFoundError({ resource: "Order", identifier: orderId }),
       )
@@ -277,31 +263,16 @@ export function updateDraftShippingEffect(
 ): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
-    const result = yield* Effect.tryPromise({
-      try: () =>
-        supabase
-          .from("orders")
-          .update({ shipping_address: shippingAddress })
-          .eq("id", orderId)
-          .eq("status", "bag")
-          .select("id"),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "orders",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
-    if (result.error) {
-      return yield* Effect.fail(
-        new SupabaseQueryError({
-          table: "orders",
-          code: result.error.code,
-          message: result.error.message,
-        }),
-      )
-    }
-    if (result.data.length === 0) {
+    const rows = yield* queryEffect(
+      "orders",
+      supabase
+        .from("orders")
+        .update({ shipping_address: shippingAddress })
+        .eq("id", orderId)
+        .eq("status", "bag")
+        .select("id"),
+    )
+    if (rows.length === 0) {
       return yield* Effect.fail(
         new NotFoundError({ resource: "Order", identifier: orderId }),
       )
@@ -392,35 +363,28 @@ export function submitOrderEffect(
 > {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
-    const { data: order, error: fetchError } = yield* Effect.tryPromise({
-      try: () =>
-        supabase
-          .from("orders")
-          .select("contact_email, contact_phone, shipping_address, status")
-          .eq("id", orderId)
-          .single(),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "orders",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
-
-    if (fetchError) {
-      if (fetchError.code === "PGRST116") {
-        return yield* Effect.fail(
-          new NotFoundError({ resource: "Order", identifier: orderId }),
-        )
-      }
-      return yield* Effect.fail(
-        new SupabaseQueryError({
-          table: "orders",
-          code: fetchError.code,
-          message: fetchError.message,
-        }),
-      )
-    }
+    const rawOrder = yield* queryEffect<unknown>(
+      "orders",
+      supabase
+        .from("orders")
+        .select("contact_email, contact_phone, shipping_address, status")
+        .eq("id", orderId)
+        .single(),
+    ).pipe(
+      Effect.mapError(err =>
+        err._tag === "SupabaseQueryError" && err.code === "PGRST116"
+          ? new NotFoundError({ resource: "Order", identifier: orderId })
+          : err,
+      ),
+    )
+    const order = publicOrdersRowSchema
+      .pick({
+        contact_email: true,
+        contact_phone: true,
+        shipping_address: true,
+        status: true,
+      })
+      .parse(rawOrder)
     if (order.status === "payment_due") {
       return { success: true as const, orderId }
     }
@@ -471,34 +435,28 @@ export function submitOrderEffect(
 
 export function cancelOrderEffect(
   orderId: string,
-): Effect.Effect<{ success: true }, NotFoundError | SupabaseQueryError> {
+): Effect.Effect<
+  { success: true },
+  ConflictError | NotFoundError | SupabaseQueryError
+> {
   return Effect.gen(function* () {
     const supabase = yield* getServerClientEffect()
-    const result = yield* Effect.tryPromise({
-      try: () =>
-        supabase
-          .from("orders")
-          .update({ status: "cancelled" })
-          .eq("id", orderId)
-          .eq("status", "payment_due")
-          .select("id"),
-      catch: err =>
-        new SupabaseQueryError({
-          table: "orders",
-          code: "UNKNOWN",
-          message: String(err),
-        }),
-    })
-    if (result.error) {
-      return yield* Effect.fail(
-        new SupabaseQueryError({
-          table: "orders",
-          code: result.error.code,
-          message: result.error.message,
-        }),
-      )
-    }
-    if (result.data.length === 0) {
+    const rows = yield* queryEffect(
+      "orders",
+      supabase
+        .from("orders")
+        .update({ status: "cancelled" })
+        .eq("id", orderId)
+        .eq("status", "payment_due")
+        .select("id"),
+    ).pipe(
+      Effect.mapError(err =>
+        err._tag === "SupabaseQueryError" && err.code === "P0001"
+          ? new ConflictError({ message: err.message })
+          : err,
+      ),
+    )
+    if (rows.length === 0) {
       return yield* Effect.fail(
         new NotFoundError({ resource: "Order", identifier: orderId }),
       )

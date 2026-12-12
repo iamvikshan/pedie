@@ -81,6 +81,23 @@ export const publicOrderStatusSchema = z.union([
   z.literal("fulfilled"),
   z.literal("cancelled"),
   z.literal("refunded"),
+  z.literal("paid_refund_required"),
+]);
+
+export const publicOutboxStatusSchema = z.union([
+  z.literal("pending"),
+  z.literal("processing"),
+  z.literal("sent"),
+  z.literal("failed"),
+]);
+
+export const publicPaymentAttemptStatusSchema = z.union([
+  z.literal("initiated"),
+  z.literal("pending_gateway"),
+  z.literal("succeeded"),
+  z.literal("failed"),
+  z.literal("superseded"),
+  z.literal("expired"),
 ]);
 
 export const publicPaymentMethodSchema = z.union([
@@ -499,10 +516,13 @@ export const publicNotificationLogRowSchema = z.object({
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().nullable(),
   last_error: z.string().nullable(),
+  lease_token: z.string().nullable(),
   order_id: z.uuid().nullable(),
   provider_message_id: z.string().nullable(),
   recipient: z.string(),
   resend_count: pgNumber(),
+  resend_reserved_at: z.string().nullable(),
+  send_lease_expires_at: z.string().nullable(),
   sent_at: z.string().nullable(),
   status: publicNotificationStatusSchema,
   updated_at: z.string(),
@@ -516,10 +536,13 @@ export const publicNotificationLogInsertSchema = z.object({
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
+  lease_token: z.string().optional().nullable(),
   order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string(),
   resend_count: pgNumber().optional(),
+  resend_reserved_at: z.string().optional().nullable(),
+  send_lease_expires_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -533,10 +556,13 @@ export const publicNotificationLogUpdateSchema = z.object({
   kind: publicNotificationKindSchema.optional(),
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
+  lease_token: z.string().optional().nullable(),
   order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string().optional(),
   resend_count: pgNumber().optional(),
+  resend_reserved_at: z.string().optional().nullable(),
+  send_lease_expires_at: z.string().optional().nullable(),
   sent_at: z.string().optional().nullable(),
   status: publicNotificationStatusSchema.optional(),
   updated_at: z.string().optional(),
@@ -723,7 +749,7 @@ export const publicOrderItemsInsertSchema = z.object({
   product_name: z.string().optional().nullable(),
   quantity: pgNumber(),
   sku: z.string().optional().nullable(),
-  total_price: pgNonnegativeNumber().optional().nullable(),
+  total_price: z.never().optional(),
   unit_price: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
 });
@@ -736,7 +762,7 @@ export const publicOrderItemsUpdateSchema = z.object({
   product_name: z.string().optional().nullable(),
   quantity: pgNumber().optional(),
   sku: z.string().optional().nullable(),
-  total_price: pgNonnegativeNumber().optional().nullable(),
+  total_price: z.never().optional(),
   unit_price: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
 });
@@ -805,18 +831,19 @@ export const publicOrdersRowSchema = z.object({
   discount_amount: pgNonnegativeNumber(),
   discount_code: z.string().nullable(),
   discount_id: z.uuid().nullable(),
+  discount_restored_at: z.string().nullable(),
+  expires_at: z.string().nullable(),
   gateway_amount: pgNonnegativeNumber().nullable(),
   gateway_currency: z.string().nullable(),
-  gateway_transaction_id: z.string().nullable(),
   id: z.uuid(),
   kes_usd_rate: pgNumber().nullable(),
   order_number: z.string().nullable(),
-  payment_metadata: jsonSchema.nullable(),
-  payment_method: publicPaymentMethodSchema.nullable(),
+  settled_attempt_id: z.uuid().nullable(),
   shipping_address: jsonSchema.nullable(),
   shipping_amount: pgNonnegativeNumber(),
   sid: z.string().nullable(),
   status: publicOrderStatusSchema,
+  stock_restored_at: z.string().nullable(),
   subtotal_amount: pgNonnegativeNumber(),
   total_amount: pgNonnegativeNumber(),
   updated_at: z.string(),
@@ -835,18 +862,19 @@ export const publicOrdersInsertSchema = z.object({
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.uuid().optional().nullable(),
-  gateway_amount: pgNonnegativeNumber().optional().nullable(),
+  discount_restored_at: z.string().optional().nullable(),
+  expires_at: z.string().optional().nullable(),
+  gateway_amount: z.never().optional(),
   gateway_currency: z.string().optional().nullable(),
-  gateway_transaction_id: z.string().optional().nullable(),
   id: z.uuid().optional(),
   kes_usd_rate: pgNumber().optional().nullable(),
   order_number: z.string().optional().nullable(),
-  payment_metadata: jsonSchema.optional().nullable(),
-  payment_method: publicPaymentMethodSchema.optional().nullable(),
+  settled_attempt_id: z.uuid().optional().nullable(),
   shipping_address: jsonSchema.optional().nullable(),
   shipping_amount: pgNonnegativeNumber().optional(),
   sid: z.string().optional().nullable(),
   status: publicOrderStatusSchema.optional(),
+  stock_restored_at: z.string().optional().nullable(),
   subtotal_amount: pgNonnegativeNumber().optional(),
   total_amount: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
@@ -865,18 +893,19 @@ export const publicOrdersUpdateSchema = z.object({
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
   discount_id: z.uuid().optional().nullable(),
-  gateway_amount: pgNonnegativeNumber().optional().nullable(),
+  discount_restored_at: z.string().optional().nullable(),
+  expires_at: z.string().optional().nullable(),
+  gateway_amount: z.never().optional(),
   gateway_currency: z.string().optional().nullable(),
-  gateway_transaction_id: z.string().optional().nullable(),
   id: z.uuid().optional(),
   kes_usd_rate: pgNumber().optional().nullable(),
   order_number: z.string().optional().nullable(),
-  payment_metadata: jsonSchema.optional().nullable(),
-  payment_method: publicPaymentMethodSchema.optional().nullable(),
+  settled_attempt_id: z.uuid().optional().nullable(),
   shipping_address: jsonSchema.optional().nullable(),
   shipping_amount: pgNonnegativeNumber().optional(),
   sid: z.string().optional().nullable(),
   status: publicOrderStatusSchema.optional(),
+  stock_restored_at: z.string().optional().nullable(),
   subtotal_amount: pgNonnegativeNumber().optional(),
   total_amount: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
@@ -892,6 +921,13 @@ export const publicOrdersRelationshipsSchema = z.tuple([
     referencedColumns: z.tuple([z.literal("id")]),
   }),
   z.object({
+    foreignKeyName: z.literal("orders_settled_attempt_id_fkey"),
+    columns: z.tuple([z.literal("settled_attempt_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("payment_attempts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
     foreignKeyName: z.literal("orders_user_id_fkey"),
     columns: z.tuple([z.literal("user_id")]),
     isOneToOne: z.literal(false),
@@ -904,6 +940,154 @@ export const publicOrdersRelationshipsSchema = z.tuple([
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("vw_order_receipts"),
     referencedColumns: z.tuple([z.literal("customer_id")]),
+  }),
+]);
+
+export const publicPaymentAttemptsRowSchema = z.object({
+  amount: pgNonnegativeNumber(),
+  collected_amount: pgNonnegativeNumber().nullable(),
+  created_at: z.string(),
+  currency: z.string(),
+  gateway_tx_id: z.string().nullable(),
+  id: z.uuid(),
+  method: publicPaymentMethodSchema,
+  order_id: z.uuid(),
+  raw_payload: jsonSchema.nullable(),
+  receipt_number: z.string().nullable(),
+  refund_required_at: z.string().nullable(),
+  seq: pgNumber(),
+  status: publicPaymentAttemptStatusSchema,
+  updated_at: z.string(),
+});
+
+export const publicPaymentAttemptsInsertSchema = z.object({
+  amount: pgNonnegativeNumber(),
+  collected_amount: pgNonnegativeNumber().optional().nullable(),
+  created_at: z.string().optional(),
+  currency: z.string(),
+  gateway_tx_id: z.string().optional().nullable(),
+  id: z.uuid().optional(),
+  method: publicPaymentMethodSchema,
+  order_id: z.uuid(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  refund_required_at: z.string().optional().nullable(),
+  seq: z.never().optional(),
+  status: publicPaymentAttemptStatusSchema.optional(),
+  updated_at: z.string().optional(),
+});
+
+export const publicPaymentAttemptsUpdateSchema = z.object({
+  amount: pgNonnegativeNumber().optional(),
+  collected_amount: pgNonnegativeNumber().optional().nullable(),
+  created_at: z.string().optional(),
+  currency: z.string().optional(),
+  gateway_tx_id: z.string().optional().nullable(),
+  id: z.uuid().optional(),
+  method: publicPaymentMethodSchema.optional(),
+  order_id: z.uuid().optional(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  refund_required_at: z.string().optional().nullable(),
+  seq: z.never().optional(),
+  status: publicPaymentAttemptStatusSchema.optional(),
+  updated_at: z.string().optional(),
+});
+
+export const publicPaymentAttemptsRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("payment_attempts_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("orders"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("payment_attempts_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("payment_attempts_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_seo_jsonld"),
+    referencedColumns: z.tuple([z.literal("order_id")]),
+  }),
+]);
+
+export const publicPaymentOutboxRowSchema = z.object({
+  attempt_id: z.uuid().nullable(),
+  attempts: pgNumber(),
+  created_at: z.string(),
+  event_type: z.string(),
+  id: z.uuid(),
+  last_error: z.string().nullable(),
+  next_attempt_at: z.string(),
+  order_id: z.uuid(),
+  payload: jsonSchema.nullable(),
+  processed_at: z.string().nullable(),
+  status: publicOutboxStatusSchema,
+});
+
+export const publicPaymentOutboxInsertSchema = z.object({
+  attempt_id: z.uuid().optional().nullable(),
+  attempts: pgNumber().optional(),
+  created_at: z.string().optional(),
+  event_type: z.string(),
+  id: z.uuid().optional(),
+  last_error: z.string().optional().nullable(),
+  next_attempt_at: z.string().optional(),
+  order_id: z.uuid(),
+  payload: jsonSchema.optional().nullable(),
+  processed_at: z.string().optional().nullable(),
+  status: publicOutboxStatusSchema.optional(),
+});
+
+export const publicPaymentOutboxUpdateSchema = z.object({
+  attempt_id: z.uuid().optional().nullable(),
+  attempts: pgNumber().optional(),
+  created_at: z.string().optional(),
+  event_type: z.string().optional(),
+  id: z.uuid().optional(),
+  last_error: z.string().optional().nullable(),
+  next_attempt_at: z.string().optional(),
+  order_id: z.uuid().optional(),
+  payload: jsonSchema.optional().nullable(),
+  processed_at: z.string().optional().nullable(),
+  status: publicOutboxStatusSchema.optional(),
+});
+
+export const publicPaymentOutboxRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("payment_outbox_attempt_id_fkey"),
+    columns: z.tuple([z.literal("attempt_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("payment_attempts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("payment_outbox_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("orders"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("payment_outbox_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_receipts"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("payment_outbox_order_id_fkey"),
+    columns: z.tuple([z.literal("order_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("vw_order_seo_jsonld"),
+    referencedColumns: z.tuple([z.literal("order_id")]),
   }),
 ]);
 
@@ -1273,7 +1457,7 @@ export const publicProductsInsertSchema = z.object({
   created_at: z.string().optional(),
   description: z.string().optional(),
   embedding: z.string().optional().nullable(),
-  fts: z.unknown().optional(),
+  fts: z.never().optional(),
   id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
@@ -1289,7 +1473,7 @@ export const publicProductsUpdateSchema = z.object({
   created_at: z.string().optional(),
   description: z.string().optional(),
   embedding: z.string().optional().nullable(),
-  fts: z.unknown().optional(),
+  fts: z.never().optional(),
   id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
@@ -1521,6 +1705,33 @@ export const publicStoreConfigUpdateSchema = z.object({
   value: z.string().optional(),
 });
 
+export const publicUnmatchedMpesaCallbacksRowSchema = z.object({
+  amount: pgNonnegativeNumber().nullable(),
+  checkout_request_id: z.string(),
+  created_at: z.string(),
+  raw_payload: jsonSchema.nullable(),
+  receipt_number: z.string().nullable(),
+  resolved_at: z.string().nullable(),
+});
+
+export const publicUnmatchedMpesaCallbacksInsertSchema = z.object({
+  amount: pgNonnegativeNumber().optional().nullable(),
+  checkout_request_id: z.string(),
+  created_at: z.string().optional(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  resolved_at: z.string().optional().nullable(),
+});
+
+export const publicUnmatchedMpesaCallbacksUpdateSchema = z.object({
+  amount: pgNonnegativeNumber().optional().nullable(),
+  checkout_request_id: z.string().optional(),
+  created_at: z.string().optional(),
+  raw_payload: jsonSchema.optional().nullable(),
+  receipt_number: z.string().optional().nullable(),
+  resolved_at: z.string().optional().nullable(),
+});
+
 export const publicVwBagTotalsRowSchema = z.object({
   amount_due_now: pgNonnegativeNumber().nullable(),
   bag_type: publicBagTypeSchema.nullable(),
@@ -1698,9 +1909,11 @@ export const publicVwOrderReceiptsRowSchema = z.object({
   customer_phone: z.string().nullable(),
   discount_code: z.string().nullable(),
   discount_value: pgNonnegativeNumber().nullable(),
+  gateway_tx_id: z.string().nullable(),
   id: z.uuid().nullable(),
   order_number: z.string().nullable(),
   payment_method: publicPaymentMethodSchema.nullable(),
+  receipt_number: z.string().nullable(),
   shipping_address: jsonSchema.nullable(),
   shipping_cost: pgNonnegativeNumber().nullable(),
   status: publicOrderStatusSchema.nullable(),
@@ -1712,16 +1925,6 @@ export const publicVwOrderReceiptsRowSchema = z.object({
 export const publicVwOrderSeoJsonldRowSchema = z.object({
   jsonld: jsonSchema.nullable(),
   order_id: z.uuid().nullable(),
-});
-
-export const publicVwOrderSeoJsonldInsertSchema = z.object({
-  jsonld: z.never().optional(),
-  order_id: z.uuid().optional().nullable(),
-});
-
-export const publicVwOrderSeoJsonldUpdateSchema = z.object({
-  jsonld: z.never().optional(),
-  order_id: z.uuid().optional().nullable(),
 });
 
 export const publicVwPlpBaseRowSchema = z.object({
@@ -2069,11 +2272,54 @@ export const publicClaimGuestOrdersArgsSchema = z.object({
 
 export const publicClaimGuestOrdersReturnsSchema = z.number();
 
+export const publicClaimNotificationSendArgsSchema = z.object({
+  p_dedupe_key: z.string(),
+  p_kind: publicNotificationKindSchema,
+  p_lease_seconds: pgNumber().optional(),
+  p_order_id: z.uuid(),
+  p_recipient: z.string(),
+});
+
+export const publicClaimNotificationSendReturnsSchema = z.array(
+  z.object({
+    claimed: z.boolean(),
+    lease_token: z.string().nullable(),
+  }),
+);
+
+export const publicClaimPaymentOutboxArgsSchema = z.object({
+  p_limit: pgNumber().optional(),
+  p_max_attempts: pgNumber().optional(),
+});
+
+export const publicClaimPaymentOutboxReturnsSchema = z.array(
+  z.object({
+    attempt_id: z.uuid().nullable(),
+    attempts: pgNumber(),
+    created_at: z.string(),
+    event_type: z.string(),
+    id: z.uuid(),
+    last_error: z.string().nullable(),
+    next_attempt_at: z.string(),
+    order_id: z.uuid(),
+    payload: jsonSchema.nullable(),
+    processed_at: z.string().nullable(),
+    status: publicOutboxStatusSchema,
+  }),
+);
+
 export const publicCollectionProductIdsArgsSchema = z.object({
   p_collection_slug: z.string(),
 });
 
 export const publicCollectionProductIdsReturnsSchema = z.array(z.uuid());
+
+export const publicCompletePaymentAttemptArgsSchema = z.object({
+  p_attempt_id: z.uuid(),
+  p_gateway_tx_id: z.string(),
+});
+
+export const publicCompletePaymentAttemptReturnsSchema = z.undefined();
 
 export const publicComputeVariantSlugArgsSchema = z.object({
   p_color: z.string(),
@@ -2089,7 +2335,7 @@ export const publicConditionRankArgsSchema = z.object({
 
 export const publicConditionRankReturnsSchema = z.number();
 
-export const publicCurrentStaffRoleArgsSchema = z.never();
+export const publicCurrentStaffRoleArgsSchema = z.object({});
 
 export const publicCurrentStaffRoleReturnsSchema = publicStaffRoleSchema;
 
@@ -2111,7 +2357,14 @@ export const publicExpireStalePaymentDueOrdersArgsSchema = z.object({
 
 export const publicExpireStalePaymentDueOrdersReturnsSchema = z.number();
 
-export const publicGenRandomUuidV7ArgsSchema = z.never();
+export const publicFailPaymentAttemptArgsSchema = z.object({
+  p_attempt_id: z.uuid(),
+  p_raw_payload: jsonSchema.optional(),
+});
+
+export const publicFailPaymentAttemptReturnsSchema = z.undefined();
+
+export const publicGenRandomUuidV7ArgsSchema = z.object({});
 
 export const publicGenRandomUuidV7ReturnsSchema = z.uuid();
 
@@ -2312,6 +2565,15 @@ export const publicGetTopBrandsReturnsSchema = z.array(
   }),
 );
 
+export const publicInitPaymentAttemptArgsSchema = z.object({
+  p_amount: pgNonnegativeNumber(),
+  p_currency: z.string(),
+  p_method: publicPaymentMethodSchema,
+  p_order_id: z.uuid(),
+});
+
+export const publicInitPaymentAttemptReturnsSchema = z.string();
+
 export const publicOfferImageUrlsArgsSchema = z.object({
   p_offer_images: z.array(z.string()),
   p_product_image: z.string(),
@@ -2328,9 +2590,42 @@ export const publicOfferIsListableArgsSchema = z.object({
 
 export const publicOfferIsListableReturnsSchema = z.boolean();
 
-export const publicPostAuthLandingArgsSchema = z.never();
+export const publicOrderHasOpenPaymentAttemptArgsSchema = z.object({
+  p_order_id: z.uuid(),
+});
+
+export const publicOrderHasOpenPaymentAttemptReturnsSchema = z.boolean();
+
+export const publicPostAuthLandingArgsSchema = z.object({});
 
 export const publicPostAuthLandingReturnsSchema = z.string();
+
+export const publicPublicOfferDestinationArgsSchema = z.object({
+  p_offer_id: z.uuid(),
+});
+
+export const publicPublicOfferDestinationReturnsSchema = z.array(
+  z.object({
+    source: z.string().nullable(),
+    source_url: z.string().nullable(),
+  }),
+);
+
+export const publicRecordUnmatchedMpesaCallbackArgsSchema = z.object({
+  p_amount: pgNonnegativeNumber().optional(),
+  p_checkout_request_id: z.string(),
+  p_raw_payload: jsonSchema.optional(),
+  p_receipt_number: z.string().optional(),
+});
+
+export const publicRecordUnmatchedMpesaCallbackReturnsSchema = z.undefined();
+
+export const publicReleaseReceiptResendArgsSchema = z.object({
+  p_order_id: z.uuid(),
+  p_reservation_token: z.string(),
+});
+
+export const publicReleaseReceiptResendReturnsSchema = z.undefined();
 
 export const publicRemoveBagItemArgsSchema = z.object({
   p_order_item_id: z.uuid(),
@@ -2339,7 +2634,24 @@ export const publicRemoveBagItemArgsSchema = z.object({
 
 export const publicRemoveBagItemReturnsSchema = jsonSchema;
 
-export const publicSessionIdArgsSchema = z.never();
+export const publicReserveReceiptResendArgsSchema = z.object({
+  p_cooldown_seconds: pgNumber().optional(),
+  p_max_resends: pgNumber().optional(),
+  p_order_id: z.uuid(),
+  p_recipient: z.string(),
+});
+
+export const publicReserveReceiptResendReturnsSchema = z.array(
+  z.object({
+    allowed: z.boolean(),
+    lease_token: z.string().nullish(),
+    reason: z.string(),
+    reservation_token: z.string().nullable(),
+    retry_after_seconds: pgNumber().nullable(),
+  }),
+);
+
+export const publicSessionIdArgsSchema = z.object({});
 
 export const publicSessionIdReturnsSchema = z.string();
 
@@ -2349,6 +2661,40 @@ export const publicSetOrderStatusArgsSchema = z.object({
 });
 
 export const publicSetOrderStatusReturnsSchema = z.undefined();
+
+export const publicSettlePaymentAttemptArgsSchema = z.object({
+  p_collected_amount: pgNonnegativeNumber().optional(),
+  p_force_quarantine: z.boolean().optional(),
+  p_gateway_tx_id: z.string(),
+  p_method: publicPaymentMethodSchema,
+  p_order_id: z.uuid().optional(),
+  p_raw_payload: jsonSchema.optional(),
+  p_receipt_number: z.string().optional(),
+  p_verified_order_binding: z.boolean().optional(),
+});
+
+export const publicSettlePaymentAttemptReturnsSchema = z.array(
+  z.object({
+    order_status: publicOrderStatusSchema,
+    outcome: z.string(),
+    settled_attempt_id: z.uuid(),
+    settled_order_id: z.uuid(),
+  }),
+);
+
+export const publicStartPaymentOutboxAttemptArgsSchema = z.object({
+  p_expected_lease_at: z.string(),
+  p_max_attempts: pgNumber().optional(),
+  p_outbox_id: z.uuid(),
+});
+
+export const publicStartPaymentOutboxAttemptReturnsSchema = z.array(
+  z.object({
+    attempts: pgNumber(),
+    lease_expires_at: z.string().nullable(),
+    started: z.boolean(),
+  }),
+);
 
 export const publicUrlEncodeArgsSchema = z.object({
   p_input: z.string(),
@@ -2380,6 +2726,10 @@ export type PublicNotificationStatus = z.infer<
 export type PublicOfferStatus = z.infer<typeof publicOfferStatusSchema>;
 export type PublicOfferType = z.infer<typeof publicOfferTypeSchema>;
 export type PublicOrderStatus = z.infer<typeof publicOrderStatusSchema>;
+export type PublicOutboxStatus = z.infer<typeof publicOutboxStatusSchema>;
+export type PublicPaymentAttemptStatus = z.infer<
+  typeof publicPaymentAttemptStatusSchema
+>;
 export type PublicPaymentMethod = z.infer<typeof publicPaymentMethodSchema>;
 export type PublicPromoKind = z.infer<typeof publicPromoKindSchema>;
 export type PublicStaffRole = z.infer<typeof publicStaffRoleSchema>;
@@ -2493,6 +2843,30 @@ export type PublicOrdersUpdate = z.infer<typeof publicOrdersUpdateSchema>;
 export type PublicOrdersRelationships = z.infer<
   typeof publicOrdersRelationshipsSchema
 >;
+export type PublicPaymentAttemptsRow = z.infer<
+  typeof publicPaymentAttemptsRowSchema
+>;
+export type PublicPaymentAttemptsInsert = z.infer<
+  typeof publicPaymentAttemptsInsertSchema
+>;
+export type PublicPaymentAttemptsUpdate = z.infer<
+  typeof publicPaymentAttemptsUpdateSchema
+>;
+export type PublicPaymentAttemptsRelationships = z.infer<
+  typeof publicPaymentAttemptsRelationshipsSchema
+>;
+export type PublicPaymentOutboxRow = z.infer<
+  typeof publicPaymentOutboxRowSchema
+>;
+export type PublicPaymentOutboxInsert = z.infer<
+  typeof publicPaymentOutboxInsertSchema
+>;
+export type PublicPaymentOutboxUpdate = z.infer<
+  typeof publicPaymentOutboxUpdateSchema
+>;
+export type PublicPaymentOutboxRelationships = z.infer<
+  typeof publicPaymentOutboxRelationshipsSchema
+>;
 export type PublicPostalAddressesRow = z.infer<
   typeof publicPostalAddressesRowSchema
 >;
@@ -2586,6 +2960,15 @@ export type PublicStoreConfigInsert = z.infer<
 export type PublicStoreConfigUpdate = z.infer<
   typeof publicStoreConfigUpdateSchema
 >;
+export type PublicUnmatchedMpesaCallbacksRow = z.infer<
+  typeof publicUnmatchedMpesaCallbacksRowSchema
+>;
+export type PublicUnmatchedMpesaCallbacksInsert = z.infer<
+  typeof publicUnmatchedMpesaCallbacksInsertSchema
+>;
+export type PublicUnmatchedMpesaCallbacksUpdate = z.infer<
+  typeof publicUnmatchedMpesaCallbacksUpdateSchema
+>;
 export type PublicVwBagTotalsRow = z.infer<typeof publicVwBagTotalsRowSchema>;
 export type PublicVwCategorySeoJsonldRow = z.infer<
   typeof publicVwCategorySeoJsonldRowSchema
@@ -2615,12 +2998,6 @@ export type PublicVwOrderReceiptsRow = z.infer<
 >;
 export type PublicVwOrderSeoJsonldRow = z.infer<
   typeof publicVwOrderSeoJsonldRowSchema
->;
-export type PublicVwOrderSeoJsonldInsert = z.infer<
-  typeof publicVwOrderSeoJsonldInsertSchema
->;
-export type PublicVwOrderSeoJsonldUpdate = z.infer<
-  typeof publicVwOrderSeoJsonldUpdateSchema
 >;
 export type PublicVwPlpBaseRow = z.infer<typeof publicVwPlpBaseRowSchema>;
 export type PublicVwPlpBaseRelationships = z.infer<
@@ -2699,11 +3076,29 @@ export type PublicClaimGuestOrdersArgs = z.infer<
 export type PublicClaimGuestOrdersReturns = z.infer<
   typeof publicClaimGuestOrdersReturnsSchema
 >;
+export type PublicClaimNotificationSendArgs = z.infer<
+  typeof publicClaimNotificationSendArgsSchema
+>;
+export type PublicClaimNotificationSendReturns = z.infer<
+  typeof publicClaimNotificationSendReturnsSchema
+>;
+export type PublicClaimPaymentOutboxArgs = z.infer<
+  typeof publicClaimPaymentOutboxArgsSchema
+>;
+export type PublicClaimPaymentOutboxReturns = z.infer<
+  typeof publicClaimPaymentOutboxReturnsSchema
+>;
 export type PublicCollectionProductIdsArgs = z.infer<
   typeof publicCollectionProductIdsArgsSchema
 >;
 export type PublicCollectionProductIdsReturns = z.infer<
   typeof publicCollectionProductIdsReturnsSchema
+>;
+export type PublicCompletePaymentAttemptArgs = z.infer<
+  typeof publicCompletePaymentAttemptArgsSchema
+>;
+export type PublicCompletePaymentAttemptReturns = z.infer<
+  typeof publicCompletePaymentAttemptReturnsSchema
 >;
 export type PublicComputeVariantSlugArgs = z.infer<
   typeof publicComputeVariantSlugArgsSchema
@@ -2740,6 +3135,12 @@ export type PublicExpireStalePaymentDueOrdersArgs = z.infer<
 >;
 export type PublicExpireStalePaymentDueOrdersReturns = z.infer<
   typeof publicExpireStalePaymentDueOrdersReturnsSchema
+>;
+export type PublicFailPaymentAttemptArgs = z.infer<
+  typeof publicFailPaymentAttemptArgsSchema
+>;
+export type PublicFailPaymentAttemptReturns = z.infer<
+  typeof publicFailPaymentAttemptReturnsSchema
 >;
 export type PublicGenRandomUuidV7Args = z.infer<
   typeof publicGenRandomUuidV7ArgsSchema
@@ -2811,6 +3212,12 @@ export type PublicGetTopBrandsArgs = z.infer<
 export type PublicGetTopBrandsReturns = z.infer<
   typeof publicGetTopBrandsReturnsSchema
 >;
+export type PublicInitPaymentAttemptArgs = z.infer<
+  typeof publicInitPaymentAttemptArgsSchema
+>;
+export type PublicInitPaymentAttemptReturns = z.infer<
+  typeof publicInitPaymentAttemptReturnsSchema
+>;
 export type PublicOfferImageUrlsArgs = z.infer<
   typeof publicOfferImageUrlsArgsSchema
 >;
@@ -2823,17 +3230,47 @@ export type PublicOfferIsListableArgs = z.infer<
 export type PublicOfferIsListableReturns = z.infer<
   typeof publicOfferIsListableReturnsSchema
 >;
+export type PublicOrderHasOpenPaymentAttemptArgs = z.infer<
+  typeof publicOrderHasOpenPaymentAttemptArgsSchema
+>;
+export type PublicOrderHasOpenPaymentAttemptReturns = z.infer<
+  typeof publicOrderHasOpenPaymentAttemptReturnsSchema
+>;
 export type PublicPostAuthLandingArgs = z.infer<
   typeof publicPostAuthLandingArgsSchema
 >;
 export type PublicPostAuthLandingReturns = z.infer<
   typeof publicPostAuthLandingReturnsSchema
 >;
+export type PublicPublicOfferDestinationArgs = z.infer<
+  typeof publicPublicOfferDestinationArgsSchema
+>;
+export type PublicPublicOfferDestinationReturns = z.infer<
+  typeof publicPublicOfferDestinationReturnsSchema
+>;
+export type PublicRecordUnmatchedMpesaCallbackArgs = z.infer<
+  typeof publicRecordUnmatchedMpesaCallbackArgsSchema
+>;
+export type PublicRecordUnmatchedMpesaCallbackReturns = z.infer<
+  typeof publicRecordUnmatchedMpesaCallbackReturnsSchema
+>;
+export type PublicReleaseReceiptResendArgs = z.infer<
+  typeof publicReleaseReceiptResendArgsSchema
+>;
+export type PublicReleaseReceiptResendReturns = z.infer<
+  typeof publicReleaseReceiptResendReturnsSchema
+>;
 export type PublicRemoveBagItemArgs = z.infer<
   typeof publicRemoveBagItemArgsSchema
 >;
 export type PublicRemoveBagItemReturns = z.infer<
   typeof publicRemoveBagItemReturnsSchema
+>;
+export type PublicReserveReceiptResendArgs = z.infer<
+  typeof publicReserveReceiptResendArgsSchema
+>;
+export type PublicReserveReceiptResendReturns = z.infer<
+  typeof publicReserveReceiptResendReturnsSchema
 >;
 export type PublicSessionIdArgs = z.infer<typeof publicSessionIdArgsSchema>;
 export type PublicSessionIdReturns = z.infer<
@@ -2844,6 +3281,18 @@ export type PublicSetOrderStatusArgs = z.infer<
 >;
 export type PublicSetOrderStatusReturns = z.infer<
   typeof publicSetOrderStatusReturnsSchema
+>;
+export type PublicSettlePaymentAttemptArgs = z.infer<
+  typeof publicSettlePaymentAttemptArgsSchema
+>;
+export type PublicSettlePaymentAttemptReturns = z.infer<
+  typeof publicSettlePaymentAttemptReturnsSchema
+>;
+export type PublicStartPaymentOutboxAttemptArgs = z.infer<
+  typeof publicStartPaymentOutboxAttemptArgsSchema
+>;
+export type PublicStartPaymentOutboxAttemptReturns = z.infer<
+  typeof publicStartPaymentOutboxAttemptReturnsSchema
 >;
 export type PublicUrlEncodeArgs = z.infer<typeof publicUrlEncodeArgsSchema>;
 export type PublicUrlEncodeReturns = z.infer<

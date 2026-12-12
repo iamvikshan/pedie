@@ -73,6 +73,9 @@ const TRANSIENT_TABLES = [
   "color_dictionary",
   "postal_addresses",
   "staff_members",
+  "payment_attempts",
+  "payment_outbox",
+  "unmatched_mpesa_callbacks",
 ] as const
 
 /**

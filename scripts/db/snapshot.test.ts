@@ -328,6 +328,16 @@ describe("unclassifiedTables", () => {
     expect(unclassifiedTables(["collection_offers"])).toEqual([])
   })
 
+  test("payment hardening tables are classified by the real lists", () => {
+    expect(
+      unclassifiedTables([
+        "payment_attempts",
+        "payment_outbox",
+        "unmatched_mpesa_callbacks",
+      ]),
+    ).toEqual([])
+  })
+
   test("an unknown new table is surfaced by the real lists", () => {
     expect(unclassifiedTables(["wishlists"])).toEqual(["wishlists"])
   })

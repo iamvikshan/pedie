@@ -109,10 +109,10 @@ describe("guard: Effect at the data boundary", () => {
 
   it("passes when the call is inside an Effect wrapper", async () => {
     const run = await runGuards({
-      "src/lib/data/thing.ts": `import { rpcEffect, runSafe } from "@lib/effect"
+      "src/lib/data/thing.ts": `import { Effect, rpcEffect } from "@lib/effect"
 
 export async function get(supabase: Client) {
-  return await runSafe(
+  return await Effect.runPromiseExit(
     rpcEffect(async () => {
       const { data, error } = await supabase.rpc("some_fn")
       if (error) throw error
@@ -133,6 +133,84 @@ export async function get(supabase: Client) {
   return await c.rpc("noop")
 }
 `,
+    })
+    expect(newCount(run.stdout, "effect")).toBe(0)
+  })
+
+  it("flags a raw .from() query outside Effect", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `export async function get(supabase: Client) {
+  const { data } = await supabase.from("orders").select("*")
+  return data
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
+    })
+    expect(newCount(run.stdout, "effect")).toBe(1)
+    expect(run.stdout).toContain("Raw .from() outside Effect")
+  })
+
+  it("passes when .from() is inside queryEffect", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `import { Effect, queryEffect } from "@lib/effect"
+
+export async function get(supabase: Client) {
+  return await Effect.runPromiseExit(
+    queryEffect(
+      "orders",
+      supabase.from("orders").select("*"),
+    ),
+  )
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
+    })
+    expect(newCount(run.stdout, "effect")).toBe(0)
+  })
+
+  it("reports variable arguments and matches each receiver on a shared line", async () => {
+    const run = await runGuards(
+      {
+        "src/raw.ts": "supabase.from(table)\n",
+        "src/mixed.ts":
+          'Array.from(items); Buffer.from("bytes"); supabase.from(table)\n',
+      },
+      ["effect"],
+    )
+    expect(newCount(run.stdout, "effect")).toBe(2)
+    expect(run.stdout).toContain("src/raw.ts:1")
+    expect(run.stdout).toContain("src/mixed.ts:1")
+  })
+
+  it("accepts generic wrappers and reports calls outside the callback", async () => {
+    const comments = Array(14).fill("// callback comment").join("\n")
+    const run = await runGuards(
+      {
+        "src/boundary.tsx": [
+          "queryEffect<Promise<Array<Order>>>(() => {",
+          comments,
+          '  return supabase.from(table).select("*")',
+          '}, supabase.from("orders"))',
+          'supabase.from("orders")',
+          'queryEffect<Order>("orders", supabase.from(table).single())',
+          'queryEffect(() => supabase.from(table)); supabase.rpc("raw")',
+        ].join("\n"),
+      },
+      ["effect"],
+    )
+    expect(newCount(run.stdout, "effect")).toBe(3)
+    expect(run.stdout).toContain("src/boundary.tsx:17")
+    expect(run.stdout).toContain("src/boundary.tsx:18")
+    expect(run.stdout).toContain("src/boundary.tsx:20")
+  })
+
+  it("ignores Array.from, Buffer.from, and typed-array .from()", async () => {
+    const run = await runGuards({
+      "src/lib/data/thing.ts": `export function decode(bytes: Uint8Array) {
+  return [Array.from("abc"), Buffer.from("abc", "base64"), Uint8Array.from(bytes)]
+}
+`,
+      "src/lib/data/thing.test.ts": "export {}\n",
     })
     expect(newCount(run.stdout, "effect")).toBe(0)
   })

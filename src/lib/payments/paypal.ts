@@ -8,6 +8,7 @@ import { config, SITE_URL } from "@/config"
 const PAYPAL_BASE = config.paypalApiUrl
 
 const PAYPAL_ORDER_ID_PATTERN = /^[A-Za-z0-9_-]+$/
+const PAYPAL_TIMEOUT_MS = 10_000
 
 export type PaypalTokenResponse = {
   access_token: string
@@ -30,6 +31,7 @@ export async function getPayPalAccessToken(): Promise<string> {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
   })
 
   if (!res.ok) {
@@ -42,6 +44,7 @@ export async function getPayPalAccessToken(): Promise<string> {
 }
 
 export type CreateOrderRequest = {
+  attemptId: string
   gatewayAmount: number
   orderId: string
   description?: string
@@ -71,6 +74,8 @@ export async function createPayPalOrder(
       purchase_units: [
         {
           reference_id: req.orderId,
+          custom_id: req.orderId,
+          invoice_id: req.attemptId,
           description: req.description ?? `Pedie Tech Order ${req.orderId}`,
           amount: {
             currency_code: "USD",
@@ -105,9 +110,10 @@ export type CaptureResult = {
   status: string
   purchase_units: {
     reference_id: string
+    invoice_id?: string
     payments: {
       captures: {
-        id: string
+        id?: string
         status: string
         amount: { currency_code: string; value: string }
       }[]
@@ -132,6 +138,7 @@ export async function capturePayPalPayment(
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
+        Prefer: "return=representation",
       },
     },
   )
@@ -155,4 +162,73 @@ export function getApprovalUrl(order: PayPalOrder): string | null {
     l => l.rel === "payer-action" || l.rel === "approve",
   )
   return approveLink?.href ?? null
+}
+
+/** Verify a PayPal webhook signature via PayPal's verify-webhook-signature API */
+export async function verifyPayPalWebhookSignature(
+  headers: Headers,
+  webhookEvent: unknown,
+): Promise<boolean> {
+  const webhookId = process.env.PAYPAL_WEBHOOK_ID
+  if (!webhookId) {
+    console.error("[SECURITY] PAYPAL_WEBHOOK_ID not configured")
+    throw new Error("PAYPAL_WEBHOOK_ID not configured")
+  }
+
+  const transmissionSig = headers.get("paypal-transmission-sig")
+  const transmissionId = headers.get("paypal-transmission-id")
+  const transmissionTime = headers.get("paypal-transmission-time")
+  const certUrl = headers.get("paypal-cert-url")
+  const authAlgo = headers.get("paypal-auth-algo")
+
+  if (
+    !transmissionSig ||
+    !transmissionId ||
+    !transmissionTime ||
+    !certUrl ||
+    !authAlgo
+  ) {
+    console.warn("[SECURITY] Missing PayPal webhook signature headers")
+    return false
+  }
+
+  const token = await getPayPalAccessToken()
+  const res = await fetch(
+    `${PAYPAL_BASE}/v1/notifications/verify-webhook-signature`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        auth_algo: authAlgo,
+        cert_url: certUrl,
+        transmission_id: transmissionId,
+        transmission_sig: transmissionSig,
+        transmission_time: transmissionTime,
+        webhook_id: webhookId,
+        webhook_event: webhookEvent,
+      }),
+      signal: AbortSignal.timeout(PAYPAL_TIMEOUT_MS),
+    },
+  )
+
+  if (!res.ok) {
+    const error = await res.text()
+    console.error("PayPal webhook signature verification failed:", {
+      status: res.status,
+      error,
+    })
+    throw new Error(
+      `PayPal webhook signature verification failed: ${res.status} ${error}`,
+    )
+  }
+
+  const data = (await res.json()) as { verification_status?: string }
+  if (data.verification_status === "SUCCESS") return true
+  if (data.verification_status === "FAILURE") return false
+  throw new Error(
+    `Unexpected PayPal verification_status: ${String(data.verification_status)}`,
+  )
 }
