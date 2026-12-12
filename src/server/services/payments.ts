@@ -1,0 +1,953 @@
+import { MPESA_ENABLED, PAYPAL_API_URL, PAYPAL_ENABLED } from "@/config"
+import { getOrderById, getOrderByPaymentRef } from "@/lib/data/orders"
+import type { Database, Json } from "@app-types/supabase"
+import {
+  BadRequestError,
+  ConflictError,
+  Effect,
+  ForbiddenError,
+  GatewayError,
+  NotFoundError,
+  RateLimitError,
+  ServiceUnavailableError,
+  SupabaseQueryError,
+  UnauthorizedError,
+} from "@lib/effect"
+import { sendOrderPaymentConfirmation } from "@lib/email/payment-confirmation"
+import {
+  initiateSTKPush,
+  parseCallback,
+  querySTKStatus,
+  type STKCallback,
+} from "@lib/payments/mpesa"
+import {
+  capturePayPalPayment,
+  createPayPalOrder,
+  getApprovalUrl,
+  getPayPalAccessToken,
+} from "@lib/payments/paypal"
+import { createRateLimiter } from "@lib/security/rateLimit"
+import { createAdminClient } from "@lib/supabase/admin"
+import type { paypalWebhookSchema } from "@schemas/payment"
+import {
+  publicOrdersRowSchema,
+  type PublicOrdersRow,
+  type z,
+} from "@schemas/supazod"
+import { after } from "next/server"
+import {
+  getOrderCallerKey,
+  ownsOrder,
+  resolveOrderCaller,
+  type OrderCaller,
+} from "./orders"
+
+const paypalRateLimiter = createRateLimiter("paypal-create", {
+  requests: 5,
+  window: "1 m",
+})
+
+const mpesaRateLimiter = createRateLimiter("mpesa-stkpush", {
+  requests: 3,
+  window: "1 m",
+})
+
+export type PaymentStatePatch = {
+  [
+    K in "gateway_transaction_id" | "payment_method" | "updated_at"
+  ]: NonNullable<PublicOrdersRow[K]>
+}
+
+export type PaymentServiceDeps = {
+  resolveOrderCaller?: typeof resolveOrderCaller
+  getOrderById?: typeof getOrderById
+  getOrderByPaymentRef?: typeof getOrderByPaymentRef
+  createPayPalOrder?: typeof createPayPalOrder
+  initiateSTKPush?: typeof initiateSTKPush
+  querySTKStatus?: typeof querySTKStatus
+  fetchOrderRow?: (orderId: string) => Promise<{
+    data: unknown
+    error: { code: string; message: string } | null
+  }>
+  updateOrderPaymentState?: (
+    orderId: string,
+    patch: PaymentStatePatch,
+    requireSingle?: boolean,
+  ) => Promise<{ error: { code: string; message: string } | null }>
+  rateLimiter?: { limit: (key: string) => Promise<{ success: boolean }> }
+  mpesaEnabled?: boolean
+  paypalEnabled?: boolean
+}
+
+const AMOUNT_TOLERANCE_USD = 0.5
+const TERMINAL_STATES = new Set(["processing", "delivered", "cancelled"])
+const SAFARICOM_IP_RANGES = ["196.201.214.", "196.201.212.", "196.201.213."]
+
+type OrderCaptureInfo = Pick<
+  PublicOrdersRow,
+  | "id"
+  | "user_id"
+  | "sid"
+  | "contact_email"
+  | "amount_due_now"
+  | "gateway_amount"
+  | "gateway_transaction_id"
+  | "status"
+>
+
+type CaptureOutcome =
+  | { ok: true; captureId: string | undefined; status: string }
+  | { ok: false; error: string }
+
+export function checkCaptureBinding(
+  order: Pick<PublicOrdersRow, "id" | "gateway_transaction_id">,
+  result: { purchase_units?: { reference_id?: string }[] },
+  gatewayTxId: string,
+): CaptureOutcome | null {
+  const referenceId = result.purchase_units?.[0]?.reference_id
+  if (referenceId && referenceId !== order.id) {
+    console.error("[SECURITY] PayPal capture reference ID mismatch", {
+      orderId: order.id,
+      paypalReferenceId: referenceId,
+    })
+    return { ok: false, error: "reference_mismatch" }
+  }
+
+  if (
+    order.gateway_transaction_id &&
+    order.gateway_transaction_id !== gatewayTxId
+  ) {
+    console.error("[SECURITY] PayPal capture transaction ID mismatch", {
+      orderId: order.id,
+      expectedTxId: order.gateway_transaction_id,
+      receivedTxId: gatewayTxId,
+    })
+    return { ok: false, error: "transaction_mismatch" }
+  }
+
+  return null
+}
+
+function extractCaptureDetails(result: {
+  purchase_units?: {
+    payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+  }[]
+}) {
+  const units = result.purchase_units
+  if (!units || units.length === 0)
+    return { captureId: undefined, captureValue: "0" }
+  const payments = units[0]?.payments
+  if (!payments?.captures || payments.captures.length === 0) {
+    return { captureId: undefined, captureValue: "0" }
+  }
+  const firstCapture = payments.captures[0]
+  return {
+    captureId: firstCapture?.id,
+    captureValue: firstCapture?.amount?.value ?? "0",
+  }
+}
+
+function checkCaptureAmount(
+  expectedUsd: number,
+  captureValue: string,
+  orderId: string,
+): CaptureOutcome | null {
+  const capturedUsd = parseFloat(captureValue)
+  if (Math.abs(capturedUsd - expectedUsd) > AMOUNT_TOLERANCE_USD) {
+    console.error("[SECURITY] PayPal capture amount mismatch", {
+      orderId,
+      expected: expectedUsd,
+      captured: capturedUsd,
+    })
+    return { ok: false, error: "amount_mismatch" }
+  }
+  return null
+}
+
+function checkPreCaptureState(order: OrderCaptureInfo): CaptureOutcome | null {
+  if (order.status === "payment_due") return null
+  if (order.status !== "processing") {
+    console.error("[SECURITY] Capture attempt on non-capturable order", {
+      orderId: order.id,
+      status: order.status,
+    })
+  }
+  return order.status === "processing"
+    ? { ok: true, captureId: undefined, status: "COMPLETED" }
+    : { ok: false, error: "order_not_capturable" }
+}
+
+async function processCapture(
+  order: OrderCaptureInfo,
+  result: {
+    purchase_units?: {
+      reference_id?: string
+      payments?: { captures?: { id?: string; amount?: { value?: string } }[] }
+    }[]
+    status: string
+  },
+  gatewayTxId: string,
+): Promise<CaptureOutcome> {
+  const bindingCheck = checkCaptureBinding(order, result, gatewayTxId)
+  if (bindingCheck) return bindingCheck
+
+  if (result.status !== "COMPLETED") {
+    return { ok: false, error: "payment_not_completed" }
+  }
+
+  const preCaptureCheck = checkPreCaptureState(order)
+  if (preCaptureCheck) return preCaptureCheck
+
+  const { captureId, captureValue } = extractCaptureDetails(result)
+  const expectedUsd = order.gateway_amount ?? 0
+  const amountCheck = checkCaptureAmount(expectedUsd, captureValue, order.id)
+  if (amountCheck) return amountCheck
+
+  const supabase = createAdminClient()
+
+  const { error: updateError } = await supabase
+    .from("orders")
+    .update({
+      payment_metadata: result as Json,
+      payment_method: "paypal",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", order.id)
+
+  if (updateError) {
+    console.error("PayPal capture state persistence failed", {
+      error: { code: updateError.code, message: updateError.message },
+      context: { function: "processCapture", orderId: order.id },
+    })
+    return { ok: false, error: "capture_persistence_failed" }
+  }
+
+  after(() =>
+    sendOrderPaymentConfirmation(order, {
+      method: "paypal",
+      receiptNumber: captureId ?? "N/A",
+    }),
+  )
+
+  return { ok: true, captureId, status: result.status }
+}
+
+function resolveAuthorizedCallerEffect(
+  limiter: { limit: (key: string) => Promise<{ success: boolean }> },
+  resolveCaller: typeof resolveOrderCaller = resolveOrderCaller,
+): Effect.Effect<
+  OrderCaller,
+  | UnauthorizedError
+  | RateLimitError
+  | ServiceUnavailableError
+  | SupabaseQueryError
+> {
+  return Effect.gen(function* () {
+    const caller = yield* Effect.tryPromise({
+      try: () => resolveCaller(),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "session",
+          code: "CALLER_ERROR",
+          message: String(err),
+        }),
+    })
+    const rateLimitKey = getOrderCallerKey(caller)
+    if (!rateLimitKey) {
+      return yield* Effect.fail(
+        new UnauthorizedError({ message: "Unauthorized" }),
+      )
+    }
+    const { success } = yield* Effect.tryPromise({
+      try: () => limiter.limit(rateLimitKey),
+      catch: err => {
+        console.error({
+          error: err,
+          context: {
+            function: "resolveAuthorizedCallerEffect",
+            condition: "rate limiter unavailable",
+          },
+        })
+        return new ServiceUnavailableError({
+          message: "Service temporarily unavailable.",
+        })
+      },
+    })
+    if (!success) {
+      return yield* Effect.fail(
+        new RateLimitError({ message: "Too many requests" }),
+      )
+    }
+    return caller
+  })
+}
+
+export function createPayPalCheckoutEffect(
+  orderId: string,
+  deps: PaymentServiceDeps = {},
+): Effect.Effect<
+  { paypal_order_id: string; approval_url: string; status: string },
+  | BadRequestError
+  | GatewayError
+  | RateLimitError
+  | ServiceUnavailableError
+  | SupabaseQueryError
+  | UnauthorizedError
+> {
+  if (!(deps.paypalEnabled ?? PAYPAL_ENABLED)) {
+    return Effect.fail(
+      new ServiceUnavailableError({
+        message: "PayPal payments are temporarily unavailable.",
+      }),
+    )
+  }
+
+  return Effect.gen(function* () {
+    const caller = yield* resolveAuthorizedCallerEffect(
+      deps.rateLimiter ?? paypalRateLimiter,
+      deps.resolveOrderCaller ?? resolveOrderCaller,
+    )
+    const fetchOrderById = deps.getOrderById ?? getOrderById
+    const createGatewayOrder = deps.createPayPalOrder ?? createPayPalOrder
+    const updatePaymentState =
+      deps.updateOrderPaymentState ??
+      (async (id: string, patch: PaymentStatePatch) =>
+        createAdminClient().from("orders").update(patch).eq("id", id))
+
+    const order = yield* Effect.tryPromise({
+      try: () => fetchOrderById(orderId),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (!order || !ownsOrder(order, caller)) {
+      return yield* Effect.fail(
+        new BadRequestError({ message: "Order not available" }),
+      )
+    }
+    if (order.status !== "payment_due") {
+      return yield* Effect.fail(
+        new BadRequestError({ message: "Order is not in payment_due status" }),
+      )
+    }
+
+    const gatewayAmount = order.gateway_amount
+    if (!gatewayAmount || gatewayAmount <= 0) {
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "Order deposit amount must be positive",
+        }),
+      )
+    }
+
+    const paypalOrder = yield* Effect.tryPromise({
+      try: () => createGatewayOrder({ gatewayAmount, orderId }),
+      catch: err =>
+        new GatewayError({
+          gateway: "paypal",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Failed to create PayPal order",
+        }),
+    })
+
+    const approvalUrl = getApprovalUrl(paypalOrder)
+    if (!approvalUrl) {
+      return yield* Effect.fail(
+        new GatewayError({
+          gateway: "paypal",
+          message: "Failed to get PayPal approval URL",
+        }),
+      )
+    }
+
+    const { error: persistenceError } = yield* Effect.tryPromise({
+      try: () =>
+        updatePaymentState(orderId, {
+          gateway_transaction_id: paypalOrder.id,
+          payment_method: "paypal",
+          updated_at: new Date().toISOString(),
+        }),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (persistenceError) {
+      return yield* Effect.fail(
+        new SupabaseQueryError({
+          table: "orders",
+          code: persistenceError.code,
+          message: persistenceError.message,
+        }),
+      )
+    }
+
+    return {
+      paypal_order_id: paypalOrder.id,
+      approval_url: approvalUrl,
+      status: paypalOrder.status,
+    }
+  })
+}
+
+export async function capturePayPalRedirectUrl(
+  requestUrl: string,
+  token: string,
+  orderId: string,
+): Promise<string> {
+  try {
+    const caller = await resolveOrderCaller()
+    let order: OrderCaptureInfo | null = await getOrderById(orderId)
+    if (!order || !ownsOrder(order, caller)) {
+      const refOrder = await getOrderByPaymentRef(token)
+      if (refOrder?.id === orderId) {
+        order = refOrder
+      }
+    }
+    if (!order) {
+      return new URL("/checkout?error=order_not_found", requestUrl).toString()
+    }
+    const result = await capturePayPalPayment(token)
+    const outcome = await processCapture(order, result, token)
+    if (!outcome.ok) {
+      return new URL(`/checkout?error=${outcome.error}`, requestUrl).toString()
+    }
+    return new URL(
+      `/checkout/confirmation?orderId=${orderId}`,
+      requestUrl,
+    ).toString()
+  } catch (error) {
+    console.error({
+      error,
+      context: { function: "capturePayPalRedirectUrl", orderId },
+    })
+    return new URL("/checkout?error=payment_failed", requestUrl).toString()
+  }
+}
+
+export function capturePayPalApiEffect(
+  paypalOrderId: string,
+  orderId: string,
+): Effect.Effect<
+  { success: true; captureId?: string; status: string },
+  BadRequestError | GatewayError | NotFoundError | SupabaseQueryError
+> {
+  return Effect.gen(function* () {
+    const [caller, order] = yield* Effect.tryPromise({
+      try: () => Promise.all([resolveOrderCaller(), getOrderById(orderId)]),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (!order || !ownsOrder(order, caller)) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
+      )
+    }
+
+    const result = yield* Effect.tryPromise({
+      try: () => capturePayPalPayment(paypalOrderId),
+      catch: err =>
+        new GatewayError({
+          gateway: "paypal",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Failed to capture PayPal payment",
+        }),
+    })
+
+    const outcome = yield* Effect.tryPromise({
+      try: () => processCapture(order, result, paypalOrderId),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "CAPTURE_PERSIST",
+          message: String(err),
+        }),
+    })
+
+    if (!outcome.ok) {
+      console.error("[SECURITY] PayPal API capture failed", {
+        orderId,
+        error: outcome.error,
+      })
+      return yield* Effect.fail(new BadRequestError({ message: outcome.error }))
+    }
+
+    return {
+      success: true as const,
+      status: outcome.status,
+      ...(outcome.captureId !== undefined
+        ? { captureId: outcome.captureId }
+        : {}),
+    }
+  })
+}
+
+export function initiateMpesaStkEffect(
+  phone: string,
+  orderId: string,
+  deps: PaymentServiceDeps = {},
+): Effect.Effect<
+  {
+    MerchantRequestID: string
+    CheckoutRequestID: string
+    ResponseCode: string
+    ResponseDescription: string
+    CustomerMessage: string
+    _warning?: string
+  },
+  | BadRequestError
+  | ConflictError
+  | ForbiddenError
+  | GatewayError
+  | NotFoundError
+  | RateLimitError
+  | ServiceUnavailableError
+  | SupabaseQueryError
+  | UnauthorizedError
+> {
+  if (!(deps.mpesaEnabled ?? MPESA_ENABLED)) {
+    return Effect.fail(
+      new ServiceUnavailableError({
+        message:
+          "M-Pesa payments are temporarily unavailable. Please use PayPal.",
+      }),
+    )
+  }
+
+  return Effect.gen(function* () {
+    const caller = yield* resolveAuthorizedCallerEffect(
+      deps.rateLimiter ?? mpesaRateLimiter,
+      deps.resolveOrderCaller ?? resolveOrderCaller,
+    )
+    const fetchRow =
+      deps.fetchOrderRow ??
+      (async (id: string) =>
+        createAdminClient().from("orders").select("*").eq("id", id).single())
+    const updatePaymentState =
+      deps.updateOrderPaymentState ??
+      (async (id: string, patch: PaymentStatePatch) =>
+        createAdminClient()
+          .from("orders")
+          .update(patch)
+          .eq("id", id)
+          .select("id")
+          .single())
+    const sendStkPush = deps.initiateSTKPush ?? initiateSTKPush
+
+    const { data: row, error: fetchError } = yield* Effect.tryPromise({
+      try: () => fetchRow(orderId),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (fetchError) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
+      )
+    }
+
+    const parsed = publicOrdersRowSchema.safeParse(row)
+    if (!parsed.success) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: orderId }),
+      )
+    }
+
+    const { status, amount_due_now } = parsed.data
+    if (!ownsOrder(parsed.data, caller)) {
+      return yield* Effect.fail(new ForbiddenError({ message: "Forbidden" }))
+    }
+    if (status !== "payment_due") {
+      return yield* Effect.fail(
+        new ConflictError({ message: "Order is not awaiting payment" }),
+      )
+    }
+    if (!amount_due_now || amount_due_now <= 0) {
+      return yield* Effect.fail(
+        new BadRequestError({ message: "Order has no deposit amount due" }),
+      )
+    }
+
+    const result = yield* Effect.tryPromise({
+      try: () => sendStkPush({ phone, amount: amount_due_now, orderId }),
+      catch: err =>
+        new GatewayError({
+          gateway: "mpesa",
+          message: err instanceof Error ? err.message : "STK Push failed",
+        }),
+    })
+
+    if (!result.CheckoutRequestID) {
+      console.error({
+        error: "STK Push response missing CheckoutRequestID",
+        context: {
+          function: "initiateMpesaStkEffect",
+          orderId,
+          responseCode: result.ResponseCode,
+        },
+      })
+      return yield* Effect.fail(
+        new GatewayError({
+          gateway: "mpesa",
+          message: "STK Push response incomplete",
+        }),
+      )
+    }
+
+    const { error: persistError } = yield* Effect.tryPromise({
+      try: () =>
+        updatePaymentState(
+          orderId,
+          {
+            gateway_transaction_id: result.CheckoutRequestID,
+            payment_method: "mpesa",
+            updated_at: new Date().toISOString(),
+          },
+          true,
+        ),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (persistError) {
+      console.error({
+        error: persistError,
+        context: {
+          function: "initiateMpesaStkEffect",
+          orderId,
+          checkoutRequestId: result.CheckoutRequestID,
+          condition: "order state persistence failed",
+        },
+      })
+      return yield* Effect.fail(
+        new SupabaseQueryError({
+          table: "orders",
+          code: persistError.code,
+          message: persistError.message,
+        }),
+      )
+    }
+
+    return result
+  })
+}
+
+async function findOrderByCheckoutRequestId(
+  checkoutRequestId: string,
+  deps: Pick<PaymentServiceDeps, "getOrderByPaymentRef"> = {},
+) {
+  const fetchByPaymentRef = deps.getOrderByPaymentRef ?? getOrderByPaymentRef
+  const order = await fetchByPaymentRef(checkoutRequestId)
+  if (order) return order
+
+  const supabase = createAdminClient()
+  const { data } = await supabase
+    .from("orders")
+    .select("id, user_id, sid, gateway_transaction_id, status")
+    .filter("payment_metadata->>checkout_request_id", "eq", checkoutRequestId)
+    .single()
+
+  if (!data) return null
+  return {
+    ...data,
+    gateway_transaction_id: data.gateway_transaction_id ?? null,
+  }
+}
+
+export function getMpesaStatusEffect(
+  checkoutRequestId: string,
+  deps: PaymentServiceDeps = {},
+): Effect.Effect<
+  {
+    ResultCode: string
+    ResultDesc: string
+    MpesaReceiptNumber: string | null
+  },
+  GatewayError | NotFoundError | SupabaseQueryError
+> {
+  return Effect.gen(function* () {
+    const resolveCaller = deps.resolveOrderCaller ?? resolveOrderCaller
+    const queryStatus = deps.querySTKStatus ?? querySTKStatus
+    const [caller, order] = yield* Effect.tryPromise({
+      try: () =>
+        Promise.all([
+          resolveCaller(),
+          findOrderByCheckoutRequestId(checkoutRequestId, deps),
+        ]),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (!order || !ownsOrder(order, caller)) {
+      return yield* Effect.fail(
+        new NotFoundError({ resource: "Order", identifier: checkoutRequestId }),
+      )
+    }
+
+    const result = yield* Effect.tryPromise({
+      try: () => queryStatus(checkoutRequestId),
+      catch: err =>
+        new GatewayError({
+          gateway: "mpesa",
+          message:
+            err instanceof Error
+              ? err.message
+              : "Failed to check payment status",
+        }),
+    })
+
+    const receiptNumber =
+      order.status === "processing" ? order.gateway_transaction_id : null
+
+    return {
+      ResultCode: result.ResultCode,
+      ResultDesc: result.ResultDesc,
+      MpesaReceiptNumber: receiptNumber,
+    }
+  })
+}
+
+export async function handleMpesaCallback(
+  headers: Headers,
+  body: STKCallback,
+): Promise<{ ResultCode: number; ResultDesc: string }> {
+  const clientIp =
+    headers.get("x-real-ip")?.trim() ??
+    headers.get("x-vercel-forwarded-for")?.trim() ??
+    (() => {
+      const forwarded = headers.get("x-forwarded-for")
+      if (!forwarded) return ""
+      const parts = forwarded.split(",")
+      return parts[parts.length - 1]?.trim() ?? ""
+    })()
+
+  if (process.env.DARAJA_ENV === "production") {
+    const isAllowed = SAFARICOM_IP_RANGES.some(prefix =>
+      clientIp.startsWith(prefix),
+    )
+    if (!isAllowed) {
+      console.warn(`M-Pesa callback: rejected IP ${clientIp}`)
+      return { ResultCode: 0, ResultDesc: "Accepted" }
+    }
+  }
+
+  const expectedSecret = process.env.MPESA_CALLBACK_SECRET
+  if (expectedSecret && headers.get("x-callback-secret") !== expectedSecret) {
+    console.warn("M-Pesa callback: invalid or missing secret")
+    return { ResultCode: 0, ResultDesc: "Accepted" }
+  }
+
+  try {
+    const result = parseCallback(body)
+    const supabase = createAdminClient()
+
+    const order = await getOrderByPaymentRef(result.checkoutRequestId)
+    if (!order) {
+      console.warn(
+        "M-Pesa callback: no order found for CheckoutRequestID",
+        result.checkoutRequestId,
+      )
+      return { ResultCode: 0, ResultDesc: "Accepted" }
+    }
+
+    if (TERMINAL_STATES.has(order.status)) {
+      return { ResultCode: 0, ResultDesc: "Accepted" }
+    }
+
+    if (result.success) {
+      const { error: updateError } = await supabase
+        .from("orders")
+        .update({
+          gateway_transaction_id:
+            result.mpesaReceiptNumber ?? result.checkoutRequestId,
+          payment_metadata: {
+            checkout_request_id: result.checkoutRequestId,
+            ...body,
+          } as Json,
+          payment_method: "mpesa",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", order.id)
+
+      if (updateError) {
+        console.error("M-Pesa payment state persistence failed", {
+          error: { code: updateError.code, message: updateError.message },
+          context: { function: "handleMpesaCallback", orderId: order.id },
+        })
+        return { ResultCode: 0, ResultDesc: "Accepted" }
+      }
+
+      after(() =>
+        sendOrderPaymentConfirmation(order, {
+          method: "mpesa",
+          receiptNumber: result.mpesaReceiptNumber ?? "N/A",
+        }),
+      )
+    } else {
+      console.warn("M-Pesa payment failed:", result.resultDesc)
+    }
+
+    return { ResultCode: 0, ResultDesc: "Accepted" }
+  } catch (error) {
+    console.error("Callback error:", error)
+    return { ResultCode: 0, ResultDesc: "Accepted" }
+  }
+}
+
+async function fetchPayPalOrderReference(
+  paypalOrderId: string,
+): Promise<string | undefined> {
+  try {
+    const token = await getPayPalAccessToken()
+    const res = await fetch(
+      `${PAYPAL_API_URL}/v2/checkout/orders/${paypalOrderId}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    )
+    if (!res.ok) return undefined
+    const orderData = (await res.json()) as {
+      purchase_units?: { reference_id?: string }[]
+    }
+    return orderData.purchase_units?.[0]?.reference_id
+  } catch (err) {
+    console.error("Failed to query PayPal order details:", err)
+    return undefined
+  }
+}
+
+async function resolvePaypalWebhookRefs(
+  payload: z.infer<typeof paypalWebhookSchema>,
+): Promise<{
+  paypalOrderId: string | undefined
+  orderNumber: string | undefined
+}> {
+  const { event_type: eventType, resource } = payload
+  const isCapture = eventType === "PAYMENT.CAPTURE.COMPLETED"
+  const paypalOrderId =
+    (isCapture
+      ? resource.supplementary_data?.related_ids?.order_id
+      : resource.id) ?? resource.id
+  const directOrderNumber = isCapture
+    ? (resource.custom_id ?? resource.purchase_units?.[0]?.reference_id)
+    : resource.purchase_units?.[0]?.reference_id
+  const orderNumber =
+    directOrderNumber ??
+    (paypalOrderId ? await fetchPayPalOrderReference(paypalOrderId) : undefined)
+
+  return { paypalOrderId, orderNumber }
+}
+
+export function handlePaypalWebhookEffect(
+  payload: z.infer<typeof paypalWebhookSchema>,
+  rawPayload: unknown,
+): Effect.Effect<{ received: true }, BadRequestError | SupabaseQueryError> {
+  return Effect.gen(function* () {
+    const { paypalOrderId, orderNumber } = yield* Effect.tryPromise({
+      try: () => resolvePaypalWebhookRefs(payload),
+      catch: err =>
+        new BadRequestError({
+          message: err instanceof Error ? err.message : "Invalid webhook",
+        }),
+    })
+
+    if (!orderNumber) {
+      console.error({
+        error: "Order reference number not found",
+        context: {
+          function: "handlePaypalWebhookEffect",
+          eventType: payload.event_type,
+          paypalOrderId,
+        },
+      })
+      return yield* Effect.fail(
+        new BadRequestError({
+          message: "Order reference number not found.",
+        }),
+      )
+    }
+
+    const supabaseAdmin = createAdminClient()
+    const { data: existing } = yield* Effect.tryPromise({
+      try: () =>
+        supabaseAdmin
+          .from("orders")
+          .select("status, gateway_transaction_id")
+          .eq("order_number", orderNumber)
+          .single(),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (existing?.status !== "payment_due") {
+      return { received: true as const }
+    }
+
+    const updatePayload: Database["public"]["Tables"]["orders"]["Update"] = {
+      status: "processing",
+      payment_method: "paypal",
+    }
+    if (rawPayload !== undefined) {
+      updatePayload.payment_metadata = rawPayload as Json
+    }
+    if (paypalOrderId !== undefined) {
+      updatePayload.gateway_transaction_id = paypalOrderId
+    }
+
+    const { error: updateError } = yield* Effect.tryPromise({
+      try: () =>
+        supabaseAdmin
+          .from("orders")
+          .update(updatePayload)
+          .eq("order_number", orderNumber),
+      catch: err =>
+        new SupabaseQueryError({
+          table: "orders",
+          code: "UNKNOWN",
+          message: String(err),
+        }),
+    })
+
+    if (updateError) {
+      return yield* Effect.fail(
+        new SupabaseQueryError({
+          table: "orders",
+          code: updateError.code,
+          message: updateError.message,
+        }),
+      )
+    }
+
+    return { received: true as const }
+  })
+}

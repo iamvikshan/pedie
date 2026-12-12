@@ -1021,11 +1021,62 @@ const noSrOnlyControl = {
   },
 }
 
+/**
+ * Double assertions (`x as unknown as Y`) bypass TypeScript's structural
+ * checks just like `any`. They are occasionally unavoidable when bridging an
+ * incompatible third-party contract, so they are allowed ONLY when accompanied
+ * by an `INTENTIONAL: <reason>` comment on the line or immediately above it.
+ */
+type TsAsExpressionNode = Node & {
+  expression?: TsAsExpressionNode
+  typeAnnotation?: { type?: string }
+  loc?: { start?: { line?: number } }
+}
+
+function hasDoubleAssertionExplainer(context: Context, line: number): boolean {
+  const comments = context.sourceCode?.getAllComments?.() ?? []
+  const byLine = indexCommentLines(comments)
+  const sameLine = (byLine.get(line) ?? "").trim()
+  const prevLine = (byLine.get(line - 1) ?? "").trim()
+  return INTENTIONAL.test(sameLine) || INTENTIONAL_LINE.test(prevLine)
+}
+
+const noDoubleAssertion = {
+  meta: {
+    docs: {
+      description:
+        "Double assertions (`as unknown as`) require an `INTENTIONAL: <reason>` comment.",
+    },
+  },
+  create(context: Context) {
+    return {
+      TSAsExpression(node: TsAsExpressionNode) {
+        const inner = node.expression
+        if (
+          inner?.type !== "TSAsExpression" ||
+          inner.typeAnnotation?.type !== "TSUnknownKeyword"
+        ) {
+          return
+        }
+        if (hasDoubleAssertionExplainer(context, node.loc?.start?.line ?? 0)) {
+          return
+        }
+        context.report({
+          message:
+            "Double assertion (`as unknown as`) bypasses TypeScript's structural check. Fix the underlying type or narrow via a Zod schema; if bridging a third-party contract is unavoidable, document why with `// INTENTIONAL: <reason>`. See AGENTS.md.",
+          node,
+        })
+      },
+    }
+  },
+}
+
 export default {
   meta: { name: "pedie" },
   rules: {
     "no-archaeology": noArchaeology,
     "no-sr-only-control": noSrOnlyControl,
+    "no-double-assertion": noDoubleAssertion,
     "require-scoped-suppression": requireScopedSuppression,
     "no-hover-reveal": noHoverReveal,
     "no-inline-motion": noInlineMotion,

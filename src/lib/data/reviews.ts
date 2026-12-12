@@ -45,7 +45,7 @@ export async function getStorefrontReviews(
   }
 
   try {
-    return z.array(publicReviewsRowSchema).parse(data)
+    return publicReviewsRowSchema.array().parse(data)
   } catch (err) {
     console.error(
       `Parse error in getStorefrontReviews for product ${productId}:`,
@@ -73,7 +73,7 @@ export async function getFeaturedReviews(): Promise<SocialProofReview[]> {
   }
 
   try {
-    return z.array(socialProofReviewSchema).parse(data)
+    return socialProofReviewSchema.array().parse(data)
   } catch (err) {
     console.error("Parse error in getFeaturedReviews:", err)
     return []

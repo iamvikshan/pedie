@@ -12,13 +12,14 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { KENYA_COUNTY_OPTIONS } from "@/config/counties"
-import { updateDraftShipping } from "@/lib/actions/orders"
+import { updateDraftShipping } from "@lib/api/orders"
 import type { CheckoutPrefillData } from "@/lib/data/orders"
 import {
   postalAddressSchema,
   type PartialPostalAddress,
   type PostalAddress,
 } from "@/schemas/checkout"
+import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 
 type ShippingFormProps = {
@@ -89,6 +90,7 @@ export function ShippingForm({
   prefillData,
   onSuccess,
 }: ShippingFormProps) {
+  const router = useRouter()
   // Prefill is resolved ONCE, at mount. This was a useEffect keyed on the
   // result of `safeParse`, which hands back a fresh object on every render, so
   // the effect re-ran on every keystroke and wrote the saved address back over
@@ -185,6 +187,7 @@ export function ShippingForm({
       const updateRes = await updateDraftShipping(orderId, payload)
       if (updateRes.success) {
         setSaveStatus("success")
+        router.refresh()
       } else {
         setSaveStatus("error")
       }
@@ -199,7 +202,7 @@ export function ShippingForm({
       })
       setSaveStatus("error")
     }
-  }, [orderId, getPayload])
+  }, [orderId, getPayload, router])
 
   const handleBlurRecipientName = useCallback(() => {
     validateField("recipient_name", recipient_name)
@@ -310,6 +313,7 @@ export function ShippingForm({
       try {
         const updateRes = await updateDraftShipping(orderId, payload)
         if (updateRes.success) {
+          router.refresh()
           onSuccess?.()
         } else {
           setErrorMessage(updateRes.error)
@@ -328,7 +332,7 @@ export function ShippingForm({
         setIsSaving(false)
       }
     },
-    [orderId, getPayload, onSuccess],
+    [orderId, getPayload, onSuccess, router],
   )
 
   const handleSubmitEvent = useCallback(

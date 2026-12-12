@@ -1,10 +1,5 @@
 import { beforeAll, describe, expect, mock, test } from "bun:test"
 import React from "react"
-import {
-  type ColumnDef,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { formatPrice } from "@lib/format"
 import type { PublicOrdersRow } from "@schemas/supazod"
@@ -53,8 +48,8 @@ const calls = {
   page: [] as number[],
 }
 
-// Mock Refine's useTable to drive a real TanStack table over local fixtures, so
-// the test exercises the actual columns/rendering without a data provider.
+// Mock Refine's core data hook so OrdersList runs against the real unmocked
+// TanStack Table v9 hook and actual column definitions over local fixtures.
 beforeAll(async () => {
   await mock.module("next/link", () => ({
     default: ({
@@ -66,35 +61,22 @@ beforeAll(async () => {
       children: React.ReactNode
     }) => React.createElement("a", { href, ...props }, children),
   }))
-  await mock.module("@refinedev/react-table", () => ({
-    useTable: (props: { columns: ColumnDef<PublicOrdersRow>[] }) => {
-      const table = useReactTable<PublicOrdersRow>({
-        data: rows,
-        columns: props.columns,
-        getCoreRowModel: getCoreRowModel(),
-      })
-      // Mirrors refine's real `useTableReturnType`. The previous mock returned
-      // only `tableQuery`, so the moment the component read anything else —
-      // pagination, filters, `result.total` — it threw on undefined rather than
-      // failing an assertion. A mock narrower than the API it stands in for
-      // fails for the wrong reason.
-      return {
-        reactTable: table,
-        refineCore: {
-          tableQuery: { isLoading },
-          result: { data: rows, total: rows.length },
-          sorters: [{ field: "created_at", order: "desc" }],
-          setSorters: (v: unknown) => calls.sorters.push(v),
-          filters: [],
-          setFilters: (v: unknown) => calls.filters.push(v),
-          currentPage: 1,
-          setCurrentPage: (v: number) => calls.page.push(v),
-          pageSize: 20,
-          setPageSize: () => {},
-          pageCount: 1,
-        },
-      }
-    },
+  const refineCoreActual = await import("@refinedev/core")
+  await mock.module("@refinedev/core", () => ({
+    ...refineCoreActual,
+    useTable: () => ({
+      tableQuery: { isLoading },
+      result: { data: rows, total: rows.length },
+      sorters: [{ field: "created_at", order: "desc" }],
+      setSorters: (v: unknown) => calls.sorters.push(v),
+      filters: [],
+      setFilters: (v: unknown) => calls.filters.push(v),
+      currentPage: 1,
+      setCurrentPage: (v: number) => calls.page.push(v),
+      pageSize: 20,
+      setPageSize: () => {},
+      pageCount: 1,
+    }),
   }))
 })
 

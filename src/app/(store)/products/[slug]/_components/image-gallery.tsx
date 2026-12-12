@@ -80,7 +80,7 @@ export function ImageGallery({ images, productName }: ImageGalleryProps) {
               // means the slot IS the photo.
               className='object-cover'
               sizes='(max-width: 768px) 100vw, 50vw'
-              priority
+              preload
             />
           </motion.div>
         </AnimatePresence>

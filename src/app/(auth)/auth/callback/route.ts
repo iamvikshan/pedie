@@ -1,7 +1,7 @@
 import type { AuthUser } from "@lib/auth"
-import { rpcEffect, runSafe } from "@lib/effect"
+import { Effect, Exit, rpcEffect } from "@lib/effect"
 import { sendWelcomeEmail } from "@lib/email/send"
-import { claimGuestOrdersForUser } from "@/lib/helpers/orderClaim"
+import { claimGuestOrdersForUser } from "@server/services/orders"
 import { clearSessionId, getSessionId } from "@lib/session"
 import { createClient } from "@lib/supabase/server"
 import { after, NextResponse } from "next/server"
@@ -105,14 +105,14 @@ export async function GET(request: Request) {
 
       // Staff land on their role's console (post_auth_landing → role_landing);
       // everyone else follows the validated `next`. Never silently home.
-      const landingResult = await runSafe(
+      const landingExit = await Effect.runPromiseExit(
         rpcEffect(async () => {
           const { data, error } = await supabase.rpc("post_auth_landing")
           if (error) throw error
           return data
         }, "post_auth_landing"),
       )
-      const landing = landingResult.ok ? landingResult.data : null
+      const landing = Exit.isSuccess(landingExit) ? landingExit.value : null
       const dest = landing?.startsWith("/") ? landing : next
 
       const forwardedHost = request.headers.get("x-forwarded-host")

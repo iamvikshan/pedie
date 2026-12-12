@@ -84,10 +84,10 @@ beforeAll(async () => {
     }),
     useRouter: mock(() => ({ refresh: mock() })),
   }))
-  await mock.module("@lib/actions/order-claim", () => ({
+  await mock.module("@lib/api/orders", () => ({
     claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
-  await mock.module("@helpers/orderOwnership.server", () => ({
+  await mock.module("@server/services/orders", () => ({
     resolveOrderCaller: mock(() =>
       Promise.resolve({ userId: null, sessionId: null }),
     ),

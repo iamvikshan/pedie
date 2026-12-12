@@ -8,7 +8,9 @@ function fullyDecodeURI(str: string): string {
     previous = decoded
     try {
       decoded = decodeURIComponent(decoded)
-    } catch {
+    } catch (error) {
+      // INTENTIONAL: stop decoding on malformed URI component.
+      console.warn("Stopped URI decoding on malformed sequence", { error })
       break
     }
   }

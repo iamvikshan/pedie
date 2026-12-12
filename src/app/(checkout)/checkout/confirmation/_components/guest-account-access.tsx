@@ -1,6 +1,6 @@
 "use client"
 
-import { claimGuestOrders } from "@lib/actions/order-claim"
+import { claimGuestOrders } from "@lib/api/orders"
 import { AUTH_DISABLED } from "@/config"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@components/ui/button-variants"

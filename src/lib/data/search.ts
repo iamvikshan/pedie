@@ -1,6 +1,7 @@
 import type { Database } from "@app-types/supabase"
 import type { PaginationParams } from "@app-types/ui/filters"
 import type { AvailableFilters } from "@data/filters"
+import { Cause, Effect, Exit, validatedRpcEffect } from "@lib/effect"
 import { createClient } from "@lib/supabase/server"
 import type { PublicGetSearchSuggestionsReturns } from "@schemas/supazod"
 import { publicGetSearchSuggestionsReturnsSchema } from "@schemas/supazod"
@@ -10,27 +11,50 @@ import { getFacetCounts, getFilteredProducts } from "./offers"
  * Fetch autocomplete search suggestions using get_search_suggestions RPC.
  * Adheres to the Output Boundary: return type parsed by the origin supazod schema.
  */
+export async function getSearchSuggestionsEffect(query: string) {
+  if (!query.trim()) {
+    return Effect.succeed([] as PublicGetSearchSuggestionsReturns)
+  }
+
+  const supabase = await createClient()
+  return validatedRpcEffect(
+    async () => {
+      const { data, error } = await supabase.rpc("get_search_suggestions", {
+        p_query: query,
+      })
+      if (error) throw error
+      return data
+    },
+    "get_search_suggestions",
+    publicGetSearchSuggestionsReturnsSchema,
+    "publicGetSearchSuggestionsReturnsSchema",
+    { query },
+  )
+}
+
 export async function getSearchSuggestions(
   query: string,
 ): Promise<PublicGetSearchSuggestionsReturns> {
   if (!query.trim()) return []
 
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc("get_search_suggestions", {
-    p_query: query,
-  })
+  const exit = await Effect.runPromiseExit(
+    await getSearchSuggestionsEffect(query),
+  )
 
-  if (error) {
-    console.error("Error fetching search suggestions:", error)
+  if (Exit.isFailure(exit)) {
+    const failure = Cause.findErrorOption(exit.cause)
+    console.error({
+      error: failure._tag === "Some" ? failure.value : Cause.pretty(exit.cause),
+      context: {
+        function: "getSearchSuggestions",
+        input_summary: query,
+        condition: "rpc or validation failure",
+      },
+    })
     return []
   }
 
-  try {
-    return publicGetSearchSuggestionsReturnsSchema.parse(data)
-  } catch (err) {
-    console.error("Schema validation error in getSearchSuggestions:", err)
-    return []
-  }
+  return exit.value
 }
 
 function cleanArgs<T extends Record<string, unknown>>(obj: T): Partial<T> {

@@ -1,5 +1,6 @@
 "use client"
 
+import { api } from "@lib/api/client"
 import { useRouter } from "next/navigation"
 import { useCallback, useRef, useState } from "react"
 import type { SyntheticEvent } from "react"
@@ -75,9 +76,10 @@ export function SearchBar({ defaultExpanded = false }: SearchBarProps) {
     }
 
     try {
-      const res = await fetch(
-        `/api/search/suggestions?q=${encodeURIComponent(q)}`,
-      )
+      const res: Pick<Response, "ok" | "status" | "json"> =
+        await api.api.search.suggestions.$get({
+          query: { q },
+        })
       if (res.ok) {
         setSuggestions(
           publicGetSearchSuggestionsReturnsSchema.parse(await res.json()),

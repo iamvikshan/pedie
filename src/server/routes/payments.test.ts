@@ -1,0 +1,70 @@
+import { describe, expect, test } from "bun:test"
+import { createApp } from "../app"
+
+describe("payment routes", () => {
+  test("POST /api/payments/paypal/create rejects missing order_id with 400", async () => {
+    const app = createApp()
+    const res = await app.request("/api/payments/paypal/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    })
+    expect(res.status).toBe(400)
+  })
+
+  test("POST /api/payments/paypal/capture rejects missing fields with 400", async () => {
+    const app = createApp()
+    const res = await app.request("/api/payments/paypal/capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_id: "only-one" }),
+    })
+    expect(res.status).toBe(400)
+  })
+
+  test("GET /api/payments/paypal/capture redirects when params are missing", async () => {
+    const app = createApp()
+    const res = await app.request("/api/payments/paypal/capture")
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toContain(
+      "/checkout?error=missing_params",
+    )
+  })
+
+  test("POST /api/payments/mpesa/stkpush rejects missing phone with 400", async () => {
+    const app = createApp()
+    const res = await app.request("/api/payments/mpesa/stkpush", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        order_id: "11111111-1111-4111-8111-111111111111",
+      }),
+    })
+    expect(res.status).toBe(400)
+  })
+
+  test("GET /api/payments/mpesa/status rejects missing checkoutRequestId with 400", async () => {
+    const app = createApp()
+    const res = await app.request("/api/payments/mpesa/status")
+    expect(res.status).toBe(400)
+  })
+
+  test("POST /api/payments/mpesa/callback is CSRF-exempt and returns 200", async () => {
+    const app = createApp()
+    const req = new Request("https://pedie.ke/api/payments/mpesa/callback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invalid: true }),
+    })
+    req.headers.get = (name: string) => {
+      const key = name.toLowerCase()
+      if (key === "origin") return "https://evil.example"
+      if (key === "host") return "pedie.ke"
+      if (key === "content-type") return "application/json"
+      return null
+    }
+    const res = await app.fetch(req)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ResultCode: 0, ResultDesc: "Accepted" })
+  })
+})

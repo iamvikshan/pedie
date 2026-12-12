@@ -1,5 +1,8 @@
+#!/usr/bin/env sh
+set -e
+
 # 1. Enforce global identity (instant execution)
-./.husky/identity-guard.sh
+sh "$(git rev-parse --show-toplevel)/.husky/sentry.sh" || exit $?
 
 # 2. Run project-specific checks
 echo "Running pre-commit checks..."

@@ -21,7 +21,7 @@ beforeAll(async () => {
     })),
   }))
 
-  await mock.module("@lib/actions/order-claim", () => ({
+  await mock.module("@lib/api/orders", () => ({
     claimGuestOrders: mock(() => Promise.resolve({ success: true })),
   }))
 })

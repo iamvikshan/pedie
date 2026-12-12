@@ -17,15 +17,16 @@ import { dirname, join } from "node:path"
  * Makes every generated number field survive PostgREST, and marks the money ones
  * non-negative.
  *
- * PostgREST serialises `numeric` as a STRING to avoid the precision loss of an
- * IEEE double, so `numeric(12,2)` arrives as `"80499.00"`. A plain `z.number()`
- * rejects that, `.parse()` throws, the fetcher's catch returns `[]`, and the
- * page renders empty with nothing but a console line. It looks exactly like a
- * broken view.
+ * PostgREST 14.5 uses PostgreSQL JSON aggregation for ordinary responses,
+ * emitting `numeric` values as JSON numbers rather than precision-preserving
+ * strings, while custom JSON payloads or RPC shapes can still send numeric
+ * strings. A plain `z.number()` rejects string inputs, `.parse()` throws, the
+ * fetcher's catch returns `[]`, and the page renders empty with nothing but a
+ * console line.
  *
  * COERCION DOES NOT ASK WHAT A COLUMN IS CALLED. A name list cannot know which
  * columns are numeric — `msrp` is money and matches no money-ish word — and the
- * cost of a miss is silence, not an error. Every top-level `field: z.number()`
+ * cost of a miss is silence, not an error. Every indented `field: z.number()`
  * line becomes `pgNumber()` (or `pgNonnegativeNumber()` for money-named fields):
  *   - `coerceNumericString` only converts non-empty trimmed strings via `Number(v)`,
  *     so `""`, `"   "`, booleans, `NaN`, and `"1e309"` (`Infinity`) are rejected
@@ -66,6 +67,48 @@ export function coerceNumerics(input: string): { src: string; count: number } {
     (_m, sp: string, field: string, rest: string) => {
       count++
       return `${sp}${field}: pgNumber()${rest}`
+    },
+  )
+
+  return { src, count }
+}
+
+/**
+ * Tightens Supabase UUID columns (`id` and `*_id`, excluding external/session
+ * string IDs) from `z.string()` to `z.uuid()`, so API params and SupaZod
+ * consumers share strict UUID validation from the generated schema.
+ */
+export function coerceUuids(input: string): { src: string; count: number } {
+  let count = 0
+  const uuidField =
+    /^(\s+)(?!gateway_transaction_id\b|provider_message_id\b|p_session_id\b|session_id\b)(id|[a-z0-9_]+_id)\s*:\s*z\.string\(\)(.*)$/gm
+
+  let src = input.replace(
+    uuidField,
+    (_m, sp: string, field: string, rest: string) => {
+      count++
+      return `${sp}${field}: z.uuid()${rest}`
+    },
+  )
+
+  // Tighten UUID-valued scalar and array RPC return schemas.
+  const uuidScalarRpcReturns =
+    /^(export const public(?:CheckoutBag|GenRandomUuidV7)ReturnsSchema = )z\.string\(\)(;)$/gm
+  src = src.replace(
+    uuidScalarRpcReturns,
+    (_m, prefix: string, suffix: string) => {
+      count++
+      return `${prefix}z.uuid()${suffix}`
+    },
+  )
+
+  const uuidArrayRpcReturns =
+    /^(export const publicCollectionProductIdsReturnsSchema = )z\.array\(z\.string\(\)\)(;)$/gm
+  src = src.replace(
+    uuidArrayRpcReturns,
+    (_m, prefix: string, suffix: string) => {
+      count++
+      return `${prefix}z.array(z.uuid())${suffix}`
     },
   )
 
@@ -140,7 +183,8 @@ if (import.meta.main) {
   // 3. Coerce money fields and prepend the canonical header (with re-exported z).
   let src = await Bun.file(output).text()
   const coerced = coerceNumerics(src)
-  src = coerced.src
+  const uuids = coerceUuids(coerced.src)
+  src = uuids.src
   const coercedCount = coerced.count
 
   // Strip the original zod import so we can place it cleanly under our header.

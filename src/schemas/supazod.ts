@@ -117,25 +117,25 @@ export const jsonSchema: z.ZodType<SupabaseJson> = z.lazy(() =>
 );
 
 export const publicAttributeOptionsRowSchema = z.object({
-  attribute_id: z.string(),
+  attribute_id: z.uuid(),
   created_at: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   option_value: z.string(),
   updated_at: z.string(),
 });
 
 export const publicAttributeOptionsInsertSchema = z.object({
-  attribute_id: z.string(),
+  attribute_id: z.uuid(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   option_value: z.string(),
   updated_at: z.string().optional(),
 });
 
 export const publicAttributeOptionsUpdateSchema = z.object({
-  attribute_id: z.string().optional(),
+  attribute_id: z.uuid().optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   option_value: z.string().optional(),
   updated_at: z.string().optional(),
 });
@@ -153,7 +153,7 @@ export const publicAttributeOptionsRelationshipsSchema = z.tuple([
 export const publicAttributesRowSchema = z.object({
   code: z.string(),
   created_at: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   is_filterable: z.boolean(),
   name: z.string(),
   updated_at: z.string(),
@@ -162,7 +162,7 @@ export const publicAttributesRowSchema = z.object({
 export const publicAttributesInsertSchema = z.object({
   code: z.string(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_filterable: z.boolean().optional(),
   name: z.string(),
   updated_at: z.string().optional(),
@@ -171,7 +171,7 @@ export const publicAttributesInsertSchema = z.object({
 export const publicAttributesUpdateSchema = z.object({
   code: z.string().optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_filterable: z.boolean().optional(),
   name: z.string().optional(),
   updated_at: z.string().optional(),
@@ -179,7 +179,7 @@ export const publicAttributesUpdateSchema = z.object({
 
 export const publicBrandsRowSchema = z.object({
   created_at: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   is_active: z.boolean(),
   logo: z.string(),
   name: z.string(),
@@ -191,7 +191,7 @@ export const publicBrandsRowSchema = z.object({
 
 export const publicBrandsInsertSchema = z.object({
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   logo: z.string().optional(),
   name: z.string(),
@@ -203,7 +203,7 @@ export const publicBrandsInsertSchema = z.object({
 
 export const publicBrandsUpdateSchema = z.object({
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   logo: z.string().optional(),
   name: z.string().optional(),
@@ -216,11 +216,11 @@ export const publicBrandsUpdateSchema = z.object({
 export const publicCategoriesRowSchema = z.object({
   created_at: z.string(),
   description: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   image: z.string(),
   is_active: z.boolean(),
   name: z.string(),
-  parent_id: z.string().nullable(),
+  parent_id: z.uuid().nullable(),
   show_in_nav: z.boolean(),
   slug: z.string(),
   sort_order: pgNumber(),
@@ -230,11 +230,11 @@ export const publicCategoriesRowSchema = z.object({
 export const publicCategoriesInsertSchema = z.object({
   created_at: z.string().optional(),
   description: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string(),
-  parent_id: z.string().optional().nullable(),
+  parent_id: z.uuid().optional().nullable(),
   show_in_nav: z.boolean().optional(),
   slug: z.string(),
   sort_order: pgNumber().optional(),
@@ -244,11 +244,11 @@ export const publicCategoriesInsertSchema = z.object({
 export const publicCategoriesUpdateSchema = z.object({
   created_at: z.string().optional(),
   description: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string().optional(),
-  parent_id: z.string().optional().nullable(),
+  parent_id: z.uuid().optional().nullable(),
   show_in_nav: z.boolean().optional(),
   slug: z.string().optional(),
   sort_order: pgNumber().optional(),
@@ -280,23 +280,23 @@ export const publicCategoriesRelationshipsSchema = z.tuple([
 ]);
 
 export const publicCollectionOffersRowSchema = z.object({
-  collection_id: z.string(),
+  collection_id: z.uuid(),
   created_at: z.string(),
-  offer_id: z.string(),
+  offer_id: z.uuid(),
   position: pgNumber(),
 });
 
 export const publicCollectionOffersInsertSchema = z.object({
-  collection_id: z.string(),
+  collection_id: z.uuid(),
   created_at: z.string().optional(),
-  offer_id: z.string(),
+  offer_id: z.uuid(),
   position: pgNumber().optional(),
 });
 
 export const publicCollectionOffersUpdateSchema = z.object({
-  collection_id: z.string().optional(),
+  collection_id: z.uuid().optional(),
   created_at: z.string().optional(),
-  offer_id: z.string().optional(),
+  offer_id: z.uuid().optional(),
   position: pgNumber().optional(),
 });
 
@@ -366,7 +366,7 @@ export const publicCollectionsRowSchema = z.object({
   description: z.string().nullable(),
   display_order: pgNumber(),
   ends_at: z.string().nullable(),
-  id: z.string(),
+  id: z.uuid(),
   is_active: z.boolean(),
   max_items: pgNumber().nullable(),
   placement: z.string(),
@@ -386,7 +386,7 @@ export const publicCollectionsInsertSchema = z.object({
   description: z.string().optional().nullable(),
   display_order: pgNumber().optional(),
   ends_at: z.string().optional().nullable(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   max_items: pgNumber().optional().nullable(),
   placement: z.string().optional(),
@@ -406,7 +406,7 @@ export const publicCollectionsUpdateSchema = z.object({
   description: z.string().optional().nullable(),
   display_order: pgNumber().optional(),
   ends_at: z.string().optional().nullable(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   max_items: pgNumber().optional().nullable(),
   placement: z.string().optional(),
@@ -446,7 +446,7 @@ export const publicDiscountsRowSchema = z.object({
   discount_code: z.string().nullable(),
   discount_type: z.string(),
   discount_value: pgNonnegativeNumber(),
-  id: z.string(),
+  id: z.uuid(),
   is_active: z.boolean(),
   max_uses: pgNumber().nullable(),
   minimum_order_value: pgNonnegativeNumber().nullable(),
@@ -463,7 +463,7 @@ export const publicDiscountsInsertSchema = z.object({
   discount_code: z.string().optional().nullable(),
   discount_type: z.string(),
   discount_value: pgNonnegativeNumber(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   max_uses: pgNumber().optional().nullable(),
   minimum_order_value: pgNonnegativeNumber().optional().nullable(),
@@ -480,7 +480,7 @@ export const publicDiscountsUpdateSchema = z.object({
   discount_code: z.string().optional().nullable(),
   discount_type: z.string().optional(),
   discount_value: pgNonnegativeNumber().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   max_uses: pgNumber().optional().nullable(),
   minimum_order_value: pgNonnegativeNumber().optional().nullable(),
@@ -495,11 +495,11 @@ export const publicNotificationLogRowSchema = z.object({
   attempts: pgNumber(),
   created_at: z.string(),
   dedupe_key: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().nullable(),
   last_error: z.string().nullable(),
-  order_id: z.string().nullable(),
+  order_id: z.uuid().nullable(),
   provider_message_id: z.string().nullable(),
   recipient: z.string(),
   resend_count: pgNumber(),
@@ -512,11 +512,11 @@ export const publicNotificationLogInsertSchema = z.object({
   attempts: pgNumber().optional(),
   created_at: z.string().optional(),
   dedupe_key: z.string(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   kind: publicNotificationKindSchema,
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
-  order_id: z.string().optional().nullable(),
+  order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string(),
   resend_count: pgNumber().optional(),
@@ -529,11 +529,11 @@ export const publicNotificationLogUpdateSchema = z.object({
   attempts: pgNumber().optional(),
   created_at: z.string().optional(),
   dedupe_key: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   kind: publicNotificationKindSchema.optional(),
   last_attempt_at: z.string().optional().nullable(),
   last_error: z.string().optional().nullable(),
-  order_id: z.string().optional().nullable(),
+  order_id: z.uuid().optional().nullable(),
   provider_message_id: z.string().optional().nullable(),
   recipient: z.string().optional(),
   resend_count: pgNumber().optional(),
@@ -567,18 +567,18 @@ export const publicNotificationLogRelationshipsSchema = z.tuple([
 ]);
 
 export const publicOfferDiscountsRowSchema = z.object({
-  discount_id: z.string(),
-  offer_id: z.string(),
+  discount_id: z.uuid(),
+  offer_id: z.uuid(),
 });
 
 export const publicOfferDiscountsInsertSchema = z.object({
-  discount_id: z.string(),
-  offer_id: z.string(),
+  discount_id: z.uuid(),
+  offer_id: z.uuid(),
 });
 
 export const publicOfferDiscountsUpdateSchema = z.object({
-  discount_id: z.string().optional(),
-  offer_id: z.string().optional(),
+  discount_id: z.uuid().optional(),
+  offer_id: z.uuid().optional(),
 });
 
 export const publicOfferDiscountsRelationshipsSchema = z.tuple([
@@ -623,7 +623,7 @@ export const publicOffersRowSchema = z.object({
   battery_health: pgNumber().nullable(),
   condition: publicConditionGradeSchema,
   created_at: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   images: z.array(z.string()),
   includes: z.array(z.string()),
   landed_cost: pgNonnegativeNumber().nullable(),
@@ -638,14 +638,14 @@ export const publicOffersRowSchema = z.object({
   source_url: z.string().nullable(),
   status: publicOfferStatusSchema.nullable(),
   updated_at: z.string(),
-  variant_id: z.string(),
+  variant_id: z.uuid(),
 });
 
 export const publicOffersInsertSchema = z.object({
   battery_health: pgNumber().optional().nullable(),
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
   landed_cost: pgNonnegativeNumber().optional().nullable(),
@@ -660,14 +660,14 @@ export const publicOffersInsertSchema = z.object({
   source_url: z.string().optional().nullable(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
-  variant_id: z.string(),
+  variant_id: z.uuid(),
 });
 
 export const publicOffersUpdateSchema = z.object({
   battery_health: pgNumber().optional().nullable(),
   condition: publicConditionGradeSchema.optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   images: z.array(z.string()).optional(),
   includes: z.array(z.string()).optional(),
   landed_cost: pgNonnegativeNumber().optional().nullable(),
@@ -682,7 +682,7 @@ export const publicOffersUpdateSchema = z.object({
   source_url: z.string().optional().nullable(),
   status: publicOfferStatusSchema.optional().nullable(),
   updated_at: z.string().optional(),
-  variant_id: z.string().optional(),
+  variant_id: z.uuid().optional(),
 });
 
 export const publicOffersRelationshipsSchema = z.tuple([
@@ -704,9 +704,9 @@ export const publicOffersRelationshipsSchema = z.tuple([
 
 export const publicOrderItemsRowSchema = z.object({
   created_at: z.string(),
-  id: z.string(),
-  offer_id: z.string(),
-  order_id: z.string(),
+  id: z.uuid(),
+  offer_id: z.uuid(),
+  order_id: z.uuid(),
   product_name: z.string().nullable(),
   quantity: pgNumber(),
   sku: z.string().nullable(),
@@ -717,9 +717,9 @@ export const publicOrderItemsRowSchema = z.object({
 
 export const publicOrderItemsInsertSchema = z.object({
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  offer_id: z.string(),
-  order_id: z.string(),
+  id: z.uuid().optional(),
+  offer_id: z.uuid(),
+  order_id: z.uuid(),
   product_name: z.string().optional().nullable(),
   quantity: pgNumber(),
   sku: z.string().optional().nullable(),
@@ -730,9 +730,9 @@ export const publicOrderItemsInsertSchema = z.object({
 
 export const publicOrderItemsUpdateSchema = z.object({
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  offer_id: z.string().optional(),
-  order_id: z.string().optional(),
+  id: z.uuid().optional(),
+  offer_id: z.uuid().optional(),
+  order_id: z.uuid().optional(),
   product_name: z.string().optional().nullable(),
   quantity: pgNumber().optional(),
   sku: z.string().optional().nullable(),
@@ -804,11 +804,11 @@ export const publicOrdersRowSchema = z.object({
   currency: z.string(),
   discount_amount: pgNonnegativeNumber(),
   discount_code: z.string().nullable(),
-  discount_id: z.string().nullable(),
+  discount_id: z.uuid().nullable(),
   gateway_amount: pgNonnegativeNumber().nullable(),
   gateway_currency: z.string().nullable(),
   gateway_transaction_id: z.string().nullable(),
-  id: z.string(),
+  id: z.uuid(),
   kes_usd_rate: pgNumber().nullable(),
   order_number: z.string().nullable(),
   payment_metadata: jsonSchema.nullable(),
@@ -820,7 +820,7 @@ export const publicOrdersRowSchema = z.object({
   subtotal_amount: pgNonnegativeNumber(),
   total_amount: pgNonnegativeNumber(),
   updated_at: z.string(),
-  user_id: z.string().nullable(),
+  user_id: z.uuid().nullable(),
 });
 
 export const publicOrdersInsertSchema = z.object({
@@ -834,11 +834,11 @@ export const publicOrdersInsertSchema = z.object({
   currency: z.string().optional(),
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
-  discount_id: z.string().optional().nullable(),
+  discount_id: z.uuid().optional().nullable(),
   gateway_amount: pgNonnegativeNumber().optional().nullable(),
   gateway_currency: z.string().optional().nullable(),
   gateway_transaction_id: z.string().optional().nullable(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   kes_usd_rate: pgNumber().optional().nullable(),
   order_number: z.string().optional().nullable(),
   payment_metadata: jsonSchema.optional().nullable(),
@@ -850,7 +850,7 @@ export const publicOrdersInsertSchema = z.object({
   subtotal_amount: pgNonnegativeNumber().optional(),
   total_amount: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
-  user_id: z.string().optional().nullable(),
+  user_id: z.uuid().optional().nullable(),
 });
 
 export const publicOrdersUpdateSchema = z.object({
@@ -864,11 +864,11 @@ export const publicOrdersUpdateSchema = z.object({
   currency: z.string().optional(),
   discount_amount: pgNonnegativeNumber().optional(),
   discount_code: z.string().optional().nullable(),
-  discount_id: z.string().optional().nullable(),
+  discount_id: z.uuid().optional().nullable(),
   gateway_amount: pgNonnegativeNumber().optional().nullable(),
   gateway_currency: z.string().optional().nullable(),
   gateway_transaction_id: z.string().optional().nullable(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   kes_usd_rate: pgNumber().optional().nullable(),
   order_number: z.string().optional().nullable(),
   payment_metadata: jsonSchema.optional().nullable(),
@@ -880,7 +880,7 @@ export const publicOrdersUpdateSchema = z.object({
   subtotal_amount: pgNonnegativeNumber().optional(),
   total_amount: pgNonnegativeNumber().optional(),
   updated_at: z.string().optional(),
-  user_id: z.string().optional().nullable(),
+  user_id: z.uuid().optional().nullable(),
 });
 
 export const publicOrdersRelationshipsSchema = z.tuple([
@@ -916,14 +916,14 @@ export const publicPostalAddressesRowSchema = z.object({
   created_at: z.string(),
   estate_or_suburb: z.string(),
   house_or_office_number: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   is_default: z.boolean(),
   landmark: z.string(),
   recipient_name: z.string(),
   recipient_phone: z.string(),
   road_or_street: z.string(),
   updated_at: z.string(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicPostalAddressesInsertSchema = z.object({
@@ -935,14 +935,14 @@ export const publicPostalAddressesInsertSchema = z.object({
   created_at: z.string().optional(),
   estate_or_suburb: z.string(),
   house_or_office_number: z.string(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_default: z.boolean().optional(),
   landmark: z.string(),
   recipient_name: z.string(),
   recipient_phone: z.string(),
   road_or_street: z.string().optional(),
   updated_at: z.string().optional(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicPostalAddressesUpdateSchema = z.object({
@@ -954,14 +954,14 @@ export const publicPostalAddressesUpdateSchema = z.object({
   created_at: z.string().optional(),
   estate_or_suburb: z.string().optional(),
   house_or_office_number: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_default: z.boolean().optional(),
   landmark: z.string().optional(),
   recipient_name: z.string().optional(),
   recipient_phone: z.string().optional(),
   road_or_street: z.string().optional(),
   updated_at: z.string().optional(),
-  user_id: z.string().optional(),
+  user_id: z.uuid().optional(),
 });
 
 export const publicPostalAddressesRelationshipsSchema = z.tuple([
@@ -982,31 +982,31 @@ export const publicPostalAddressesRelationshipsSchema = z.tuple([
 ]);
 
 export const publicProductAttributeValuesRowSchema = z.object({
-  attribute_id: z.string(),
+  attribute_id: z.uuid(),
   created_at: z.string(),
-  id: z.string(),
-  option_id: z.string().nullable(),
-  product_id: z.string(),
+  id: z.uuid(),
+  option_id: z.uuid().nullable(),
+  product_id: z.uuid(),
   text_value: z.string().nullable(),
   updated_at: z.string(),
 });
 
 export const publicProductAttributeValuesInsertSchema = z.object({
-  attribute_id: z.string(),
+  attribute_id: z.uuid(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  option_id: z.string().optional().nullable(),
-  product_id: z.string(),
+  id: z.uuid().optional(),
+  option_id: z.uuid().optional().nullable(),
+  product_id: z.uuid(),
   text_value: z.string().optional().nullable(),
   updated_at: z.string().optional(),
 });
 
 export const publicProductAttributeValuesUpdateSchema = z.object({
-  attribute_id: z.string().optional(),
+  attribute_id: z.uuid().optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  option_id: z.string().optional().nullable(),
-  product_id: z.string().optional(),
+  id: z.uuid().optional(),
+  option_id: z.uuid().optional().nullable(),
+  product_id: z.uuid().optional(),
   text_value: z.string().optional().nullable(),
   updated_at: z.string().optional(),
 });
@@ -1071,21 +1071,21 @@ export const publicProductAttributeValuesRelationshipsSchema = z.tuple([
 ]);
 
 export const publicProductCategoriesRowSchema = z.object({
-  category_id: z.string(),
+  category_id: z.uuid(),
   is_primary: z.boolean(),
-  product_id: z.string(),
+  product_id: z.uuid(),
 });
 
 export const publicProductCategoriesInsertSchema = z.object({
-  category_id: z.string(),
+  category_id: z.uuid(),
   is_primary: z.boolean().optional(),
-  product_id: z.string(),
+  product_id: z.uuid(),
 });
 
 export const publicProductCategoriesUpdateSchema = z.object({
-  category_id: z.string().optional(),
+  category_id: z.uuid().optional(),
   is_primary: z.boolean().optional(),
-  product_id: z.string().optional(),
+  product_id: z.uuid().optional(),
 });
 
 export const publicProductCategoriesRelationshipsSchema = z.tuple([
@@ -1157,11 +1157,11 @@ export const publicProductCategoriesRelationshipsSchema = z.tuple([
 export const publicProductVariantsRowSchema = z.object({
   color: z.string(),
   created_at: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   images: z.array(z.string()),
   is_active: z.boolean(),
   name: z.string(),
-  product_id: z.string(),
+  product_id: z.uuid(),
   seo_description: z.string().nullable(),
   seo_title: z.string().nullable(),
   slug: z.string(),
@@ -1172,11 +1172,11 @@ export const publicProductVariantsRowSchema = z.object({
 export const publicProductVariantsInsertSchema = z.object({
   color: z.string().optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   images: z.array(z.string()).optional(),
   is_active: z.boolean().optional(),
   name: z.string(),
-  product_id: z.string(),
+  product_id: z.uuid(),
   seo_description: z.string().optional().nullable(),
   seo_title: z.string().optional().nullable(),
   slug: z.string(),
@@ -1187,11 +1187,11 @@ export const publicProductVariantsInsertSchema = z.object({
 export const publicProductVariantsUpdateSchema = z.object({
   color: z.string().optional(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   images: z.array(z.string()).optional(),
   is_active: z.boolean().optional(),
   name: z.string().optional(),
-  product_id: z.string().optional(),
+  product_id: z.uuid().optional(),
   seo_description: z.string().optional().nullable(),
   seo_title: z.string().optional().nullable(),
   slug: z.string().optional(),
@@ -1253,12 +1253,12 @@ export const publicProductVariantsRelationshipsSchema = z.tuple([
 
 export const publicProductsRowSchema = z.object({
   average_rating: pgNumber(),
-  brand_id: z.string(),
+  brand_id: z.uuid(),
   created_at: z.string(),
   description: z.string(),
   embedding: z.string().nullable(),
   fts: z.unknown(),
-  id: z.string(),
+  id: z.uuid(),
   image: z.string(),
   is_active: z.boolean(),
   name: z.string(),
@@ -1269,12 +1269,12 @@ export const publicProductsRowSchema = z.object({
 
 export const publicProductsInsertSchema = z.object({
   average_rating: pgNumber().optional(),
-  brand_id: z.string(),
+  brand_id: z.uuid(),
   created_at: z.string().optional(),
   description: z.string().optional(),
   embedding: z.string().optional().nullable(),
   fts: z.unknown().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string(),
@@ -1285,12 +1285,12 @@ export const publicProductsInsertSchema = z.object({
 
 export const publicProductsUpdateSchema = z.object({
   average_rating: pgNumber().optional(),
-  brand_id: z.string().optional(),
+  brand_id: z.uuid().optional(),
   created_at: z.string().optional(),
   description: z.string().optional(),
   embedding: z.string().optional().nullable(),
   fts: z.unknown().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   image: z.string().optional(),
   is_active: z.boolean().optional(),
   name: z.string().optional(),
@@ -1314,7 +1314,7 @@ export const publicProfilesRowSchema = z.object({
   created_at: z.string(),
   email: z.string(),
   first_name: z.string(),
-  id: z.string(),
+  id: z.uuid(),
   is_active: z.boolean(),
   last_login_at: z.string().nullable(),
   last_name: z.string(),
@@ -1327,7 +1327,7 @@ export const publicProfilesInsertSchema = z.object({
   created_at: z.string().optional(),
   email: z.string().optional(),
   first_name: z.string().optional(),
-  id: z.string(),
+  id: z.uuid(),
   is_active: z.boolean().optional(),
   last_login_at: z.string().optional().nullable(),
   last_name: z.string().optional(),
@@ -1340,7 +1340,7 @@ export const publicProfilesUpdateSchema = z.object({
   created_at: z.string().optional(),
   email: z.string().optional(),
   first_name: z.string().optional(),
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   is_active: z.boolean().optional(),
   last_login_at: z.string().optional().nullable(),
   last_name: z.string().optional(),
@@ -1351,37 +1351,37 @@ export const publicProfilesUpdateSchema = z.object({
 export const publicReviewsRowSchema = z.object({
   body: z.string().nullable(),
   created_at: z.string(),
-  id: z.string(),
-  product_id: z.string(),
+  id: z.uuid(),
+  product_id: z.uuid(),
   rating: pgNumber(),
   status: z.string(),
   title: z.string().nullable(),
   updated_at: z.string(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicReviewsInsertSchema = z.object({
   body: z.string().optional().nullable(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  product_id: z.string(),
+  id: z.uuid().optional(),
+  product_id: z.uuid(),
   rating: pgNumber(),
   status: z.string().optional(),
   title: z.string().optional().nullable(),
   updated_at: z.string().optional(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicReviewsUpdateSchema = z.object({
   body: z.string().optional().nullable(),
   created_at: z.string().optional(),
-  id: z.string().optional(),
-  product_id: z.string().optional(),
+  id: z.uuid().optional(),
+  product_id: z.uuid().optional(),
   rating: pgNumber().optional(),
   status: z.string().optional(),
   title: z.string().optional().nullable(),
   updated_at: z.string().optional(),
-  user_id: z.string().optional(),
+  user_id: z.uuid().optional(),
 });
 
 export const publicReviewsRelationshipsSchema = z.tuple([
@@ -1479,7 +1479,7 @@ export const publicStaffMembersRowSchema = z.object({
   is_active: z.boolean(),
   role: publicStaffRoleSchema,
   updated_at: z.string(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicStaffMembersInsertSchema = z.object({
@@ -1488,7 +1488,7 @@ export const publicStaffMembersInsertSchema = z.object({
   is_active: z.boolean().optional(),
   role: publicStaffRoleSchema,
   updated_at: z.string().optional(),
-  user_id: z.string(),
+  user_id: z.uuid(),
 });
 
 export const publicStaffMembersUpdateSchema = z.object({
@@ -1497,7 +1497,7 @@ export const publicStaffMembersUpdateSchema = z.object({
   is_active: z.boolean().optional(),
   role: publicStaffRoleSchema.optional(),
   updated_at: z.string().optional(),
-  user_id: z.string().optional(),
+  user_id: z.uuid().optional(),
 });
 
 export const publicStoreConfigRowSchema = z.object({
@@ -1529,28 +1529,28 @@ export const publicVwBagTotalsRowSchema = z.object({
   gateway_amount: pgNonnegativeNumber().nullable(),
   gateway_currency: z.string().nullable(),
   kes_usd_rate: pgNumber().nullable(),
-  order_id: z.string().nullable(),
+  order_id: z.uuid().nullable(),
   shipping_cost: pgNonnegativeNumber().nullable(),
   sid: z.string().nullable(),
   subtotal: pgNonnegativeNumber().nullable(),
   total: pgNumber().nullable(),
-  user_id: z.string().nullable(),
+  user_id: z.uuid().nullable(),
 });
 
 export const publicVwCategorySeoJsonldRowSchema = z.object({
-  category_id: z.string().nullable(),
+  category_id: z.uuid().nullable(),
   category_slug: z.string().nullable(),
   jsonld: jsonSchema.nullable(),
 });
 
 export const publicVwCollectionMembersRowSchema = z.object({
-  collection_id: z.string().nullable(),
-  offer_id: z.string().nullable(),
+  collection_id: z.uuid().nullable(),
+  offer_id: z.uuid().nullable(),
   position: pgNumber().nullable(),
 });
 
 export const publicVwCollectionSeoJsonldRowSchema = z.object({
-  collection_id: z.string().nullable(),
+  collection_id: z.uuid().nullable(),
   collection_slug: z.string().nullable(),
   jsonld: jsonSchema.nullable(),
 });
@@ -1562,7 +1562,7 @@ export const publicVwGlobalSeoJsonldRowSchema = z.object({
 export const publicVwHomepageCollectionsRowSchema = z.object({
   badge_kind: publicCollectionBadgeKindSchema.nullable(),
   badge_text: z.string().nullable(),
-  collection_id: z.string().nullable(),
+  collection_id: z.uuid().nullable(),
   display_order: pgNumber().nullable(),
   ends_at: z.string().nullable(),
   has_timer: z.boolean().nullable(),
@@ -1595,11 +1595,11 @@ export const publicVwOfferCardsRowSchema = z.object({
   msrp: pgNonnegativeNumber().nullable(),
   offer_count: pgNumber().nullable(),
   offer_created_at: z.string().nullable(),
-  offer_id: z.string().nullable(),
+  offer_id: z.uuid().nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
   price_max: pgNonnegativeNumber().nullable(),
   price_min: pgNonnegativeNumber().nullable(),
-  product_id: z.string().nullable(),
+  product_id: z.uuid().nullable(),
   product_name: z.string().nullable(),
   product_slug: z.string().nullable(),
   quantity: pgNumber().nullable(),
@@ -1621,10 +1621,10 @@ export const publicVwOfferCardsRelationshipsSchema = z.tuple([
 ]);
 
 export const publicVwOrderItemsRowSchema = z.object({
-  id: z.string().nullable(),
-  offer_id: z.string().nullable(),
+  id: z.uuid().nullable(),
+  offer_id: z.uuid().nullable(),
   offer_images: z.array(z.string()).nullable(),
-  order_id: z.string().nullable(),
+  order_id: z.uuid().nullable(),
   order_quantity: pgNumber().nullable(),
   product_name: z.string().nullable(),
   sku: z.string().nullable(),
@@ -1693,12 +1693,12 @@ export const publicVwOrderReceiptsRowSchema = z.object({
   customer_avatar_url: z.string().nullable(),
   customer_email: z.string().nullable(),
   customer_first_name: z.string().nullable(),
-  customer_id: z.string().nullable(),
+  customer_id: z.uuid().nullable(),
   customer_last_name: z.string().nullable(),
   customer_phone: z.string().nullable(),
   discount_code: z.string().nullable(),
   discount_value: pgNonnegativeNumber().nullable(),
-  id: z.string().nullable(),
+  id: z.uuid().nullable(),
   order_number: z.string().nullable(),
   payment_method: publicPaymentMethodSchema.nullable(),
   shipping_address: jsonSchema.nullable(),
@@ -1711,17 +1711,17 @@ export const publicVwOrderReceiptsRowSchema = z.object({
 
 export const publicVwOrderSeoJsonldRowSchema = z.object({
   jsonld: jsonSchema.nullable(),
-  order_id: z.string().nullable(),
+  order_id: z.uuid().nullable(),
 });
 
 export const publicVwOrderSeoJsonldInsertSchema = z.object({
   jsonld: z.never().optional(),
-  order_id: z.string().optional().nullable(),
+  order_id: z.uuid().optional().nullable(),
 });
 
 export const publicVwOrderSeoJsonldUpdateSchema = z.object({
   jsonld: z.never().optional(),
-  order_id: z.string().optional().nullable(),
+  order_id: z.uuid().optional().nullable(),
 });
 
 export const publicVwPlpBaseRowSchema = z.object({
@@ -1739,9 +1739,9 @@ export const publicVwPlpBaseRowSchema = z.object({
   market_saving_pct: pgNumber().nullable(),
   msrp: pgNonnegativeNumber().nullable(),
   offer_created_at: z.string().nullable(),
-  offer_id: z.string().nullable(),
+  offer_id: z.uuid().nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
-  product_id: z.string().nullable(),
+  product_id: z.uuid().nullable(),
   product_name: z.string().nullable(),
   product_slug: z.string().nullable(),
   quantity: pgNumber().nullable(),
@@ -1764,7 +1764,7 @@ export const publicVwPlpBaseRelationshipsSchema = z.tuple([
 
 export const publicVwProductReviewsStatsRowSchema = z.object({
   average_rating: pgNumber().nullable(),
-  product_id: z.string().nullable(),
+  product_id: z.uuid().nullable(),
   total_reviews: pgNumber().nullable(),
 });
 
@@ -1815,12 +1815,12 @@ export const publicVwProductReviewsStatsRelationshipsSchema = z.tuple([
 
 export const publicVwProductSeoJsonldRowSchema = z.object({
   jsonld: jsonSchema.nullable(),
-  product_id: z.string().nullable(),
+  product_id: z.uuid().nullable(),
   product_slug: z.string().nullable(),
 });
 
 export const publicVwSitemapProductsRowSchema = z.object({
-  product_id: z.string().nullable(),
+  product_id: z.uuid().nullable(),
   product_slug: z.string().nullable(),
 });
 
@@ -1835,14 +1835,14 @@ export const publicVwStorefrontBagItemsRowSchema = z.object({
   item_updated_at: z.string().nullable(),
   list_price: pgNonnegativeNumber().nullable(),
   msrp: pgNonnegativeNumber().nullable(),
-  offer_id: z.string().nullable(),
+  offer_id: z.uuid().nullable(),
   offer_images: z.array(z.string()).nullable(),
   offer_type: publicOfferTypeSchema.nullable(),
-  order_id: z.string().nullable(),
-  order_item_id: z.string().nullable(),
-  product_id: z.string().nullable(),
+  order_id: z.uuid().nullable(),
+  order_item_id: z.uuid().nullable(),
+  product_id: z.uuid().nullable(),
   product_slug: z.string().nullable(),
-  product_variant_id: z.string().nullable(),
+  product_variant_id: z.uuid().nullable(),
   product_variant_name: z.string().nullable(),
   product_variant_slug: z.string().nullable(),
   quantity: pgNumber().nullable(),
@@ -1885,11 +1885,11 @@ export const publicVwStorefrontBagItemsRelationshipsSchema = z.tuple([
 export const publicVwStorefrontCategoriesRowSchema = z.object({
   created_at: z.string().nullable(),
   description: z.string().nullable(),
-  id: z.string().nullable(),
+  id: z.uuid().nullable(),
   image: z.string().nullable(),
   is_active: z.boolean().nullable(),
   name: z.string().nullable(),
-  parent_id: z.string().nullable(),
+  parent_id: z.uuid().nullable(),
   show_in_nav: z.boolean().nullable(),
   slug: z.string().nullable(),
   sort_order: pgNumber().nullable(),
@@ -1899,11 +1899,11 @@ export const publicVwStorefrontCategoriesRowSchema = z.object({
 export const publicVwStorefrontCategoriesInsertSchema = z.object({
   created_at: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
-  id: z.string().optional().nullable(),
+  id: z.uuid().optional().nullable(),
   image: z.never().optional(),
   is_active: z.boolean().optional().nullable(),
   name: z.string().optional().nullable(),
-  parent_id: z.string().optional().nullable(),
+  parent_id: z.uuid().optional().nullable(),
   show_in_nav: z.boolean().optional().nullable(),
   slug: z.string().optional().nullable(),
   sort_order: pgNumber().optional().nullable(),
@@ -1913,11 +1913,11 @@ export const publicVwStorefrontCategoriesInsertSchema = z.object({
 export const publicVwStorefrontCategoriesUpdateSchema = z.object({
   created_at: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
-  id: z.string().optional().nullable(),
+  id: z.uuid().optional().nullable(),
   image: z.never().optional(),
   is_active: z.boolean().optional().nullable(),
   name: z.string().optional().nullable(),
-  parent_id: z.string().optional().nullable(),
+  parent_id: z.uuid().optional().nullable(),
   show_in_nav: z.boolean().optional().nullable(),
   slug: z.string().optional().nullable(),
   sort_order: pgNumber().optional().nullable(),
@@ -1956,7 +1956,7 @@ export const publicVwStorefrontCollectionsRowSchema = z.object({
   display_order: pgNumber().nullable(),
   ends_at: z.string().nullable(),
   has_timer: z.boolean().nullable(),
-  id: z.string().nullable(),
+  id: z.uuid().nullable(),
   is_active: z.boolean().nullable(),
   max_items: pgNumber().nullable(),
   placement: z.string().nullable(),
@@ -1977,7 +1977,7 @@ export const publicVwStorefrontCollectionsInsertSchema = z.object({
   display_order: pgNumber().optional().nullable(),
   ends_at: z.string().optional().nullable(),
   has_timer: z.never().optional(),
-  id: z.string().optional().nullable(),
+  id: z.uuid().optional().nullable(),
   is_active: z.boolean().optional().nullable(),
   max_items: pgNumber().optional().nullable(),
   placement: z.string().optional().nullable(),
@@ -1998,7 +1998,7 @@ export const publicVwStorefrontCollectionsUpdateSchema = z.object({
   display_order: pgNumber().optional().nullable(),
   ends_at: z.string().optional().nullable(),
   has_timer: z.never().optional(),
-  id: z.string().optional().nullable(),
+  id: z.uuid().optional().nullable(),
   is_active: z.boolean().optional().nullable(),
   max_items: pgNumber().optional().nullable(),
   placement: z.string().optional().nullable(),
@@ -2012,17 +2012,17 @@ export const publicVwStorefrontCollectionsUpdateSchema = z.object({
 });
 
 export const publicAddOfferToBagArgsSchema = z.object({
-  p_offer_id: z.string(),
+  p_offer_id: z.uuid(),
   p_quantity: pgNumber().optional(),
   p_session_id: z.string().optional(),
-  p_user_id: z.string().optional(),
+  p_user_id: z.uuid().optional(),
 });
 
 export const publicAddOfferToBagReturnsSchema = jsonSchema;
 
 export const publicAddToBagArgsSchema = z.object({
-  p_offer_id: z.string(),
-  p_order_id: z.string(),
+  p_offer_id: z.uuid(),
+  p_order_id: z.uuid(),
   p_quantity: pgNumber().optional(),
   p_session_id: z.string().optional(),
 });
@@ -2031,7 +2031,7 @@ export const publicAddToBagReturnsSchema = z.undefined();
 
 export const publicApplyBagCouponArgsSchema = z.object({
   p_code: z.string(),
-  p_order_id: z.string(),
+  p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
@@ -2056,15 +2056,15 @@ export const publicAuthorizeArgsSchema = z.object({
 export const publicAuthorizeReturnsSchema = z.boolean();
 
 export const publicCheckoutBagArgsSchema = z.object({
-  p_order_id: z.string(),
+  p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
-export const publicCheckoutBagReturnsSchema = z.string();
+export const publicCheckoutBagReturnsSchema = z.uuid();
 
 export const publicClaimGuestOrdersArgsSchema = z.object({
   p_session_id: z.string(),
-  p_user_id: z.string(),
+  p_user_id: z.uuid(),
 });
 
 export const publicClaimGuestOrdersReturnsSchema = z.number();
@@ -2073,7 +2073,7 @@ export const publicCollectionProductIdsArgsSchema = z.object({
   p_collection_slug: z.string(),
 });
 
-export const publicCollectionProductIdsReturnsSchema = z.array(z.string());
+export const publicCollectionProductIdsReturnsSchema = z.array(z.uuid());
 
 export const publicComputeVariantSlugArgsSchema = z.object({
   p_color: z.string(),
@@ -2113,11 +2113,11 @@ export const publicExpireStalePaymentDueOrdersReturnsSchema = z.number();
 
 export const publicGenRandomUuidV7ArgsSchema = z.never();
 
-export const publicGenRandomUuidV7ReturnsSchema = z.string();
+export const publicGenRandomUuidV7ReturnsSchema = z.uuid();
 
 export const publicGetBagSiblingsArgsSchema = z.object({
   p_limit: pgNumber().optional(),
-  p_order_id: z.string(),
+  p_order_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
@@ -2195,11 +2195,11 @@ export const publicGetFilteredProductsReturnsSchema = z.array(
     msrp: pgNonnegativeNumber().nullable(),
     offer_count: pgNumber().nullable(),
     offer_created_at: z.string().nullable(),
-    offer_id: z.string().nullable(),
+    offer_id: z.uuid().nullable(),
     offer_type: publicOfferTypeSchema.nullable(),
     price_max: pgNonnegativeNumber().nullable(),
     price_min: pgNonnegativeNumber().nullable(),
-    product_id: z.string().nullable(),
+    product_id: z.uuid().nullable(),
     product_name: z.string().nullable(),
     product_slug: z.string().nullable(),
     quantity: pgNumber().nullable(),
@@ -2213,7 +2213,7 @@ export const publicGetFilteredProductsReturnsSchema = z.array(
 
 export const publicGetOfferSiblingsArgsSchema = z.object({
   p_limit: pgNumber().optional(),
-  p_offer_id: z.string(),
+  p_offer_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
@@ -2222,13 +2222,13 @@ export const publicGetOfferSiblingsReturnsSchema = jsonSchema;
 export const publicGetOrCreateBagArgsSchema = z.object({
   p_bag_type: publicBagTypeSchema.optional(),
   p_session_id: z.string().optional(),
-  p_user_id: z.string().optional(),
+  p_user_id: z.uuid().optional(),
 });
 
 export const publicGetOrCreateBagReturnsSchema = z.array(
   z.object({
     is_new: z.boolean(),
-    order_id: z.string(),
+    order_id: z.uuid(),
     status: publicOrderStatusSchema,
   }),
 );
@@ -2265,11 +2265,11 @@ export const publicGetRelatedOfferCardsReturnsSchema = z.array(
     msrp: pgNonnegativeNumber().nullable(),
     offer_count: pgNumber().nullable(),
     offer_created_at: z.string().nullable(),
-    offer_id: z.string().nullable(),
+    offer_id: z.uuid().nullable(),
     offer_type: publicOfferTypeSchema.nullable(),
     price_max: pgNonnegativeNumber().nullable(),
     price_min: pgNonnegativeNumber().nullable(),
-    product_id: z.string().nullable(),
+    product_id: z.uuid().nullable(),
     product_name: z.string().nullable(),
     product_slug: z.string().nullable(),
     quantity: pgNumber().nullable(),
@@ -2287,7 +2287,7 @@ export const publicGetSearchSuggestionsArgsSchema = z.object({
 
 export const publicGetSearchSuggestionsReturnsSchema = z.array(
   z.object({
-    id: z.string(),
+    id: z.uuid(),
     image: z.string(),
     name: z.string(),
     slug: z.string(),
@@ -2301,7 +2301,7 @@ export const publicGetTopBrandsArgsSchema = z.object({
 export const publicGetTopBrandsReturnsSchema = z.array(
   z.object({
     created_at: z.string(),
-    id: z.string(),
+    id: z.uuid(),
     is_active: z.boolean(),
     logo: z.string(),
     name: z.string(),
@@ -2333,7 +2333,7 @@ export const publicPostAuthLandingArgsSchema = z.never();
 export const publicPostAuthLandingReturnsSchema = z.string();
 
 export const publicRemoveBagItemArgsSchema = z.object({
-  p_order_item_id: z.string(),
+  p_order_item_id: z.uuid(),
   p_session_id: z.string().optional(),
 });
 
@@ -2344,7 +2344,7 @@ export const publicSessionIdArgsSchema = z.never();
 export const publicSessionIdReturnsSchema = z.string();
 
 export const publicSetOrderStatusArgsSchema = z.object({
-  p_order_id: z.string(),
+  p_order_id: z.uuid(),
   p_status: publicOrderStatusSchema,
 });
 

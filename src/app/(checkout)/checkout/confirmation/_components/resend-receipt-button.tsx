@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react"
 import { IconMailForward } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
-import { resendPaymentReceipt } from "@lib/actions/notifications"
+import { resendPaymentReceipt } from "@lib/api/orders"
 
 export function ResendReceiptButton({ orderId }: { orderId: string }) {
   const [isSending, setIsSending] = useState(false)

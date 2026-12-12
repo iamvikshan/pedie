@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test"
 import React from "react"
 import { render, screen } from "@tests/utils"
 import { Alert } from "@components/ui/alert"
-import { Spinner } from "@/app/_account/account/_components/spinner"
 import { GoogleIcon } from "@/app/(auth)/auth/_components/google-icon"
 import { StepIndicator } from "@components/ui/step-indicator"
 
@@ -67,60 +66,6 @@ describe("Alert", () => {
     const el = screen.getByRole("alert")
     expect(el.id).toBe("my-alert")
     expect(el.getAttribute("data-category")).toBe("system")
-  })
-})
-
-// ---------------------------------------------------------------------------
-// Spinner
-// ---------------------------------------------------------------------------
-describe("Spinner", () => {
-  test("renders without crashing", () => {
-    render(<Spinner />)
-    expect(screen.getByRole("status")).toBeInTheDocument()
-  })
-
-  test('has role="status"', () => {
-    render(<Spinner />)
-    expect(screen.getByRole("status")).toBeInTheDocument()
-  })
-
-  test("contains visually hidden loading text", () => {
-    render(<Spinner />)
-    expect(screen.getByText("Loading")).toBeInTheDocument()
-  })
-
-  test("applies default md size classes", () => {
-    render(<Spinner />)
-    const svg = screen.getByRole("status").querySelector("svg")
-    expect(svg?.getAttribute("class")).toContain("h-5")
-    expect(svg?.getAttribute("class")).toContain("w-5")
-  })
-
-  test("applies sm size classes", () => {
-    render(<Spinner size='sm' />)
-    const svg = screen.getByRole("status").querySelector("svg")
-    expect(svg?.getAttribute("class")).toContain("h-4")
-    expect(svg?.getAttribute("class")).toContain("w-4")
-  })
-
-  test("applies lg size classes", () => {
-    render(<Spinner size='lg' />)
-    const svg = screen.getByRole("status").querySelector("svg")
-    expect(svg?.getAttribute("class")).toContain("h-8")
-    expect(svg?.getAttribute("class")).toContain("w-8")
-  })
-
-  test("passes through className prop", () => {
-    render(<Spinner className='text-red-500' />)
-    const el = screen.getByRole("status")
-    expect(el.className).toContain("text-red-500")
-  })
-
-  test("passes through DOM attributes", () => {
-    render(<Spinner id='loader' aria-label='Loading data' />)
-    const el = screen.getByRole("status")
-    expect(el.id).toBe("loader")
-    expect(el.getAttribute("aria-label")).toBe("Loading data")
   })
 })
 

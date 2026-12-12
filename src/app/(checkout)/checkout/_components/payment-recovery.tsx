@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { MPESA_ENABLED, PAYPAL_ENABLED } from "@/config"
 import { formatPrice } from "@/lib/format"
-import { cancelOrder } from "@lib/actions/orders"
+import { cancelOrder } from "@lib/api/orders"
 import { useRouter } from "next/navigation"
 import { useCallback, useState } from "react"
 import {

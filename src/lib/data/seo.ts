@@ -25,7 +25,7 @@ export function runJsonldEffect(
     effect.pipe(
       // INTENTIONAL: a missing SEO row is a valid empty result, not an error.
       Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
-      Effect.catchAll(error =>
+      Effect.catch(error =>
         Effect.logError("SEO JSON-LD fetch failed").pipe(
           Effect.annotateLogs({ action, ...annotations, error }),
           Effect.as(null),

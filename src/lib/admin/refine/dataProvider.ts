@@ -16,8 +16,7 @@ import { createClient } from "@lib/supabase/client"
  * protected `supabaseUrl` now), so a changed code does not mean the error
  * is gone. Confirm with `bun types` before ever deleting this line.
  */
-// @ts-expect-error TS2379 our Database-typed client is not assignable to
-// Refine's SupabaseClient<any, ...> parameter
 // INTENTIONAL: Refine ships no typed Supabase client and upstream's own docs
 // carry this suppression; see the note above for why the reported code drifts.
+// @ts-expect-error TS2379 our Database-typed client is not assignable to Refine's SupabaseClient<any, ...> parameter
 export const dataProvider = supabaseDataProvider(createClient())

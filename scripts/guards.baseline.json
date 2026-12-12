@@ -110,10 +110,6 @@
     "src/hooks/useGridSelection.ts",
     "src/hooks/useNewsletter.ts",
     "src/hooks/useScrollDirection.ts",
-    "src/lib/actions/notifications.ts",
-    "src/lib/actions/order-claim.ts",
-    "src/lib/actions/orders.ts",
-    "src/lib/api/handler.ts",
     "src/lib/auth/index.ts",
     "src/lib/auth/staff.ts",
     "src/lib/data/filters.ts",
@@ -124,9 +120,6 @@
     "src/lib/email/client.ts",
     "src/lib/email/payment-confirmation.ts",
     "src/lib/email/send.ts",
-    "src/lib/format.ts",
-    "src/lib/helpers/orderClaim.ts",
-    "src/lib/helpers/orderOwnership.server.ts",
     "src/lib/security/rateLimit.ts",
     "src/lib/seo/metadata.ts",
     "src/lib/seo/structuredData.ts",
@@ -150,8 +143,7 @@
     "src/lib/data/offers.ts:68",
     "src/lib/data/offers.ts:85",
     "src/lib/data/search.ts:19",
-    "src/lib/email/payment-confirmation.ts:28",
-    "src/lib/helpers/orderClaim.ts:16"
+    "src/lib/email/payment-confirmation.ts:28"
   ],
   "sql": [
     "supabase/migrations/20260805055626_baseline_schema.sql:1109",

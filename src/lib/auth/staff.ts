@@ -1,4 +1,4 @@
-import { rpcEffect, runSafe } from "@lib/effect"
+import { Cause, Effect, Exit, rpcEffect } from "@lib/effect"
 import { createClient } from "@lib/supabase/server"
 import type { PublicStaffRole } from "@schemas/supazod"
 
@@ -14,18 +14,18 @@ import type { PublicStaffRole } from "@schemas/supazod"
  */
 export async function getActiveStaffRole(): Promise<PublicStaffRole | null> {
   const supabase = await createClient()
-  const result = await runSafe(
+  const exit = await Effect.runPromiseExit(
     rpcEffect(async () => {
       const { data, error } = await supabase.rpc("current_staff_role")
       if (error) throw error
       return data
     }, "current_staff_role"),
   )
-  if (!result.ok) {
+  if (Exit.isFailure(exit)) {
     console.error("getActiveStaffRole: current_staff_role RPC failed", {
-      error: result.error,
+      error: Cause.pretty(exit.cause),
     })
     return null
   }
-  return result.data
+  return exit.value
 }
