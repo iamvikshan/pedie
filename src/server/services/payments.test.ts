@@ -2148,7 +2148,16 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
         process.env.MPESA_CALLBACK_URL = `https://${publicHost}/api/payments/mpesa/callback`
         expect(assertMpesaRuntimeConfig()).toEqual({ ok: true })
       }
-      for (const privateIp of ["10.0.0.1", "192.168.1.1", "172.16.0.1"]) {
+      for (const privateIp of [
+        "10.0.0.1",
+        "169.254.169.254",
+        "192.168.1.1",
+        "172.16.0.1",
+        "[::ffff:127.0.0.1]",
+        "[fc00::1]",
+        "[fd12:3456::1]",
+        "[fe80::1]",
+      ]) {
         process.env.MPESA_CALLBACK_URL = `https://${privateIp}/api/payments/mpesa/callback`
         expect(assertMpesaRuntimeConfig().ok).toBe(false)
       }

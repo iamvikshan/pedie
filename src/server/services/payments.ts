@@ -1023,24 +1023,46 @@ export function capturePayPalApiEffect(
   })
 }
 
+function isPrivateIpv4(ip: string): boolean {
+  if (
+    ip === "0.0.0.0" ||
+    ip.startsWith("127.") ||
+    ip.startsWith("10.") ||
+    ip.startsWith("169.254.") ||
+    ip.startsWith("192.168.")
+  ) {
+    return true
+  }
+  const m = /^172\.(\d+)\./.exec(ip)
+  if (m) {
+    const second = Number(m[1])
+    if (second >= 16 && second <= 31) return true
+  }
+  return false
+}
+
 function isPrivateOrLocalHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "")
-  if (lower === "localhost" || lower === "::1" || lower.endsWith(".local")) {
+  if (lower === "localhost" || lower.endsWith(".local")) {
     return true
   }
   if (net.isIPv4(lower)) {
-    if (
-      lower === "0.0.0.0" ||
-      lower.startsWith("127.") ||
-      lower.startsWith("10.") ||
-      lower.startsWith("192.168.")
-    ) {
-      return true
-    }
-    const m = /^172\.(\d+)\./.exec(lower)
-    if (m) {
-      const second = Number(m[1])
-      if (second >= 16 && second <= 31) return true
+    return isPrivateIpv4(lower)
+  }
+  if (net.isIPv6(lower)) {
+    if (lower === "::1" || lower === "::") return true
+    if (/^f[cd][0-9a-f]{2}:/.test(lower)) return true
+    if (/^fe[89ab][0-9a-f]:/.test(lower)) return true
+    if (lower.startsWith("::ffff:")) {
+      const mapped = lower.slice("::ffff:".length)
+      if (net.isIPv4(mapped)) return isPrivateIpv4(mapped)
+      const hexPair = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(mapped)
+      if (hexPair) {
+        const hi = Number.parseInt(hexPair[1] ?? "0", 16)
+        const lo = Number.parseInt(hexPair[2] ?? "0", 16)
+        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`
+        return isPrivateIpv4(ipv4)
+      }
     }
   }
   return false
