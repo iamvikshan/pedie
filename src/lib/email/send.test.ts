@@ -16,6 +16,7 @@ function makeFakeAdmin(
     status: string
     resend_count: number
     last_attempt_at: string | null
+    last_error?: string | null
   } | null,
   claimedRows: { id: string }[] = [{ id: "log-1" }],
   claimError: { code: string; message: string } | null = null,
@@ -402,6 +403,7 @@ describe("send.ts resendReserved handling", () => {
     }
 
     let backoffCalls = 0
+    let fakeNow = 1000
     const errDuringBackoff = await retrySend(
       "buyer@example.com",
       "Subject",
@@ -409,6 +411,7 @@ describe("send.ts resendReserved handling", () => {
       "dedupe-2",
       15,
       {
+        now: () => fakeNow,
         sendEmail: () => {
           backoffCalls += 1
           return Promise.resolve({
@@ -420,7 +423,10 @@ describe("send.ts resendReserved handling", () => {
             },
           })
         },
-        sleep: () => new Promise(resolve => setTimeout(resolve, 25)),
+        sleep: () => {
+          fakeNow += 25
+          return Promise.resolve()
+        },
       },
     ).catch((e: unknown) => e)
 
@@ -428,6 +434,7 @@ describe("send.ts resendReserved handling", () => {
     expect(errDuringBackoff).toBeInstanceOf(EmailSendUncertainError)
     if (errDuringBackoff instanceof EmailSendUncertainError) {
       expect(errDuringBackoff.code).toBe("send_timeout")
+      expect(errDuringBackoff.attemptsUsed).toBe(1)
     }
   })
 
@@ -751,5 +758,129 @@ describe("send.ts resendReserved handling", () => {
       console.warn = originalWarn
       console.error = originalError
     }
+  })
+
+  test("retrySend treats transient-then-422 as uncertain and records actual attemptsUsed", async () => {
+    let calls = 0
+    const err = await retrySend(
+      "buyer@example.com",
+      "Subject",
+      React.createElement("div"),
+      "dedupe-mixed",
+      5000,
+      {
+        sendEmail: () => {
+          calls += 1
+          if (calls === 1) {
+            return Promise.resolve({
+              data: null,
+              error: {
+                name: "internal_server_error",
+                message: "HTTP 500",
+                statusCode: 500,
+              },
+            })
+          }
+          return Promise.resolve({
+            data: null,
+            error: {
+              name: "validation_error",
+              message: "Invalid recipient",
+              statusCode: 422,
+            },
+          })
+        },
+        sleep: () => Promise.resolve(),
+      },
+    ).catch((e: unknown) => e)
+
+    expect(calls).toBe(2)
+    expect(err).toBeInstanceOf(EmailSendUncertainError)
+    if (err instanceof EmailSendUncertainError) {
+      expect(err.code).toBe("send_uncertain")
+      expect(err.attemptsUsed).toBe(2)
+    }
+  })
+
+  test("dispatchAndRecordEmail records actual attemptsUsed on timeout and rejects forced send without token", async () => {
+    let fakeNow = 1000
+    const { admin, updates } = makeFakeAdmin(null)
+    const timeoutErr = await dispatchAndRecordEmail(
+      admin,
+      {
+        to: "buyer@example.com",
+        subject: "Receipt",
+        react: React.createElement("div"),
+        kind: "payment_confirmation",
+        dedupeKey: "payment_confirmation:ord-1",
+        orderId: "ord-1",
+        force: false,
+      },
+      null,
+      "lease-1",
+      {
+        now: () => fakeNow,
+        sendEmail: () =>
+          Promise.resolve({
+            data: null,
+            error: {
+              name: "internal_server_error",
+              message: "HTTP 500",
+              statusCode: 500,
+            },
+          }),
+        sleep: () => {
+          fakeNow += 30_000
+          return Promise.resolve()
+        },
+      },
+    ).catch((e: unknown) => e)
+
+    expect(timeoutErr).toBeInstanceOf(EmailSendUncertainError)
+    expect(updates[0]).toMatchObject({ attempts: 1, status: "pending" })
+
+    const noTokenErr = await dispatchAndRecordEmail(
+      admin,
+      {
+        to: "buyer@example.com",
+        subject: "Receipt",
+        react: React.createElement("div"),
+        kind: "payment_confirmation",
+        dedupeKey: "payment_confirmation:ord-1",
+        orderId: "ord-1",
+        force: true,
+      },
+      null,
+      null,
+    ).catch((e: unknown) => e)
+
+    expect(noTokenErr).toBeInstanceOf(Error)
+    expect((noTokenErr as Error).message).toContain(
+      "reservation or lease token",
+    )
+  })
+
+  test("claimPendingSlot blocks reserved resend when row is pending with prior uncertain error", async () => {
+    const { admin } = makeFakeAdmin({
+      id: "log-1",
+      status: "pending",
+      resend_count: 1,
+      last_attempt_at: "2026-12-05T11:59:00.000Z",
+      last_error: "Email provider request timed out",
+    })
+
+    const err = await claimPendingSlot(admin, {
+      dedupeKey: "payment_confirmation:ord-1",
+      kind: "payment_confirmation",
+      orderId: "ord-1",
+      to: "buyer@example.com",
+      force: true,
+      resendReserved: true,
+      reservationToken: "2026-12-05T12:00:00.000Z",
+      leaseToken: "lease-2",
+    }).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(Error)
+    expect((err as Error).message).toContain("uncertain")
   })
 })

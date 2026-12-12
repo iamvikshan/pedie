@@ -24,6 +24,7 @@ type NotificationLogRow = {
   status: string
   resend_count: number
   last_attempt_at: string | null
+  last_error?: string | null
 } | null
 
 type NotificationLogUpdateLeaf = PromiseLike<{ error: unknown }> & {
@@ -55,7 +56,11 @@ type NotificationLogUpdate = NotificationLogUpdateLeaf & {
 
 export type NotificationLogAdminClient = {
   from: (table: "notification_log") => {
-    select: (columns: "id, status, resend_count, last_attempt_at") => {
+    select: (
+      columns:
+        | "id, status, resend_count, last_attempt_at"
+        | "id, status, resend_count, last_attempt_at, last_error",
+    ) => {
       eq: (
         column: "dedupe_key",
         value: string,
@@ -144,6 +149,8 @@ export class EmailSendUncertainError extends Error {
     | "send_uncertain"
     | "record_outcome_failed"
     | "lease_lost"
+  readonly attemptsUsed: number
+  readonly definitiveRejection: boolean
   constructor(
     code:
       | "send_timeout"
@@ -151,10 +158,14 @@ export class EmailSendUncertainError extends Error {
       | "record_outcome_failed"
       | "lease_lost",
     message: string,
+    attemptsUsed = 0,
+    options?: { definitiveRejection?: boolean },
   ) {
     super(message)
     this.name = "EmailSendUncertainError"
     this.code = code
+    this.attemptsUsed = attemptsUsed
+    this.definitiveRejection = options?.definitiveRejection ?? false
   }
 }
 
@@ -252,6 +263,7 @@ type SendEmailFn = (
 type RetrySendDeps = {
   sendEmail?: SendEmailFn
   sleep?: (ms: number) => Promise<void>
+  now?: () => number
 }
 
 async function attemptSendOnce(
@@ -297,6 +309,38 @@ async function attemptSendOnce(
   }
 }
 
+async function runCountedAttempt(
+  sendEmail: SendEmailFn,
+  payload: Parameters<SendEmailFn>[0],
+  idempotencyKey: string,
+  remainingMs: number,
+  attemptsUsed: number,
+) {
+  try {
+    return await attemptSendOnce(
+      sendEmail,
+      payload,
+      idempotencyKey,
+      remainingMs,
+    )
+  } catch (err) {
+    if (err instanceof EmailSendUncertainError) {
+      throw new EmailSendUncertainError(err.code, err.message, attemptsUsed)
+    }
+    throw err
+  }
+}
+
+async function sleepBackoffIfBudgetRemains(
+  attempt: number,
+  remainingMs: number,
+  sleep: (ms: number) => Promise<void>,
+) {
+  if (attempt >= MAX_EMAIL_ATTEMPTS) return
+  const backoffMs = Math.min(300 * attempt, Math.max(0, remainingMs))
+  if (backoffMs > 0) await sleep(backoffMs)
+}
+
 export async function retrySend(
   to: string,
   subject: string,
@@ -310,7 +354,8 @@ export async function retrySend(
     ((payload, options) => resend.emails.send(payload, options))
   const sleep =
     deps.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)))
-  const startedAt = Date.now()
+  const now = deps.now ?? Date.now
+  const startedAt = now()
   const payload = {
     from: `${config.siteName} <${RESEND_SENDER_EMAIL}>`,
     to,
@@ -321,39 +366,43 @@ export async function retrySend(
   let messageId: string | null = null
   let attemptsUsed = 0
   let definitiveRejection = false
+  let hadUncertainAttempt = false
 
   for (let attempt = 1; attempt <= MAX_EMAIL_ATTEMPTS; attempt++) {
-    attemptsUsed = attempt
-    const remainingMs = deadlineMs - (Date.now() - startedAt)
+    const remainingMs = deadlineMs - (now() - startedAt)
     if (remainingMs <= 0) {
       throw new EmailSendUncertainError(
         "send_timeout",
         "Email provider request exceeded send lease deadline",
+        attemptsUsed,
       )
     }
 
-    const res = await attemptSendOnce(
+    attemptsUsed = attempt
+    const res = await runCountedAttempt(
       sendEmail,
       payload,
       idempotencyKey,
       remainingMs,
+      attemptsUsed,
     )
     messageId = res.messageId
     lastError = res.lastError
     definitiveRejection = res.definitiveRejection
+    if (res.lastError !== null && !res.definitiveRejection) {
+      hadUncertainAttempt = true
+    }
     if (res.done) break
 
-    if (attempt < MAX_EMAIL_ATTEMPTS) {
-      const backoffMs = Math.min(
-        300 * attempt,
-        Math.max(0, deadlineMs - (Date.now() - startedAt)),
-      )
-      if (backoffMs > 0) await sleep(backoffMs)
-    }
+    await sleepBackoffIfBudgetRemains(
+      attempt,
+      deadlineMs - (now() - startedAt),
+      sleep,
+    )
   }
 
-  if (lastError !== null && !definitiveRejection) {
-    throw new EmailSendUncertainError("send_uncertain", lastError)
+  if (lastError !== null && (!definitiveRejection || hadUncertainAttempt)) {
+    throw new EmailSendUncertainError("send_uncertain", lastError, attemptsUsed)
   }
 
   return { messageId, lastError, attemptsUsed }
@@ -383,7 +432,7 @@ async function runRetrySendWithUncertainty(
         sendResult: {
           messageId: null,
           lastError: err.message,
-          attemptsUsed: MAX_EMAIL_ATTEMPTS,
+          attemptsUsed: err.attemptsUsed,
         },
         uncertainErr: err,
       }
@@ -418,7 +467,13 @@ async function persistOutcomeSafely(
     const outcomeMessage =
       outcomeErr instanceof Error ? outcomeErr.message : String(outcomeErr)
     const priorError = uncertainErr?.message ?? sendResult.lastError
-    if (!priorError) throw outcomeErr
+    if (!priorError) {
+      throw new EmailSendUncertainError(
+        "record_outcome_failed",
+        `Email sent (messageId=${sendResult.messageId ?? "unknown"}), but outcome write failed: ${outcomeMessage}`,
+        sendResult.attemptsUsed,
+      )
+    }
     console.error("Email send and outcome persistence both failed", {
       priorError,
       outcomeError: outcomeMessage,
@@ -427,6 +482,8 @@ async function persistOutcomeSafely(
     throw new EmailSendUncertainError(
       "record_outcome_failed",
       `${priorError}; outcome write also failed: ${outcomeMessage}`,
+      sendResult.attemptsUsed,
+      { definitiveRejection: uncertainErr === null },
     )
   }
 }
@@ -438,8 +495,13 @@ export async function dispatchAndRecordEmail(
   activeLeaseToken: string | null,
   sendDeps?: RetrySendDeps,
 ): Promise<void> {
+  if (args.force && !args.reservationToken && !activeLeaseToken) {
+    throw new Error(
+      "Forced email dispatch requires a reservation or lease token",
+    )
+  }
   const idempotencyKey = args.force
-    ? `${args.dedupeKey}:${args.reservationToken ?? activeLeaseToken ?? Date.now()}`
+    ? `${args.dedupeKey}:${args.reservationToken ?? activeLeaseToken}`
     : args.dedupeKey
   const { sendResult, uncertainErr } = await runRetrySendWithUncertainty(
     args,
@@ -560,12 +622,12 @@ function readNotificationLogRow(
       admin
         ? admin
             .from("notification_log")
-            .select("id, status, resend_count, last_attempt_at")
+            .select("id, status, resend_count, last_attempt_at, last_error")
             .eq("dedupe_key", dedupeKey)
             .maybeSingle()
         : createAdminClient()
             .from("notification_log")
-            .select("id, status, resend_count, last_attempt_at")
+            .select("id, status, resend_count, last_attempt_at, last_error")
             .eq("dedupe_key", dedupeKey)
             .maybeSingle(),
     ).pipe(Effect.catchTag("NotFoundError", () => Effect.succeed(null))),
@@ -586,6 +648,16 @@ async function claimReservedResendSlot(
   claimed: boolean
   leaseToken: string | null
 }> {
+  if (
+    existing?.status === "pending" &&
+    typeof existing.last_error === "string" &&
+    existing.last_error.length > 0
+  ) {
+    throw new ConflictError({
+      message:
+        "Previous receipt delivery status is uncertain; cannot resend until reconciled.",
+    })
+  }
   const claimedAt = new Date().toISOString()
   const claimPatch =
     existing?.status === "sent"

@@ -1399,6 +1399,8 @@ CREATE OR REPLACE FUNCTION "public"."reserve_receipt_resend"(
     AS $$
 DECLARE
     v_dedupe_key text := 'payment_confirmation:' || p_order_id::text;
+    v_status public.notification_status;
+    v_last_error text;
     v_resend_count integer;
     v_last_attempt_at timestamptz;
     v_resend_reserved_at timestamptz;
@@ -1426,8 +1428,8 @@ BEGIN
     )
     ON CONFLICT (dedupe_key) DO NOTHING;
 
-    SELECT nl.resend_count, nl.last_attempt_at, nl.resend_reserved_at, nl.send_lease_expires_at
-    INTO v_resend_count, v_last_attempt_at, v_resend_reserved_at, v_send_lease_expires_at
+    SELECT nl.status, nl.last_error, nl.resend_count, nl.last_attempt_at, nl.resend_reserved_at, nl.send_lease_expires_at
+    INTO v_status, v_last_error, v_resend_count, v_last_attempt_at, v_resend_reserved_at, v_send_lease_expires_at
     FROM public.notification_log nl
     WHERE nl.dedupe_key = v_dedupe_key
     FOR UPDATE;
@@ -1439,6 +1441,12 @@ BEGIN
             ceil(extract(epoch from (v_send_lease_expires_at - clock_timestamp())))::integer
         );
         RETURN QUERY SELECT false, v_remaining, 'in_progress'::text, NULL::timestamptz, NULL::uuid;
+        RETURN;
+    END IF;
+
+    IF v_status = 'pending'::public.notification_status
+       AND v_last_error IS NOT NULL THEN
+        RETURN QUERY SELECT false, NULL::integer, 'uncertain_pending'::text, NULL::timestamptz, NULL::uuid;
         RETURN;
     END IF;
 

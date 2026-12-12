@@ -1,7 +1,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(56);
+SELECT plan(61);
 
 INSERT INTO brands (id, name, slug)
 VALUES ('00000000-0000-4000-8000-000000000b01', 'Test Brand', 'test-brand-pgtap');
@@ -370,6 +370,41 @@ SELECT throws_ok(
     'PM001', NULL,
     'init_payment_attempt raises PM001 when recent M-Pesa attempt is pending'
 );
+
+
+-- Delayed-claim regression: expired processing lease rejects stale start and allows re-claim
+UPDATE payment_outbox
+SET next_attempt_at = clock_timestamp() - interval '1 second'
+WHERE id = '00000000-0000-4000-8000-0000000000e3';
+SELECT is(
+    (SELECT started FROM start_payment_outbox_attempt(s.id, s.lease_expires_at, 5)),
+    false,
+    'delayed worker start_payment_outbox_attempt rejects expired processing lease'
+)
+FROM started_outbox s;
+CREATE TEMP TABLE reclaimed_outbox AS
+SELECT id, status, attempts, next_attempt_at FROM claim_payment_outbox(10, 5)
+WHERE id = '00000000-0000-4000-8000-0000000000e3';
+SELECT ok(status = 'processing' AND attempts = 1, 'claim_payment_outbox re-claims expired processing row without incrementing attempts')
+FROM reclaimed_outbox;
+SELECT ok(
+    (SELECT started AND attempts = 2
+     FROM start_payment_outbox_attempt(r.id, r.next_attempt_at, 5)),
+    'start_payment_outbox_attempt accepts reclaimed lease and increments attempts'
+)
+FROM reclaimed_outbox r;
+
+-- Uncertain pending notification_log row blocks manual resend without incrementing resend_count
+UPDATE notification_log
+SET status = 'pending',
+    last_error = 'Email provider request timed out',
+    send_lease_expires_at = clock_timestamp() - interval '1 second'
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
+SELECT is(reason, 'uncertain_pending', 'reserve_receipt_resend blocks pending row with uncertain last_error')
+FROM reserve_receipt_resend('00000000-0000-4000-8000-000000000005', 'test@example.org', 0, 3);
+SELECT is(resend_count, 1, 'uncertain_pending block does not increment resend_count')
+FROM notification_log
+WHERE dedupe_key = 'payment_confirmation:00000000-0000-4000-8000-000000000005';
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -633,7 +633,12 @@ describe("drainPaymentOutboxEffect", () => {
     const originalResendKey = process.env.RESEND_API_KEY
     process.env.RESEND_API_KEY = "re_test_key"
     let resendCalled = false
-    const retries: Array<{ id: string; status: "pending" | "failed" }> = []
+    let claimNotificationSendCalled = false
+    const retries: Array<{
+      id: string
+      status: "pending" | "failed"
+      lastError: string
+    }> = []
 
     globalThis.fetch = Object.assign(
       (input: string | URL | Request) => {
@@ -705,6 +710,7 @@ describe("drainPaymentOutboxEffect", () => {
           )
         }
         if (url.includes("/rest/v1/rpc/claim_notification_send")) {
+          claimNotificationSendCalled = true
           return Promise.resolve(
             new Response(
               JSON.stringify([{ claimed: false, lease_token: null }]),
@@ -735,16 +741,22 @@ describe("drainPaymentOutboxEffect", () => {
               contact_email: "buyer@example.com",
               amount_due_now: 4500,
             }),
-          markRetryOrFailed: (id, status) => {
-            retries.push({ id, status })
+          markRetryOrFailed: (id, status, _nextAttemptAt, lastError) => {
+            retries.push({ id, status, lastError })
             return Promise.resolve(true)
           },
         }),
       )
 
       expect(res).toEqual({ claimed: 1, sent: 0, failed: 1 })
+      expect(claimNotificationSendCalled).toBe(true)
       expect(resendCalled).toBe(false)
-      expect(retries).toEqual([{ id: "row-leased", status: "pending" }])
+      expect(retries).toHaveLength(1)
+      expect(retries[0]?.id).toBe("row-leased")
+      expect(retries[0]?.status).toBe("pending")
+      expect(retries[0]?.lastError).toContain(
+        "Notification send lease declined",
+      )
     } finally {
       globalThis.fetch = originalFetch
       if (originalResendKey === undefined)

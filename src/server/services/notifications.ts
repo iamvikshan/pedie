@@ -208,7 +208,10 @@ export type ResendReceiptDeps = {
   reserveResendSlot?: (
     orderId: string,
     recipient: string,
-  ) => Effect.Effect<ResendReservation, RateLimitError | SupabaseQueryError>
+  ) => Effect.Effect<
+    ResendReservation,
+    ConflictError | RateLimitError | SupabaseQueryError
+  >
   releaseResendSlot?: typeof releaseResendSlot
   sendConfirmation?: typeof sendOrderPaymentConfirmation
 }
@@ -216,7 +219,10 @@ export type ResendReceiptDeps = {
 function reserveResendSlotEffect(
   orderId: string,
   recipient: string,
-): Effect.Effect<ResendReservation, RateLimitError | SupabaseQueryError> {
+): Effect.Effect<
+  ResendReservation,
+  ConflictError | RateLimitError | SupabaseQueryError
+> {
   const admin = createAdminClient()
   return validatedRpcEffect(
     async () => {
@@ -246,7 +252,7 @@ function reserveResendSlotEffect(
         rows,
       ): Effect.Effect<
         ResendReservation,
-        RateLimitError | SupabaseQueryError
+        ConflictError | RateLimitError | SupabaseQueryError
       > => {
         const reservation = rows[0]
         if (!reservation) {
@@ -263,6 +269,14 @@ function reserveResendSlotEffect(
             reservationToken: reservation.reservation_token ?? null,
             leaseToken: reservation.lease_token ?? null,
           })
+        }
+        if (reservation.reason === "uncertain_pending") {
+          return Effect.fail(
+            new ConflictError({
+              message:
+                "Previous receipt delivery is still pending verification. Please try again later or contact support.",
+            }),
+          )
         }
         if (reservation.reason === "max_resends") {
           return Effect.fail(
@@ -337,7 +351,10 @@ export function resendPaymentReceiptEffect(
           shouldRelease = false
           return err
         }
-        if (err instanceof EmailSendUncertainError) {
+        if (
+          err instanceof EmailSendUncertainError &&
+          !err.definitiveRejection
+        ) {
           shouldRelease = false
         }
         return new GatewayError({
@@ -704,7 +721,7 @@ export function drainPaymentOutboxEffect(
         if (result.persistenceError) {
           persistenceErrors.push(result.persistenceError)
         }
-        if (result.startError) {
+        if (result.startError !== undefined) {
           startErrors.push(result.startError)
         }
       }
