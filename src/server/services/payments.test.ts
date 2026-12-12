@@ -2092,4 +2092,42 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
       else process.env.SUPABASE_SECRET_KEY = prevSecretKey
     }
   })
+
+  test("assertMpesaRuntimeConfig rejects 127.0.0.0/8 loopback hosts in production", () => {
+    const keys = [
+      "VERCEL_ENV",
+      "DARAJA_ENV",
+      "MPESA_CONSUMER_KEY",
+      "MPESA_CONSUMER_SECRET",
+      "MPESA_SHORTCODE",
+      "MPESA_PASSKEY",
+      "MPESA_API_URL",
+      "MPESA_CALLBACK_URL",
+    ] as const
+    const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]))
+    try {
+      process.env.VERCEL_ENV = "production"
+      process.env.DARAJA_ENV = "production"
+      process.env.MPESA_CONSUMER_KEY = "key"
+      process.env.MPESA_CONSUMER_SECRET = "secret"
+      process.env.MPESA_SHORTCODE = "600999"
+      process.env.MPESA_PASSKEY = "passkey"
+      process.env.MPESA_API_URL = "https://api.safaricom.co.ke"
+      process.env.MPESA_CALLBACK_URL =
+        "https://127.0.0.2/api/payments/mpesa/callback"
+      const loopback2 = assertMpesaRuntimeConfig()
+      expect(loopback2.ok).toBe(false)
+
+      process.env.MPESA_CALLBACK_URL =
+        "https://127.1.2.3/api/payments/mpesa/callback"
+      const loopback3 = assertMpesaRuntimeConfig()
+      expect(loopback3.ok).toBe(false)
+    } finally {
+      for (const k of keys) {
+        const v = saved[k]
+        if (v === undefined) Reflect.deleteProperty(process.env, k)
+        else process.env[k] = v
+      }
+    }
+  })
 })

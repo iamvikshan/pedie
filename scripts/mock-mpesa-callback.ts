@@ -4,7 +4,7 @@ import { createAdminClient } from "../src/lib/supabase/admin"
 
 const LOCAL_HOSTNAMES = new Set(["127.0.0.1", "localhost"])
 
-function assertLocalTarget(urlString: string, label: string): URL {
+export function assertLocalTarget(urlString: string, label: string): URL {
   let parsed: URL
   try {
     parsed = new URL(urlString)
@@ -155,4 +155,6 @@ async function main() {
   }
 }
 
-void main()
+if (import.meta.main) {
+  void main()
+}

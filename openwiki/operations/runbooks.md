@@ -93,6 +93,25 @@ The simulation will:
 
 ---
 
+### Production M-Pesa Callback Ingress & Verification
+
+In production (`VERCEL_ENV=production` or `NODE_ENV=production`),
+`/api/payments/mpesa/callback` verifies callers via two layers:
+
+- **Shared secret (`MPESA_CALLBACK_SECRET`)**: When set, requests must supply a
+  matching `x-callback-secret` header. If `DARAJA_ENV` is not `"production"`,
+  `MPESA_CALLBACK_SECRET` is mandatory in production (the handler fails closed
+  without it).
+- **Safaricom IP allowlist (`DARAJA_ENV=production`)**: Client IP is read from
+  `x-vercel-forwarded-for`, then `x-real-ip`, then the first entry of
+  `x-forwarded-for`. Production ingress / reverse proxies **must** overwrite or
+  strip untrusted `x-forwarded-for`, `x-real-ip`, and `x-vercel-forwarded-for`
+  headers before forwarding to the app, and should pair `DARAJA_ENV=production`
+  with `MPESA_CALLBACK_SECRET` (for example via a query/header rewrite at the
+  edge).
+
+---
+
 ### Finding charges that require a refund
 
 Quarantined charges—including a second charge on an order that is already

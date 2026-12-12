@@ -192,7 +192,7 @@ export function parseCallback(body: STKCallback): ParsedSTKCallback {
 
   if (cb.CallbackMetadata?.Item) {
     for (const item of cb.CallbackMetadata.Item) {
-      if (item.Value !== undefined && item.Value !== null) {
+      if (typeof item.Value === "string" || typeof item.Value === "number") {
         metadata[item.Name] = item.Value
       }
     }

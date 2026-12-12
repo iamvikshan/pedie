@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { parseCallback } from "@lib/payments/mpesa"
 import { createApp } from "../app"
 
 describe("payment routes", () => {
@@ -108,15 +109,6 @@ describe("payment routes", () => {
           },
         },
       },
-      {
-        Body: {
-          stkCallback: {
-            ResultCode: 0,
-            CheckoutRequestID: "ws_1",
-            CallbackMetadata: { Item: [{ Name: "Amount", Value: { bad: 1 } }] },
-          },
-        },
-      },
     ]) {
       const res = await app.request("/api/payments/mpesa/callback", {
         method: "POST",
@@ -128,6 +120,30 @@ describe("payment routes", () => {
         ResultCode: 0,
         ResultDesc: "Accepted",
       })
+    }
+  })
+
+  test("parseCallback treats non-scalar Amount.Value as undefined instead of throwing", () => {
+    for (const badValue of [{ bad: 1 }, true] as unknown[]) {
+      const parsed = parseCallback({
+        Body: {
+          stkCallback: {
+            MerchantRequestID: "mr-1",
+            CheckoutRequestID: "ws_1",
+            ResultCode: 0,
+            ResultDesc: "Success",
+            CallbackMetadata: {
+              Item: [
+                {
+                  Name: "Amount",
+                  Value: badValue as string | number,
+                },
+              ],
+            },
+          },
+        },
+      })
+      expect(parsed.amount).toBeUndefined()
     }
   })
 })
