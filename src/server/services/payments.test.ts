@@ -2139,10 +2139,19 @@ describe("Batch 3C M-Pesa reconciliation, config validation, and callback harden
       const loopback3 = assertMpesaRuntimeConfig()
       expect(loopback3.ok).toBe(false)
 
-      process.env.MPESA_CALLBACK_URL =
-        "https://127.example.com/api/payments/mpesa/callback"
-      const public127 = assertMpesaRuntimeConfig()
-      expect(public127).toEqual({ ok: true })
+      for (const publicHost of [
+        "127.example.com",
+        "10.example.com",
+        "192.168.example.com",
+        "172.16.example.com",
+      ]) {
+        process.env.MPESA_CALLBACK_URL = `https://${publicHost}/api/payments/mpesa/callback`
+        expect(assertMpesaRuntimeConfig()).toEqual({ ok: true })
+      }
+      for (const privateIp of ["10.0.0.1", "192.168.1.1", "172.16.0.1"]) {
+        process.env.MPESA_CALLBACK_URL = `https://${privateIp}/api/payments/mpesa/callback`
+        expect(assertMpesaRuntimeConfig().ok).toBe(false)
+      }
     } finally {
       for (const k of keys) {
         const v = saved[k]

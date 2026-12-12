@@ -1025,20 +1025,23 @@ export function capturePayPalApiEffect(
 
 function isPrivateOrLocalHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase().replace(/^\[|\]$/g, "")
-  if (
-    lower === "localhost" ||
-    (net.isIPv4(lower) && lower.startsWith("127.")) ||
-    lower === "::1" ||
-    lower === "0.0.0.0" ||
-    lower.endsWith(".local")
-  ) {
+  if (lower === "localhost" || lower === "::1" || lower.endsWith(".local")) {
     return true
   }
-  if (lower.startsWith("10.") || lower.startsWith("192.168.")) return true
-  const m = /^172\.(\d+)\./.exec(lower)
-  if (m) {
-    const second = Number(m[1])
-    if (second >= 16 && second <= 31) return true
+  if (net.isIPv4(lower)) {
+    if (
+      lower === "0.0.0.0" ||
+      lower.startsWith("127.") ||
+      lower.startsWith("10.") ||
+      lower.startsWith("192.168.")
+    ) {
+      return true
+    }
+    const m = /^172\.(\d+)\./.exec(lower)
+    if (m) {
+      const second = Number(m[1])
+      if (second >= 16 && second <= 31) return true
+    }
   }
   return false
 }
